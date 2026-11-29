@@ -17,13 +17,12 @@ class Cas1ClosePremisesSeedJob(
   private val approvedPremisesRepository: ApprovedPremisesRepository,
   private val cas1BedRepository: Cas1BedRepository,
   private val cas1OutOfServiceBedService: Cas1OutOfServiceBedService,
-) : SeedJob<Cas1ClosePremisesSeedJob.CsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1ClosePremisesSeedJob.CsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_id",
     "closure_date",
     "notes",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 

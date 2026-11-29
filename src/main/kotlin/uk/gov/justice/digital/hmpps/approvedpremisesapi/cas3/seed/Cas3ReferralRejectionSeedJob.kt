@@ -23,15 +23,15 @@ class Cas3ReferralRejectionSeedJob(
   private val referralRejectionReasonRepository: ReferralRejectionReasonRepository,
   private val assessmentReferralHistoryNoteRepository: AssessmentReferralHistoryNoteRepository,
   private val userRepository: UserRepository,
-) : SeedJob<Cas3ReferralRejectionSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas3ReferralRejectionSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "assessment_id",
     "rejection_reason",
     "rejection_reason_detail",
     "is_withdrawn",
     "delius_username",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas3ReferralRejectionSeedCsvRow(

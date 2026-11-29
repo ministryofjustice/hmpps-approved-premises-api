@@ -12,12 +12,12 @@ import java.util.UUID
 @Component
 class Cas1NonArrivalPlacementDataFixSeedJob(
   private val spaceBookingRepository: Cas1SpaceBookingRepository,
-) : SeedJob<PlacementSeedRow>(
-  requiredHeaders = setOf(
+) : SeedJob<PlacementSeedRow> {
+  override fun requiredHeaders() = setOf(
     "crn",
     "space_booking_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): PlacementSeedRow {

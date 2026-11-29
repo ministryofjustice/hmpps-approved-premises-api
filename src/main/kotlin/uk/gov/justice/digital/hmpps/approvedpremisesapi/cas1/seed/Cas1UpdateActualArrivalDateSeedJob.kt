@@ -22,13 +22,13 @@ class Cas1UpdateActualArrivalDateSeedJob(
   private val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
   private val domainEventRepository: DomainEventRepository,
   private val jsonMapper: JsonMapper,
-) : SeedJob<Cas1UpdateActualArrivalDateSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateActualArrivalDateSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "space_booking_id",
     "current_arrival_date",
     "updated_arrival_date",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateActualArrivalDateSeedJobCsvRow {

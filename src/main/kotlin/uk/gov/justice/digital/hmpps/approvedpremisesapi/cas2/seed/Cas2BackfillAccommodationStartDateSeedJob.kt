@@ -16,7 +16,9 @@ class Cas2BackfillAccommodationStartDateSeedJob(
   private val applicationRepository: Cas2ApplicationRepository,
   private val jsonMapper: JsonMapper,
   private val seedLogger: SeedLogger,
-) : SeedJob<Unit>(requiredHeaders = setOf("run")) {
+) : SeedJob<Unit> {
+  override fun requiredHeaders() = setOf("run")
+
   override fun deserializeRow(columns: Map<String, String>) {
     require(columns.getValue("run").trim() == "true") { "run must be true" }
   }

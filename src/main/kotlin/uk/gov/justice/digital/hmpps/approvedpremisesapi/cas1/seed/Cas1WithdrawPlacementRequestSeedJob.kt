@@ -18,12 +18,12 @@ import java.util.UUID
 class Cas1WithdrawPlacementRequestSeedJob(
   private val placementRequestService: Cas1PlacementRequestService,
   private val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
-) : SeedJob<Cas1WithdrawPlacementRequestSeedSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1WithdrawPlacementRequestSeedSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "placement_request_id",
     "withdrawal_reason",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1WithdrawPlacementRequestSeedSeedCsvRow(

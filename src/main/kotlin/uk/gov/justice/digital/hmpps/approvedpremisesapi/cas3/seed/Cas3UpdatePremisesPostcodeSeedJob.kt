@@ -10,9 +10,9 @@ import java.util.UUID
 @Component
 class Cas3UpdatePremisesPostcodeSeedJob(
   private val cas3PremisesRepository: Cas3PremisesRepository,
-) : SeedJob<Cas3UpdatePostcodeRow>(
-  requiredHeaders = setOf("cas3PremisesId", "postcode"),
-) {
+) : SeedJob<Cas3UpdatePostcodeRow> {
+  override fun requiredHeaders() = setOf("cas3PremisesId", "postcode")
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas3UpdatePostcodeRow(

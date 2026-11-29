@@ -19,16 +19,15 @@ class Cas2HdcUpdateAssessmentStatusSeedJob(
   private val applicationRepository: Cas2ApplicationRepository,
   private val cas2UserRepository: Cas2UserRepository,
   private val cas2UpdateService: Cas2HdcStatusUpdateService,
-) : SeedJob<Cas2HdcAssessmentUpdateStatusSeedRow>(
-  requiredHeaders =
-  setOf(
+) : SeedJob<Cas2HdcAssessmentUpdateStatusSeedRow> {
+  override fun requiredHeaders() = setOf(
     "assessmentId",
     "applicationId",
     "assessorUsername",
     "newStatus",
     "newStatusDetails",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2HdcAssessmentUpdateStatusSeedRow(

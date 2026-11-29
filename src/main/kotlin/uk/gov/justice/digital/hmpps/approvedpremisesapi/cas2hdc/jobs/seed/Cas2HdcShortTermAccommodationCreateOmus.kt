@@ -12,9 +12,9 @@ import java.util.regex.Pattern
 @Component
 class Cas2HdcShortTermAccommodationCreateOmusSeedJob(
   private val repository: OffenderManagementUnitRepository,
-) : SeedJob<OmuSeedCsvRow>(
-  requiredHeaders = setOf("prisonCode", "prisonName", "email"),
-) {
+) : SeedJob<OmuSeedCsvRow> {
+  override fun requiredHeaders() = setOf("prisonCode", "prisonName", "email")
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = OmuSeedCsvRow(

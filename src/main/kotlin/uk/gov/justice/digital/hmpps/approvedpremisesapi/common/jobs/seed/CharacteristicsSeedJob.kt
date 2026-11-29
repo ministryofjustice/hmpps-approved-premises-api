@@ -10,14 +10,14 @@ import java.util.UUID
 @Component
 class CharacteristicsSeedJob(
   private val cas1CharacteristicRepository: Cas1CharacteristicRepository,
-) : SeedJob<CharacteristicsSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<CharacteristicsSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "characteristic_name",
     "characteristic_property_name",
     "service_scope",
     "model_scope",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = CharacteristicsSeedCsvRow(

@@ -12,12 +12,12 @@ import java.util.UUID
 @Service
 class Cas1UpdatePremisesStatusSeedJob(
   private val approvedPremisesRepository: ApprovedPremisesRepository,
-) : SeedJob<Cas1UpdatePremisesStatusSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdatePremisesStatusSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_id",
     "status",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdatePremisesStatusSeedJobCsvRow {

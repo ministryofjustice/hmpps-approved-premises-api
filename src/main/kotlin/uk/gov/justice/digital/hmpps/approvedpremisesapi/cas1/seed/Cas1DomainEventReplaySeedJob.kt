@@ -9,11 +9,11 @@ import java.util.UUID
 @Component
 class Cas1DomainEventReplaySeedJob(
   private val domainEventService: Cas1DomainEventService,
-) : SeedJob<Cas1DomainEventReplaySeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1DomainEventReplaySeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "domain_event_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1DomainEventReplaySeedCsvRow(

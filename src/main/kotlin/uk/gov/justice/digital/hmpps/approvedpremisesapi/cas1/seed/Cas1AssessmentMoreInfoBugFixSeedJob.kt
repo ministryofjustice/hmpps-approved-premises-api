@@ -10,11 +10,11 @@ import java.util.UUID
 @Component
 class Cas1FurtherInfoBugFixSeedJob(
   private val assessmentRepository: AssessmentRepository,
-) : SeedJob<Cas1FurtherInfoBugFixSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1FurtherInfoBugFixSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "assessment_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1FurtherInfoBugFixSeedCsvRow(

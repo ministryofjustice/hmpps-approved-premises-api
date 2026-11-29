@@ -10,9 +10,9 @@ import java.util.UUID
 @Component
 class Cas3UpdatePremisesSuppressArchiveLimitsSeedJob(
   private val cas3PremisesRepository: Cas3PremisesRepository,
-) : SeedJob<Cas3UpdateSuppressArchiveLimitsRow>(
-  requiredHeaders = setOf("cas3PremisesId", "suppressArchiveLimits"),
-) {
+) : SeedJob<Cas3UpdateSuppressArchiveLimitsRow> {
+  override fun requiredHeaders() = setOf("cas3PremisesId", "suppressArchiveLimits")
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas3UpdateSuppressArchiveLimitsRow(

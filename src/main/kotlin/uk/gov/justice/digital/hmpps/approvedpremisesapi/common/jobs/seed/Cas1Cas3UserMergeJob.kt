@@ -8,12 +8,12 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserMergeService
 @Component
 class Cas1Cas3UserMergeJob(
   val userMergeService: UserMergeService,
-) : SeedJob<Cas1Cas3UserMergeRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1Cas3UserMergeRow> {
+  override fun requiredHeaders() = setOf(
     "old_delius_username",
     "new_delius_username",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun processRow(row: Cas1Cas3UserMergeRow) {

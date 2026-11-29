@@ -36,9 +36,9 @@ class Cas2ApplicationsSeedJob(
   private val statusUpdateRepository: Cas2StatusUpdateRepository,
   private val assessmentRepository: Cas2AssessmentRepository,
   private val cas2ApplicationsTransformer: Cas2ApplicationsTransformer,
-) : SeedJob<Cas2ApplicationSeedCsvRow>(
-  requiredHeaders = setOf("id", "nomsNumber", "crn", "state", "createdBy", "createdAt", "applicationOrigin", "bailHearingDate", "submittedAt", "statusUpdates", "location"),
-) {
+) : SeedJob<Cas2ApplicationSeedCsvRow> {
+  override fun requiredHeaders() = setOf("id", "nomsNumber", "crn", "state", "createdBy", "createdAt", "applicationOrigin", "bailHearingDate", "submittedAt", "statusUpdates", "location")
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2ApplicationSeedCsvRow(

@@ -14,12 +14,11 @@ import java.util.UUID
 class Cas1CancelOutOfServiceBedsByPremisesJob(
   private val cas1OutOfServiceBedService: Cas1OutOfServiceBedService,
   private val premisesService: Cas1PremisesService,
-) : SeedJob<Cas1CancelOutOfServiceBedsByPremisesCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1CancelOutOfServiceBedsByPremisesCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premisesId",
     "notes",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 

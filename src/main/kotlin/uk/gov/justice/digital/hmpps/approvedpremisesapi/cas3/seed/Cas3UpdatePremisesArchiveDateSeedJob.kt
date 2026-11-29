@@ -61,6 +61,7 @@ import java.util.UUID
  * For more on this, see the documentation on Cas3ArchiveService.unarchivePremises
  */
 @Component
+@Suppress("TooManyFunctions")
 class Cas3UpdatePremisesArchiveDateSeedJob(
   private val premisesRepository: Cas3PremisesRepository,
   private val bedspacesRepository: Cas3BedspacesRepository,
@@ -69,9 +70,9 @@ class Cas3UpdatePremisesArchiveDateSeedJob(
   private val archiveService: Cas3ArchiveService,
   private val seedLogger: SeedLogger,
   private val clock: Clock,
-) : SeedJob<Cas3UpdatePremisesArchiveDateSeedJob.Row>(
-  requiredHeaders = setOf("premises_id", "current_archive_date", "required_archive_date", "required_start_date"),
-) {
+) : SeedJob<Cas3UpdatePremisesArchiveDateSeedJob.Row> {
+  override fun requiredHeaders() = setOf("premises_id", "current_archive_date", "required_archive_date", "required_start_date")
+
   override fun deserializeRow(columns: Map<String, String>) = Row(
     premisesId = UUID.fromString(columns.getValue("premises_id").trim()),
     currentArchiveDate = LocalDate.parse(columns.getValue("current_archive_date").trim()),

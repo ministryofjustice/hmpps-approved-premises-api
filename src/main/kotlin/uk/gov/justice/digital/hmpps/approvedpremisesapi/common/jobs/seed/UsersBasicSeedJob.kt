@@ -17,7 +17,7 @@ class UsersBasicSeedJob(
   private val userService: UserService,
   private val staffMemberService: StaffMemberService,
   private val seedLogger: SeedLogger,
-) : SeedJob<ApStaffUserSeedCsvRow>() {
+) : SeedJob<ApStaffUserSeedCsvRow> {
 
   override fun deserializeRow(columns: Map<String, String>): ApStaffUserSeedCsvRow {
     val seedColumns = SeedColumns(columns)

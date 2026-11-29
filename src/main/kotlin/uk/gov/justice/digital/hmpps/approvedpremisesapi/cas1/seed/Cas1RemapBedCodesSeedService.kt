@@ -9,13 +9,13 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1BedR
 @Component
 class Cas1RemapBedCodesSeedService(
   private val cas1BedRepository: Cas1BedRepository,
-) : SeedJob<Cas1RemapBedCodesSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1RemapBedCodesSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_name",
     "old_bed_code",
     "new_bed_code",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): Cas1RemapBedCodesSeedCsvRow {

@@ -36,8 +36,8 @@ left outer join cas1_cru_management_area_auto_allocations sun on sun.cas1_cru_ma
 @Component
 class Cas1CruManagementAreaSeedJob(
   private val cas1CruManagementAreaRepository: Cas1CruManagementAreaRepository,
-) : SeedJob<CruManagementAreaSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<CruManagementAreaSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "id",
     "current_name",
     "email_address",
@@ -48,8 +48,8 @@ class Cas1CruManagementAreaSeedJob(
     "assessment_auto_allocation_friday",
     "assessment_auto_allocation_saturday",
     "assessment_auto_allocation_sunday",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): CruManagementAreaSeedCsvRow {

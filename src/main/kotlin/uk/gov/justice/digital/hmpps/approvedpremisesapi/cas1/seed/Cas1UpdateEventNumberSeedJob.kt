@@ -43,14 +43,14 @@ class Cas1UpdateEventNumberSeedJob(
   private val domainEventRepository: DomainEventRepository,
   private val jsonMapper: JsonMapper,
   private val spaceBookingRepository: Cas1SpaceBookingRepository,
-) : SeedJob<Cas1UpdateEventNumberSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateEventNumberSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "application_id",
     "event_number",
     "offence_id",
     "conviction_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateEventNumberSeedJobCsvRow {

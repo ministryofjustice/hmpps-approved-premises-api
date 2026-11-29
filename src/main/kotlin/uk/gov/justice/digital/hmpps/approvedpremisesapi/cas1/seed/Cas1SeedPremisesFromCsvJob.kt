@@ -29,8 +29,8 @@ class Cas1SeedPremisesFromCsvJob(
   private val localAuthorityAreaRepository: LocalAuthorityAreaRepository,
   private val cas1CharacteristicRepository: Cas1CharacteristicRepository,
   private val cruManagementAreaRepository: Cas1CruManagementAreaRepository,
-) : SeedJob<ApprovedPremisesSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<ApprovedPremisesSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "name",
     "addressLine1",
     "addressLine2",
@@ -71,8 +71,8 @@ class Cas1SeedPremisesFromCsvJob(
     "isMHAPElliottHouse",
     "isMHAPStJosephs",
     "cruManagementAreaName",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = ApprovedPremisesSeedCsvRow(

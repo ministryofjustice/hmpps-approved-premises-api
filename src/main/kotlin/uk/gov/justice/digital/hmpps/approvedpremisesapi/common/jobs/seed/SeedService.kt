@@ -127,7 +127,7 @@ class SeedService(
 
       val seedStarted = LocalDateTime.now()
 
-      val rowsProcessed = if (job.runInTransaction) {
+      val rowsProcessed = if (job.runInTransaction()) {
         transactionTemplate.execute { processJob(job, resolveCsvPath) }
       } else {
         processJob(job, resolveCsvPath)

@@ -15,11 +15,11 @@ class Cas1RemoveAssessmentDetailsSeedJob(
   private val assessmentRepository: AssessmentRepository,
   private val jsonMapper: JsonMapper,
   private val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
-) : SeedJob<Cas1RemoveAssessmentDetailsSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1RemoveAssessmentDetailsSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "assessment_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1RemoveAssessmentDetailsSeedCsvRow(

@@ -15,8 +15,8 @@ import kotlin.random.Random
 @Component
 class Cas2UsersSeedJob(
   private val cas2UserRepository: Cas2UserRepository,
-) : SeedJob<Cas2UserSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas2UserSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "username",
     "email",
     "name",
@@ -29,8 +29,8 @@ class Cas2UsersSeedJob(
     "isActive",
     "nomisAccountType",
     "externalType",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2UserSeedCsvRow(

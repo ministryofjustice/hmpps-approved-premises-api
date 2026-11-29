@@ -16,16 +16,16 @@ import java.util.UUID
 class Cas1OutOfServiceBedSeedJob(
   private val cas1OutOfServiceBedService: Cas1OutOfServiceBedService,
   private val premisesService: Cas1PremisesService,
-) : SeedJob<Cas1OutOfServiceBedSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1OutOfServiceBedSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premisesId",
     "bedId",
     "startDate",
     "endDate",
     "reasonId",
     "isCancelled",
-  ),
-) {
+  )
+
   private val rowKeys = mutableMapOf<Cas1OutOfServiceBedSeedCsvRowKey, UUID>()
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1OutOfServiceBedSeedCsvRow(

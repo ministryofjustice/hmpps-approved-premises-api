@@ -18,14 +18,13 @@ class Cas1UpdateOutOfServiceBedsByPremisesJob(
   private val cas1OutOfServiceBedService: Cas1OutOfServiceBedService,
   private val premisesService: Cas1PremisesService,
   private val cas1OutOfServiceBedReasonRepository: Cas1OutOfServiceBedReasonRepository,
-) : SeedJob<Cas1UpdateOutOfServiceBedsByPremisesCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateOutOfServiceBedsByPremisesCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_id",
     "end_date",
     "notes",
     "reason_id",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 

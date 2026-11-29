@@ -17,16 +17,15 @@ class Cas1UpdateApplicationContactDetailsSeedJob(
   val applicationRepository: ApprovedPremisesApplicationRepository,
   val applicationUserDetailsRepository: Cas1ApplicationUserDetailsRepository,
   val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
-) : SeedJob<Cas1UpdateApplicationContactDetailsSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateApplicationContactDetailsSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "application_id",
     "contact_id",
     "contact_role",
     "name",
     "email",
     "telephone_number",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 

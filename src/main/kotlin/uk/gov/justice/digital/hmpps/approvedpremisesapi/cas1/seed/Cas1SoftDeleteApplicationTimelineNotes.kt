@@ -13,9 +13,8 @@ import java.util.UUID
 class Cas1SoftDeleteApplicationTimelineNotes(
   val applicationTimelineNoteRepository: ApplicationTimelineNoteRepository,
   private val seedLogger: SeedLogger,
-) : SeedJob<ApprovedPremisesApplicationIdNoteIdCsvRow>(
-  requiredHeaders = setOf("applicationId", "timelineNoteId"),
-) {
+) : SeedJob<ApprovedPremisesApplicationIdNoteIdCsvRow> {
+  override fun requiredHeaders() = setOf("applicationId", "timelineNoteId")
 
   override fun deserializeRow(columns: Map<String, String>) = ApprovedPremisesApplicationIdNoteIdCsvRow(
     columns["applicationId"]!!.trim(),

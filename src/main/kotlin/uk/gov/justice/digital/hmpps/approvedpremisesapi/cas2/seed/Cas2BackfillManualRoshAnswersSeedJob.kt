@@ -19,9 +19,9 @@ import java.util.UUID
 class Cas2BackfillManualRoshAnswersSeedJob(
   private val cas2ApplicationRepository: Cas2ApplicationRepository,
   private val jsonMapper: JsonMapper,
-) : SeedJob<Cas2BackfillManualRoshAnswersSeedCsvRow>(
-  requiredHeaders = setOf("created_after"),
-) {
+) : SeedJob<Cas2BackfillManualRoshAnswersSeedCsvRow> {
+  override fun requiredHeaders() = setOf("created_after")
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2BackfillManualRoshAnswersSeedCsvRow(

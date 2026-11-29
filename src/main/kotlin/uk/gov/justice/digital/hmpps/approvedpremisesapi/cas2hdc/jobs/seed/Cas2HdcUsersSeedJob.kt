@@ -17,8 +17,8 @@ import kotlin.random.Random
 class Cas2HdcUsersSeedJob(
   private val cas2UserRepository: Cas2UserRepository,
   private val cas2HdcApplicationsTransformer: Cas2HdcApplicationsTransformer,
-) : SeedJob<Cas2HdcUserSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas2HdcUserSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "username",
     "email",
     "name",
@@ -32,8 +32,8 @@ class Cas2HdcUsersSeedJob(
     "serviceOrigin",
     "nomisAccountType",
     "externalType",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2HdcUserSeedCsvRow(

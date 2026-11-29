@@ -39,11 +39,11 @@ class Cas1DuplicateApplicationSeedJob(
   private val offenderDetailService: OffenderDetailService,
   private val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
   private val cas1ApplicationCreationService: Cas1ApplicationCreationService,
-) : SeedJob<Cas1DuplicateApplicationSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1DuplicateApplicationSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "application_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1DuplicateApplicationSeedCsvRow(

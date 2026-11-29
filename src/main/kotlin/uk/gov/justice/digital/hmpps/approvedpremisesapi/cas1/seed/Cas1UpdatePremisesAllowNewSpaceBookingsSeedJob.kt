@@ -11,12 +11,11 @@ import java.util.UUID
 @Service
 class Cas1UpdatePremisesAllowNewSpaceBookingsSeedJob(
   private val approvedPremisesRepository: ApprovedPremisesRepository,
-) : SeedJob<Cas1UpdatePremisesAllowNewSpaceBookingsSeedJob.CsvRow>(
-  setOf(
+) : SeedJob<Cas1UpdatePremisesAllowNewSpaceBookingsSeedJob.CsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_id",
     "allow_new_space_bookings",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 

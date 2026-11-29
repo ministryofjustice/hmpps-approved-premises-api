@@ -25,8 +25,8 @@ class ApprovedPremisesRoomsSeedJob(
   private val roomRepository: Cas1RoomRepository,
   private val bedRepository: Cas1BedRepository,
   private val cas1CharacteristicRepository: Cas1CharacteristicRepository,
-) : SeedJob<ApprovedPremisesRoomsSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<ApprovedPremisesRoomsSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "apCode",
     "bedCode",
     "roomNumber",
@@ -53,8 +53,8 @@ class ApprovedPremisesRoomsSeedJob(
     "isWheelchairDesignated",
     "isStepFreeDesignated",
     "notes",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = ApprovedPremisesRoomsSeedCsvRow(

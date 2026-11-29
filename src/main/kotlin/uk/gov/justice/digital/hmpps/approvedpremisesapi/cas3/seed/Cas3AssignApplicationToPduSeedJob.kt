@@ -16,13 +16,14 @@ class Cas3AssignApplicationToPduSeedJob(
   private val assessmentRepository: AssessmentRepository,
   private val applicationRepository: ApplicationRepository,
   private val probationDeliveryUnitRepository: ProbationDeliveryUnitRepository,
-) : SeedJob<Cas3AssignApplicationToPduSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas3AssignApplicationToPduSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "assessment_id",
     "pdu_name",
-  ),
-  runInTransaction = false,
-) {
+  )
+
+  override fun runInTransaction() = false
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = Cas3AssignApplicationToPduSeedCsvRow(

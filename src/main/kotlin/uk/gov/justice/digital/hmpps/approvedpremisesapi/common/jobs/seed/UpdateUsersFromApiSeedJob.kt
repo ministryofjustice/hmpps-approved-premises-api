@@ -9,12 +9,12 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService.GetU
 @Component
 class UpdateUsersFromApiSeedJob(
   val userService: UserService,
-) : SeedJob<UpdateUserFromApiCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<UpdateUserFromApiCsvRow> {
+  override fun requiredHeaders() = setOf(
     "delius_username",
     "service_name",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>) = UpdateUserFromApiCsvRow(

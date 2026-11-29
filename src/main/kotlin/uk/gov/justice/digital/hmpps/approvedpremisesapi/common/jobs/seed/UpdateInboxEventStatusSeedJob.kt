@@ -10,12 +10,11 @@ import java.util.UUID
 @SuppressWarnings("TooGenericExceptionThrown")
 class UpdateInboxEventStatusSeedJob(
   private val inboxEventRepository: InboxEventRepository,
-) : SeedJob<UpdateInboxEventStatusCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<UpdateInboxEventStatusCsvRow> {
+  override fun requiredHeaders() = setOf(
     "inbox_event_id",
     "processed_status",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 
