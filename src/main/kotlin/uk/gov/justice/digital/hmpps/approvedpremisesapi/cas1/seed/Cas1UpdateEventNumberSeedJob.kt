@@ -9,6 +9,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Ap
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingMadeEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonArrivedEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonDepartedEnvelope
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApplicationRepository
@@ -52,6 +53,8 @@ class Cas1UpdateEventNumberSeedJob(
   )
 
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateEventNumber
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateEventNumberSeedJobCsvRow {
     val seedColumns = SeedColumns(columns)

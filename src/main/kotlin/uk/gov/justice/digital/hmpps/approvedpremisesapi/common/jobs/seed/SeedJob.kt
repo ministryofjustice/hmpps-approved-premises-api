@@ -1,8 +1,11 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed
 
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import java.io.File
 
 interface SeedJob<RowType> {
+  fun seedFileType(): SeedFileType
+
   fun requiredHeaders(): Set<String>? = null
 
   fun runInTransaction(): Boolean = true

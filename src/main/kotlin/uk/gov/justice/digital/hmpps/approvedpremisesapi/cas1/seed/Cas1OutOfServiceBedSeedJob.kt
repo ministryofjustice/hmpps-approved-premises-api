@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.trimToNull
@@ -27,6 +28,8 @@ class Cas1OutOfServiceBedSeedJob(
   )
 
   private val rowKeys = mutableMapOf<Cas1OutOfServiceBedSeedCsvRowKey, UUID>()
+
+  override fun seedFileType() = SeedFileType.approvedPremisesOutOfServiceBeds
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1OutOfServiceBedSeedCsvRow(
     key = Cas1OutOfServiceBedSeedCsvRowKey(

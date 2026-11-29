@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed
 
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.InboxEventRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ProcessedStatus
 import java.util.UUID
@@ -17,6 +18,8 @@ class UpdateInboxEventStatusSeedJob(
   )
 
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.updateInboxEventStatus
 
   override fun deserializeRow(columns: Map<String, String>): UpdateInboxEventStatusCsvRow {
     val seedColumns = SeedColumns(columns)

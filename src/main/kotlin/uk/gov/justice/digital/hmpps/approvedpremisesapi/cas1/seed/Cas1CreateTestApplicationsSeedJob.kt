@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 
@@ -26,6 +27,8 @@ class Cas1CreateTestApplicationsSeedJob(
   override fun runInTransaction() = false
 
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesCreateTestApplications
 
   override fun deserializeRow(columns: Map<String, String>): Cas1CreateTestApplicationsSeedCsvRow {
     val seedColumns = SeedColumns(columns)

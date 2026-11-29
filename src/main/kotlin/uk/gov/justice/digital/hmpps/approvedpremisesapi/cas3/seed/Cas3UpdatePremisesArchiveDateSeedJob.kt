@@ -7,6 +7,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3BedspacesEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3BedspacesRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3PremisesEntity
@@ -72,6 +73,8 @@ class Cas3UpdatePremisesArchiveDateSeedJob(
   private val clock: Clock,
 ) : SeedJob<Cas3UpdatePremisesArchiveDateSeedJob.Row> {
   override fun requiredHeaders() = setOf("premises_id", "current_archive_date", "required_archive_date", "required_start_date")
+
+  override fun seedFileType() = SeedFileType.cas3UpdatePremisesArchiveDate
 
   override fun deserializeRow(columns: Map<String, String>) = Row(
     premisesId = UUID.fromString(columns.getValue("premises_id").trim()),

@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed
 
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ServiceName
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService
 
@@ -13,4 +14,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService
  * of pre-existing users, then consider using [UsersBasicSeedJob].
  */
 @Component
-class UsersSeedJob(userService: UserService) : AbstractUsersSeedJob(ServiceName.entries, userService)
+class UsersSeedJob(userService: UserService) : AbstractUsersSeedJob(ServiceName.entries, userService) {
+  override fun seedFileType() = SeedFileType.user
+}

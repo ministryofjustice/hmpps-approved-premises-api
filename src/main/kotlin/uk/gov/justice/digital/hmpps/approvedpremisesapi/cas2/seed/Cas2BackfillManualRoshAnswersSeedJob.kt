@@ -6,6 +6,7 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ArrayNode
 import tools.jackson.databind.node.ObjectNode
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import java.time.Instant
@@ -23,6 +24,8 @@ class Cas2BackfillManualRoshAnswersSeedJob(
   override fun requiredHeaders() = setOf("created_after")
 
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.cas2BackfillManualRoshAnswers
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2BackfillManualRoshAnswersSeedCsvRow(
     createdAfter = LocalDate.parse(columns["created_after"]!!.trim()),
