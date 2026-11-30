@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingEntity
@@ -14,16 +15,18 @@ import java.util.UUID
 class Cas1UpdateSpaceBookingSeedJob(
   val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
   val cas1CharacteristicRepository: Cas1CharacteristicRepository,
-) : SeedJob<Cas1UpdateSpaceBookingSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateSpaceBookingSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "space_booking_id",
     "update_event_number",
     "event_number",
     "update_criteria",
     "criteria",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateSpaceBooking
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateSpaceBookingSeedJobCsvRow {
     val seedColumns = SeedColumns(columns)

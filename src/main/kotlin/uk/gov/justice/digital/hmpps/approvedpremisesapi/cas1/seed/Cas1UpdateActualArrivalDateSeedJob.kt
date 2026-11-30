@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonArrivedEnvelope
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingEntity
@@ -22,14 +23,16 @@ class Cas1UpdateActualArrivalDateSeedJob(
   private val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
   private val domainEventRepository: DomainEventRepository,
   private val jsonMapper: JsonMapper,
-) : SeedJob<Cas1UpdateActualArrivalDateSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateActualArrivalDateSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "space_booking_id",
     "current_arrival_date",
     "updated_arrival_date",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateActualArrivalDate
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateActualArrivalDateSeedJobCsvRow {
     val seedColumns = SeedColumns(columns)

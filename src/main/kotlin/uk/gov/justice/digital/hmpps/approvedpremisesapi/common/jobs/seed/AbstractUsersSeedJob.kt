@@ -12,14 +12,14 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService.GetU
 abstract class AbstractUsersSeedJob(
   private val useRolesForServices: List<ServiceName>,
   val userService: UserService,
-) : SeedJob<UsersSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<UsersSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "delius_username",
     "roles",
     "qualifications",
     "remove_existing_roles_and_qualifications",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
 
   override fun deserializeRow(columns: Map<String, String>): UsersSeedCsvRow {

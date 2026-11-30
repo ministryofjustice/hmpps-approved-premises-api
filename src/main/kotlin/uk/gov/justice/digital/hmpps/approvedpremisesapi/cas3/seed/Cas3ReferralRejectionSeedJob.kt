@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.seed
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentEntity
@@ -23,16 +24,18 @@ class Cas3ReferralRejectionSeedJob(
   private val referralRejectionReasonRepository: ReferralRejectionReasonRepository,
   private val assessmentReferralHistoryNoteRepository: AssessmentReferralHistoryNoteRepository,
   private val userRepository: UserRepository,
-) : SeedJob<Cas3ReferralRejectionSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas3ReferralRejectionSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "assessment_id",
     "rejection_reason",
     "rejection_reason_detail",
     "is_withdrawn",
     "delius_username",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.temporaryAccommodationReferralRejection
 
   override fun deserializeRow(columns: Map<String, String>) = Cas3ReferralRejectionSeedCsvRow(
     assessmentId = UUID.fromString(columns["assessment_id"]!!.trim()),

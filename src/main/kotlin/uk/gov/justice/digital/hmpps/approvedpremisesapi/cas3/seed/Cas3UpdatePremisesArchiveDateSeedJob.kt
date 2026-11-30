@@ -7,6 +7,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3BedspacesEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3BedspacesRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3PremisesEntity
@@ -61,6 +62,7 @@ import java.util.UUID
  * For more on this, see the documentation on Cas3ArchiveService.unarchivePremises
  */
 @Component
+@Suppress("TooManyFunctions")
 class Cas3UpdatePremisesArchiveDateSeedJob(
   private val premisesRepository: Cas3PremisesRepository,
   private val bedspacesRepository: Cas3BedspacesRepository,
@@ -69,9 +71,11 @@ class Cas3UpdatePremisesArchiveDateSeedJob(
   private val archiveService: Cas3ArchiveService,
   private val seedLogger: SeedLogger,
   private val clock: Clock,
-) : SeedJob<Cas3UpdatePremisesArchiveDateSeedJob.Row>(
-  requiredHeaders = setOf("premises_id", "current_archive_date", "required_archive_date", "required_start_date"),
-) {
+) : SeedJob<Cas3UpdatePremisesArchiveDateSeedJob.Row> {
+  override fun requiredHeaders() = setOf("premises_id", "current_archive_date", "required_archive_date", "required_start_date")
+
+  override fun seedFileType() = SeedFileType.cas3UpdatePremisesArchiveDate
+
   override fun deserializeRow(columns: Map<String, String>) = Row(
     premisesId = UUID.fromString(columns.getValue("premises_id").trim()),
     currentArchiveDate = LocalDate.parse(columns.getValue("current_archive_date").trim()),

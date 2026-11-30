@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ServiceName
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.AbstractUsersSeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.UsersBasicSeedJob
@@ -22,6 +23,7 @@ class Cas1UsersSeedJob(
   userService: UserService,
   private val cas1CruManagementAreaRepository: Cas1CruManagementAreaRepository,
 ) : AbstractUsersSeedJob(listOf(ServiceName.approvedPremises), userService) {
+  override fun seedFileType() = SeedFileType.approvedPremisesUsers
 
   override fun processRowForCas(row: UsersSeedCsvRow, user: UserEntity) {
     if (row.cruManagementAreaOverride != null) {

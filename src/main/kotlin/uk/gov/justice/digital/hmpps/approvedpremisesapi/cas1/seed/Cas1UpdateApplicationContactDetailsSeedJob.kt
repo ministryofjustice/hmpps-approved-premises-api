@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationRepository
@@ -17,16 +18,15 @@ class Cas1UpdateApplicationContactDetailsSeedJob(
   val applicationRepository: ApprovedPremisesApplicationRepository,
   val applicationUserDetailsRepository: Cas1ApplicationUserDetailsRepository,
   val cas1ApplicationTimelineNoteService: Cas1ApplicationTimelineNoteService,
-) : SeedJob<Cas1UpdateApplicationContactDetailsSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateApplicationContactDetailsSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "application_id",
     "contact_id",
     "contact_role",
     "name",
     "email",
     "telephone_number",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -78,6 +78,8 @@ class Cas1UpdateApplicationContactDetailsSeedJob(
       )
     }
   }
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateApplicationContactDetails
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateApplicationContactDetailsSeedJobCsvRow {
     val seedColumns = SeedColumns(columns)

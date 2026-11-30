@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.trimToNull
@@ -18,16 +19,17 @@ class Cas1UpdateOutOfServiceBedsByPremisesJob(
   private val cas1OutOfServiceBedService: Cas1OutOfServiceBedService,
   private val premisesService: Cas1PremisesService,
   private val cas1OutOfServiceBedReasonRepository: Cas1OutOfServiceBedReasonRepository,
-) : SeedJob<Cas1UpdateOutOfServiceBedsByPremisesCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateOutOfServiceBedsByPremisesCsvRow> {
+  override fun requiredHeaders() = setOf(
     "premises_id",
     "end_date",
     "notes",
     "reason_id",
-  ),
-) {
+  )
 
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateOutOfServiceBeds
 
   override fun deserializeRow(columns: Map<String, String>) = Cas1UpdateOutOfServiceBedsByPremisesCsvRow(
     premisesId = UUID.fromString(columns["premises_id"]!!.trim()),

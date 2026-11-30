@@ -9,6 +9,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Ap
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingMadeEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonArrivedEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonDepartedEnvelope
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedColumns
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApplicationRepository
@@ -43,15 +44,17 @@ class Cas1UpdateEventNumberSeedJob(
   private val domainEventRepository: DomainEventRepository,
   private val jsonMapper: JsonMapper,
   private val spaceBookingRepository: Cas1SpaceBookingRepository,
-) : SeedJob<Cas1UpdateEventNumberSeedJobCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas1UpdateEventNumberSeedJobCsvRow> {
+  override fun requiredHeaders() = setOf(
     "application_id",
     "event_number",
     "offence_id",
     "conviction_id",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.approvedPremisesUpdateEventNumber
 
   override fun deserializeRow(columns: Map<String, String>): Cas1UpdateEventNumberSeedJobCsvRow {
     val seedColumns = SeedColumns(columns)

@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.seed
 
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ServiceOrigin
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserRepository
@@ -15,8 +16,8 @@ import kotlin.random.Random
 @Component
 class Cas2UsersSeedJob(
   private val cas2UserRepository: Cas2UserRepository,
-) : SeedJob<Cas2UserSeedCsvRow>(
-  requiredHeaders = setOf(
+) : SeedJob<Cas2UserSeedCsvRow> {
+  override fun requiredHeaders() = setOf(
     "username",
     "email",
     "name",
@@ -29,9 +30,11 @@ class Cas2UsersSeedJob(
     "isActive",
     "nomisAccountType",
     "externalType",
-  ),
-) {
+  )
+
   private val log = LoggerFactory.getLogger(this::class.java)
+
+  override fun seedFileType() = SeedFileType.cas2v2Users
 
   override fun deserializeRow(columns: Map<String, String>) = Cas2UserSeedCsvRow(
     username = columns["username"]!!.trim().uppercase(),

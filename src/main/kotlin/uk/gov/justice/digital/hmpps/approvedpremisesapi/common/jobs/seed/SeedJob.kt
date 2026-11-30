@@ -1,13 +1,17 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed
 
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import java.io.File
 
-abstract class SeedJob<RowType>(
-  val requiredHeaders: Set<String>? = null,
-  val runInTransaction: Boolean = true,
-) {
-  open fun verifyPresenceOfRequiredHeaders(headers: Set<String>) {
-    if (requiredHeaders == null) return
+interface SeedJob<RowType> {
+  fun seedFileType(): SeedFileType
+
+  fun requiredHeaders(): Set<String>? = null
+
+  fun runInTransaction(): Boolean = true
+
+  fun verifyPresenceOfRequiredHeaders(headers: Set<String>) {
+    val requiredHeaders = requiredHeaders() ?: return
 
     val missingHeaders = requiredHeaders - headers
 
@@ -16,15 +20,17 @@ abstract class SeedJob<RowType>(
     }
   }
 
-  open fun preSeed() {
+  fun preSeed() {
     // by default do nothing
   }
-  open fun postSeed() {
-    // by default do nothing
-  }
-  abstract fun deserializeRow(columns: Map<String, String>): RowType
 
-  open fun processRow(row: RowType) {
+  fun postSeed() {
+    // by default do nothing
+  }
+
+  fun deserializeRow(columns: Map<String, String>): RowType
+
+  fun processRow(row: RowType) {
     // by default do nothing
   }
 }

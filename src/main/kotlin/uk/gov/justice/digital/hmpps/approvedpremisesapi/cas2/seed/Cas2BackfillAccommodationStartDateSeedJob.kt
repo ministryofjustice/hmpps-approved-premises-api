@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.seed
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApplicationOrigin
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedException
@@ -16,7 +17,11 @@ class Cas2BackfillAccommodationStartDateSeedJob(
   private val applicationRepository: Cas2ApplicationRepository,
   private val jsonMapper: JsonMapper,
   private val seedLogger: SeedLogger,
-) : SeedJob<Unit>(requiredHeaders = setOf("run")) {
+) : SeedJob<Unit> {
+  override fun requiredHeaders() = setOf("run")
+
+  override fun seedFileType() = SeedFileType.cas2BackfillAccommodationStartDate
+
   override fun deserializeRow(columns: Map<String, String>) {
     require(columns.getValue("run").trim() == "true") { "run must be true" }
   }

@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed
 
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedLogger
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApplicationTimelineNoteEntity
@@ -13,9 +14,10 @@ import java.util.UUID
 class Cas1SoftDeleteApplicationTimelineNotes(
   val applicationTimelineNoteRepository: ApplicationTimelineNoteRepository,
   private val seedLogger: SeedLogger,
-) : SeedJob<ApprovedPremisesApplicationIdNoteIdCsvRow>(
-  requiredHeaders = setOf("applicationId", "timelineNoteId"),
-) {
+) : SeedJob<ApprovedPremisesApplicationIdNoteIdCsvRow> {
+  override fun requiredHeaders() = setOf("applicationId", "timelineNoteId")
+
+  override fun seedFileType() = SeedFileType.approvedPremisesDeleteApplicationTimelineNotes
 
   override fun deserializeRow(columns: Map<String, String>) = ApprovedPremisesApplicationIdNoteIdCsvRow(
     columns["applicationId"]!!.trim(),

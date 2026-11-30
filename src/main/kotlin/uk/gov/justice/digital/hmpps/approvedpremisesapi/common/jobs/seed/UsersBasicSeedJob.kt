@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed
 
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SeedFileType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.StaffMemberService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserService.GetUserResponse
@@ -17,7 +18,9 @@ class UsersBasicSeedJob(
   private val userService: UserService,
   private val staffMemberService: StaffMemberService,
   private val seedLogger: SeedLogger,
-) : SeedJob<ApStaffUserSeedCsvRow>() {
+) : SeedJob<ApStaffUserSeedCsvRow> {
+
+  override fun seedFileType() = SeedFileType.usersBasic
 
   override fun deserializeRow(columns: Map<String, String>): ApStaffUserSeedCsvRow {
     val seedColumns = SeedColumns(columns)
