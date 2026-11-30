@@ -24,39 +24,21 @@ class OffenderDetailService(
     crn: String,
     laoStrategy: LaoStrategy,
     includeTier: Boolean = true,
-  ) = getPersonInfoResults(setOf(crn), laoStrategy, includeTier).first()
-
-  /**
-   * Returns a list of [PersonInfoResult] for the given set of CRNs.
-   * If the CRN is not found, it will return a [PersonInfoResult.NotFound] for that CRN so there will always be a result for each CRN.
-   */
-  fun getPersonInfoResults(
-    crns: Set<String>,
-    laoStrategy: LaoStrategy,
-    includeTier: Boolean = true,
-  ): List<PersonInfoResult> {
-    if (crns.isEmpty()) return emptyList()
-
-    val offendersDetails = offenderService.getPersonSummaryInfoResults(crns, laoStrategy, includeTier)
-
-    return offendersDetails.map {
-      when (it) {
-        is PersonSummaryInfoResult.Success.Full -> {
-          val inmateDetails = it.summary.nomsId?.let { nomsNumber ->
-            when (val inmateDetailsResult = getInmateDetailByNomsNumber(it.crn, nomsNumber)) {
-              is AuthorisableActionResult.Success -> inmateDetailsResult.entity
-              else -> null
-            }
-          }
-          personTransformer.personSummaryInfoResultToPersonInfoResult(it, inmateDetails)
+  ): PersonInfoResult = when (val personSummaryInfo = offenderService.getPersonSummaryInfoResult(crn, laoStrategy, includeTier)) {
+    is PersonSummaryInfoResult.Success.Full -> {
+      val inmateDetails = personSummaryInfo.summary.nomsId?.let { nomsNumber ->
+        when (val inmateDetailsResult = getInmateDetailByNomsNumber(crn, nomsNumber)) {
+          is AuthorisableActionResult.Success -> inmateDetailsResult.entity
+          else -> null
         }
-
-        is PersonSummaryInfoResult.Success.Restricted,
-        is PersonSummaryInfoResult.NotFound,
-        ->
-          personTransformer.personSummaryInfoResultToPersonInfoResult(it, null)
       }
+      personTransformer.personSummaryInfoResultToPersonInfoResult(personSummaryInfo, inmateDetails)
     }
+
+    is PersonSummaryInfoResult.Success.Restricted,
+    is PersonSummaryInfoResult.NotFound,
+    ->
+      personTransformer.personSummaryInfoResultToPersonInfoResult(personSummaryInfo, null)
   }
 
   fun getInmateDetailByNomsNumber(crn: String, nomsNumber: String): AuthorisableActionResult<InmateDetail?> {
