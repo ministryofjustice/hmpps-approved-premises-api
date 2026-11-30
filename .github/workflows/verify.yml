@@ -75,6 +75,7 @@ jobs:
     with:
       gradle-command: './gradlew unitTest'
       artifact-name: 'unit-test-results'
+      test-report-continue-on-error: true
     secrets: inherit
 
   integration_test_sharding_tests:
