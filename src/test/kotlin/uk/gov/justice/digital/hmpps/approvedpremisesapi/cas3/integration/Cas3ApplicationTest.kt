@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.data.repository.findByIdOrNull
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApplicationStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.FullPerson
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.FullPersonSummary
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PersonSummaryDiscriminator
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PersonType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ServiceName
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SubmitTemporaryAccommodationApplication
@@ -169,7 +171,9 @@ class Cas3ApplicationTest : InitialiseDatabasePerClassTestBase() {
     ) {
       assertThat(applicationSummary).isNotNull()
       assertThat(applicationSummary?.id).isEqualTo(application.id)
+      assertThat(applicationSummary?.person).isInstanceOf(FullPersonSummary::class.java)
       assertThat(applicationSummary?.person?.crn).isEqualTo(application.crn)
+      assertThat(applicationSummary?.person?.personType).isEqualTo(PersonSummaryDiscriminator.fullPersonSummary)
       assertThat(applicationSummary?.createdAt).isEqualTo(application.createdAt.toInstant())
       assertThat(applicationSummary?.createdByUserId).isEqualTo(application.createdByUser.id)
       assertThat(applicationSummary?.submittedAt).isEqualTo(application.submittedAt?.toInstant())
