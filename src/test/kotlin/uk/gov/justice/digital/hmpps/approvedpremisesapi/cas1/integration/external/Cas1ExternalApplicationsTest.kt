@@ -101,9 +101,18 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
       val today = LocalDate.now()
 
       // past
+      val pastPlacementApplication = givenAPlacementApplication(
+        createdByUser = user,
+        application = application,
+        submittedAt = OffsetDateTime.now(),
+        expectedArrival = today.minusDays(100),
+        requestedDuration = 7,
+        automatic = true,
+      )
       givenAPlacementRequest(
         createdByUser = user,
         application = application,
+        placementApplication = pastPlacementApplication,
         expectedArrival = today.minusDays(100),
         duration = 7,
       )
@@ -294,9 +303,18 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
       val today = LocalDate.now()
 
       // past
+      val pastPlacementApplication = givenAPlacementApplication(
+        createdByUser = user,
+        application = application,
+        submittedAt = OffsetDateTime.now(),
+        expectedArrival = today.minusDays(100),
+        requestedDuration = 7,
+        automatic = true,
+      )
       givenAPlacementRequest(
         createdByUser = user,
         application = application,
+        placementApplication = pastPlacementApplication,
         expectedArrival = today.minusDays(100),
         duration = 7,
       )

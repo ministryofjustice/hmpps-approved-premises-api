@@ -11,7 +11,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOp
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1AssessmentTransformer
 
 @Component
@@ -72,65 +71,6 @@ class RequestForPlacementTransformer(
     )
   }
 
-  /**
-   * This should only be used for placement requests for the application's arrival date.
-   *
-   * This will only exist once the application has been approved, as such, the potential
-   * status' for this entity are limited.
-   *
-   * For more information, For more information, see [PlacementRequestEntity.isForLegacyInitialRequestForPlacement]
-   */
-  fun transformPlacementRequestEntityToApi(
-    placementRequestEntity: PlacementRequestEntity,
-    canBeDirectlyWithdrawn: Boolean,
-  ): RequestForPlacement {
-    check(placementRequestEntity.isForLegacyInitialRequestForPlacement()) {
-      "Can only transform placement requests that are for the application's arrival date"
-    }
-
-    val application = placementRequestEntity.application
-    val statusAndWhen = placementRequestEntity.getStatus()
-    val canonicalPlacementPeriod = Cas1RequestedPlacementPeriod(
-      arrival = placementRequestEntity.expectedArrival,
-      arrivalFlexible = null,
-      duration = placementRequestEntity.duration,
-    )
-    val requestedPlacementPeriod = Cas1RequestedPlacementPeriod(
-      arrival = placementRequestEntity.expectedArrival,
-      arrivalFlexible = null,
-      duration = placementRequestEntity.duration,
-    )
-    val authorisedPlacementPeriod = Cas1AuthorisedPlacementPeriod(
-      arrival = placementRequestEntity.expectedArrival,
-      arrivalFlexible = null,
-      duration = placementRequestEntity.duration,
-    )
-    return RequestForPlacement(
-      id = placementRequestEntity.id,
-      createdByUserId = placementRequestEntity.application.createdByUser.id,
-      createdAt = placementRequestEntity.createdAt.toInstant(),
-      isWithdrawn = placementRequestEntity.isWithdrawn,
-      type = RequestForPlacementType.automatic,
-      canonicalPlacementPeriod = canonicalPlacementPeriod,
-      requestedPlacementPeriod = requestedPlacementPeriod,
-      authorisedPlacementPeriod = authorisedPlacementPeriod,
-      submittedAt = placementRequestEntity.createdAt.toInstant(),
-      requestReviewedAt = placementRequestEntity.assessment.submittedAt?.toInstant(),
-      document = null,
-      canBeDirectlyWithdrawn = canBeDirectlyWithdrawn,
-      withdrawalReason = placementRequestEntity.withdrawalReason?.apiValue,
-      withdrawalDate = placementRequestEntity.withdrawalOccurredAt,
-      status = statusAndWhen.status.toApi(),
-      statusSetDateTime = statusAndWhen.occurredAt,
-      statusSetDate = statusAndWhen.occurredAt.toLocalDate(),
-      sentenceType = application.sentenceType?.let { SentenceTypeOption.valueOf(it) },
-      releaseType = application.releaseType?.apiType,
-      situation = application.situation?.let { SituationOption.valueOf(it) },
-      decision = PlacementApplicationDecision.ACCEPTED,
-      submittedBy = cas1AssessmentTransformer.transformToStaffDto(application.createdByUser),
-    )
-  }
-
   private fun PlacementApplicationEntity.Status.toApi() = when (this) {
     PlacementApplicationEntity.Status.REQUEST_UNSUBMITTED -> error("Unsubmitted placement requests cannot be mapped")
     PlacementApplicationEntity.Status.REQUEST_REJECTED -> RequestForPlacementStatus.requestRejected
@@ -138,11 +78,5 @@ class RequestForPlacementTransformer(
     PlacementApplicationEntity.Status.AWAITING_MATCH -> RequestForPlacementStatus.awaitingMatch
     PlacementApplicationEntity.Status.REQUEST_WITHDRAWN -> RequestForPlacementStatus.requestWithdrawn
     PlacementApplicationEntity.Status.PLACEMENT_BOOKED -> RequestForPlacementStatus.placementBooked
-  }
-
-  private fun PlacementRequestEntity.Status.toApi() = when (this) {
-    PlacementRequestEntity.Status.AWAITING_MATCH -> RequestForPlacementStatus.awaitingMatch
-    PlacementRequestEntity.Status.REQUEST_WITHDRAWN -> RequestForPlacementStatus.requestWithdrawn
-    PlacementRequestEntity.Status.PLACEMENT_BOOKED -> RequestForPlacementStatus.placementBooked
   }
 }

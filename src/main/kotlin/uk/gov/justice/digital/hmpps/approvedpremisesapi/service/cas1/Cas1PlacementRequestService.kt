@@ -278,6 +278,7 @@ class Cas1PlacementRequestService(
    *
    * See [uk.gov.justice.digital.hmpps.approvedpremisesapi.migration.cas1.Cas1FixPlacementApplicationLinksJob] for more information.
    */
+  @Deprecated("This function will only return an empty list in production", replaceWith = ReplaceWith("N/A"))
   fun getPlacementRequestForInitialApplicationDates(applicationId: UUID) = placementRequestRepository.findByApplicationId(applicationId)
     .filter { it.isForLegacyInitialRequestForPlacement() }
 

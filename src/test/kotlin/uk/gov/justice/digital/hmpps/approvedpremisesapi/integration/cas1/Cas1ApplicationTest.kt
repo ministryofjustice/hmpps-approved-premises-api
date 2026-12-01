@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.test.web.reactive.server.returnResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.cas1.Cas1AuthorisedPlacementPeriod
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.cas1.Cas1RequestedPlacementPeriod
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApplicationTimelineNote
@@ -3208,11 +3207,22 @@ class Cas1ApplicationTest : IntegrationTestBase() {
             withApType(JpaApType.RFAP)
           }
 
+          val bookedAutomaticPlacementApplication = placementApplicationFactory.produceAndPersist {
+            withApplication(application)
+            withCreatedByUser(user)
+            withSubmittedAt(OffsetDateTime.parse("2007-08-03T10:15:30+01"))
+            withExpectedArrival(LocalDate.now())
+            withRequestedDuration(12)
+            withPlacementType(PlacementType.AUTOMATIC)
+            withAutomatic(true)
+          }
+
           val placementRequest = placementRequestFactory.produceAndPersist {
             withCreatedAt(OffsetDateTime.parse("2007-08-03T10:15:30+01"))
             withApplication(application)
             withAssessment(assessment)
             withPlacementRequirements(placementRequirements)
+            withPlacementApplication(bookedAutomaticPlacementApplication)
           }
 
           val region = givenAProbationRegion()
@@ -3234,13 +3244,26 @@ class Cas1ApplicationTest : IntegrationTestBase() {
             withExpectedDepartureDate(LocalDate.now().plusDays(10))
           }
 
-          val withdrawnPlacementRequest = placementRequestFactory.produceAndPersist {
+          val withdrawnAutomaticPlacementApplication = placementApplicationFactory.produceAndPersist {
+            withApplication(application)
+            withCreatedByUser(user)
+            withSubmittedAt(OffsetDateTime.parse("2007-09-03T10:15:30+01"))
+            withExpectedArrival(LocalDate.now())
+            withRequestedDuration(12)
+            withPlacementType(PlacementType.AUTOMATIC)
+            withAutomatic(true)
+            withIsWithdrawn(true)
+            withWithdrawalReason(PlacementApplicationWithdrawalReason.ALTERNATIVE_PROVISION_IDENTIFIED)
+          }
+
+          placementRequestFactory.produceAndPersist {
             withCreatedAt(OffsetDateTime.parse("2007-09-03T10:15:30+01"))
             withApplication(application)
             withAssessment(assessment)
             withPlacementRequirements(placementRequirements)
             withIsWithdrawn(true)
             withWithdrawalReason(PlacementRequestWithdrawalReason.ERROR_IN_PLACEMENT_REQUEST)
+            withPlacementApplication(withdrawnAutomaticPlacementApplication)
           }
 
           val requestForPlacements = webTestClient.get()
@@ -3279,22 +3302,23 @@ class Cas1ApplicationTest : IntegrationTestBase() {
           assertThat(requestForPlacements[2].releaseType).isNull()
           assertThat(requestForPlacements[2].situation).isNull()
 
-          assertThat(requestForPlacements[3].id).isEqualTo(withdrawnPlacementRequest.id)
+          assertThat(requestForPlacements[3].id).isEqualTo(withdrawnAutomaticPlacementApplication.id)
           assertThat(requestForPlacements[3].type).isEqualTo(RequestForPlacementType.automatic)
           assertThat(requestForPlacements[3].isWithdrawn).isTrue()
-          assertThat(requestForPlacements[3].requestedPlacementPeriod).isEqualTo(Cas1RequestedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = null))
-          assertThat(requestForPlacements[3].authorisedPlacementPeriod).isEqualTo(Cas1AuthorisedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = null))
+          assertThat(requestForPlacements[3].status).isEqualTo(RequestForPlacementStatus.requestWithdrawn)
+          assertThat(requestForPlacements[3].requestedPlacementPeriod).isEqualTo(Cas1RequestedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = false))
+          assertThat(requestForPlacements[3].authorisedPlacementPeriod).isNull()
           assertThat(requestForPlacements[3].sentenceType).isNull()
-          assertThat(requestForPlacements[3].releaseType).isEqualTo(ReleaseTypeOption.licence)
+          assertThat(requestForPlacements[3].releaseType).isNull()
           assertThat(requestForPlacements[3].situation).isNull()
 
-          assertThat(requestForPlacements[4].id).isEqualTo(placementRequest.id)
+          assertThat(requestForPlacements[4].id).isEqualTo(bookedAutomaticPlacementApplication.id)
           assertThat(requestForPlacements[4].type).isEqualTo(RequestForPlacementType.automatic)
           assertThat(requestForPlacements[4].status).isEqualTo(RequestForPlacementStatus.placementBooked)
-          assertThat(requestForPlacements[4].requestedPlacementPeriod).isEqualTo(Cas1RequestedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = null))
-          assertThat(requestForPlacements[4].authorisedPlacementPeriod).isEqualTo(Cas1AuthorisedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = null))
+          assertThat(requestForPlacements[4].requestedPlacementPeriod).isEqualTo(Cas1RequestedPlacementPeriod(arrival = LocalDate.now(), duration = 12, arrivalFlexible = false))
+          assertThat(requestForPlacements[4].authorisedPlacementPeriod).isNull()
           assertThat(requestForPlacements[4].sentenceType).isNull()
-          assertThat(requestForPlacements[4].releaseType).isEqualTo(ReleaseTypeOption.licence)
+          assertThat(requestForPlacements[4].releaseType).isNull()
           assertThat(requestForPlacements[4].situation).isNull()
 
           // Validate space bookings are returned on the placement request

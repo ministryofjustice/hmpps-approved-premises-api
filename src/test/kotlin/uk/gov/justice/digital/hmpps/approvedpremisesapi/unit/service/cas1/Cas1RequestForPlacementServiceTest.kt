@@ -34,7 +34,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBook
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
@@ -54,7 +53,6 @@ import java.util.stream.Stream
 class Cas1RequestForPlacementServiceTest {
   private val applicationService = mockk<Cas1ApplicationService>()
   private val cas1PlacementApplicationService = mockk<Cas1PlacementApplicationService>()
-  private val placementRequestService = mockk<Cas1PlacementRequestService>()
   private val requestForPlacementTransformer = mockk<RequestForPlacementTransformer>()
   private val cas1WithdrawableService = mockk<Cas1WithdrawableService>()
   private val cas1SpaceBookingRepository = mockk<Cas1SpaceBookingRepository>()
@@ -64,7 +62,6 @@ class Cas1RequestForPlacementServiceTest {
   private val cas1RequestForPlacementService = Cas1RequestForPlacementService(
     applicationService,
     cas1PlacementApplicationService,
-    placementRequestService,
     requestForPlacementTransformer,
     cas1WithdrawableService,
     cas1SpaceBookingRepository,
@@ -75,7 +72,6 @@ class Cas1RequestForPlacementServiceTest {
   @BeforeEach
   fun setupRequestForPlacementTransformerMock() {
     every { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(any(), any()) } returns mockRfp()
-    every { requestForPlacementTransformer.transformPlacementRequestEntityToApi(any(), any()) } returns mockRfp()
   }
 
   private fun mockRfp(): RequestForPlacement {
@@ -153,10 +149,6 @@ class Cas1RequestForPlacementServiceTest {
         every { cas1WithdrawableService.isDirectlyWithdrawable(it, user) } returns true
       }
 
-      every {
-        placementRequestService.getPlacementRequestForInitialApplicationDates(application.id)
-      } returns listOf()
-
       val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
 
       assertThatCasResult(result).isSuccess().with {
@@ -205,10 +197,6 @@ class Cas1RequestForPlacementServiceTest {
         cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
       } returns listOf(placementApplication)
 
-      every {
-        placementRequestService.getPlacementRequestForInitialApplicationDates(application.id)
-      } returns listOf()
-
       every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns true
 
       every {
@@ -227,59 +215,6 @@ class Cas1RequestForPlacementServiceTest {
       }
 
       verify(exactly = 1) { cas1SpaceBookingRepository.findByPlacementRequestId(linkedPlacementRequest.id) }
-    }
-
-    @Test
-    fun `Returns all placement requests attached to the application with the specified ID`() {
-      val application = ApprovedPremisesApplicationEntityFactory()
-        .withCreatedByUser(user)
-        .produce()
-
-      val assessment = ApprovedPremisesAssessmentEntityFactory()
-        .withApplication(application)
-        .withSubmittedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS))
-        .produce()
-
-      val placementRequirements = PlacementRequirementsEntityFactory()
-        .withApplication(application)
-        .withAssessment(assessment)
-        .produce()
-
-      val placementRequests = PlacementRequestEntityFactory()
-        .withApplication(application)
-        .withAssessment(assessment)
-        .withPlacementRequirements(placementRequirements)
-        .produceMany()
-        .take(5)
-        .toList()
-
-      every { applicationService.getApplication(application.id) } returns application
-
-      every {
-        cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
-      } returns listOf()
-
-      every {
-        placementRequestService.getPlacementRequestForInitialApplicationDates(application.id)
-      } returns placementRequests
-
-      placementRequests.forEach {
-        every { cas1WithdrawableService.isDirectlyWithdrawable(it, user) } returns true
-      }
-
-      every {
-        cas1SpaceBookingRepository.findByPlacementRequestId(any())
-      } returns emptyList()
-
-      val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
-
-      assertThatCasResult(result).isSuccess().with {
-        assertThat(it).hasSize(placementRequests.size)
-      }
-
-      placementRequests.forEach {
-        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementRequestEntityToApi(it, true) }
-      }
     }
   }
 
