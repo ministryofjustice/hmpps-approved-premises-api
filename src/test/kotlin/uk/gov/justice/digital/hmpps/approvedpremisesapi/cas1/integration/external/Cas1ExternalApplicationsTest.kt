@@ -167,7 +167,7 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
       val submitted = response.submittedApplication!!
       val upcoming = submitted.upcomingRequestForPlacement!!
       assertThat(upcoming.placement!!.status).isEqualTo(Cas1SpaceBookingStatus.UPCOMING)
-      assertThat(upcoming.placement!!.expectedArrivalDate).isEqualTo(futureBooking.expectedArrivalDate)
+      assertThat(upcoming.placement.expectedArrivalDate).isEqualTo(futureBooking.expectedArrivalDate)
       assertThat(upcoming.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
       assertThat(upcoming.requestForPlacement.durationDays).isEqualTo(14)
 
@@ -176,8 +176,8 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
 
       val arrived = submitted.requestForPlacementHistory.single { it.placement != null }
       assertThat(arrived.placement!!.expectedArrivalDate).isEqualTo(pastBooking.expectedArrivalDate)
-      assertThat(arrived.placement!!.actualArrivalDate).isEqualTo(pastBooking.actualArrivalDate)
-      assertThat(arrived.placement!!.premises.addressLine1).isEqualTo(premises.addressLine1)
+      assertThat(arrived.placement.actualArrivalDate).isEqualTo(pastBooking.actualArrivalDate)
+      assertThat(arrived.placement.premises.addressLine1).isEqualTo(premises.addressLine1)
       assertThat(arrived.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
     }
 
@@ -365,6 +365,27 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
         expectedDepartureDate = today.plusDays(44),
       )
 
+      val (_, newerApplication) = givenAnAssessmentForApprovedPremises(
+        allocatedToUser = null,
+        createdByUser = user,
+        crn = application.crn,
+        decision = AssessmentDecisionJpa.ACCEPTED,
+      )
+      val (newerRequest, _) = givenAPlacementRequest(
+        createdByUser = user,
+        application = newerApplication,
+        expectedArrival = today.plusDays(10),
+        duration = 14,
+      )
+      val newerBooking = givenACas1SpaceBooking(
+        crn = newerApplication.crn,
+        premises = premises,
+        application = newerApplication,
+        placementRequest = newerRequest,
+        expectedArrivalDate = today.plusDays(12),
+        expectedDepartureDate = today.plusDays(26),
+      )
+
       val result = webTestClient.get()
         .uri("/cas1/external/cases/${application.crn}/summary")
         .header("Authorization", "Bearer $clientCredentialsJwt")
@@ -375,21 +396,32 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
         .returnResult()
         .responseBody!!
 
-      val submitted = result.currentApplication!!.submittedApplication!!
-      val upcoming = submitted.upcomingRequestForPlacement!!
-      assertThat(upcoming.placement!!.status).isEqualTo(Cas1SpaceBookingStatus.UPCOMING)
+      assertThat(result.applications.map { it.id }).containsExactlyInAnyOrder(application.id, newerApplication.id)
+
+      val submitted = result.applications.single { it.id == application.id }.submittedApplication!!
+      assertThat(submitted.upcomingRequestForPlacement).isNull()
+      assertThat(submitted.requestForPlacementHistory).isEmpty()
+
+      val applicationOutcomes = result.requestForPlacements.filter { it.applicationId == application.id }
+      val newerApplicationOutcomes = result.requestForPlacements.filter { it.applicationId == newerApplication.id }
+      assertThat(applicationOutcomes).hasSize(4)
+      assertThat(newerApplicationOutcomes).hasSize(1)
+      assertThat(applicationOutcomes.filter { it.placement == null }).hasSize(2)
+
+      val upcoming = applicationOutcomes.single { it.placement?.status == Cas1SpaceBookingStatus.UPCOMING }
       assertThat(upcoming.placement!!.expectedArrivalDate).isEqualTo(futureBooking.expectedArrivalDate)
       assertThat(upcoming.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
       assertThat(upcoming.requestForPlacement.durationDays).isEqualTo(14)
 
-      assertThat(submitted.requestForPlacementHistory).hasSize(2)
-      assertThat(submitted.requestForPlacementHistory.filter { it.placement == null }).hasSize(1)
-
-      val arrived = submitted.requestForPlacementHistory.single { it.placement != null }
+      val arrived = applicationOutcomes.single { it.placement?.status == Cas1SpaceBookingStatus.ARRIVED }
       assertThat(arrived.placement!!.expectedArrivalDate).isEqualTo(pastBooking.expectedArrivalDate)
-      assertThat(arrived.placement!!.actualArrivalDate).isEqualTo(pastBooking.actualArrivalDate)
-      assertThat(arrived.placement!!.premises.addressLine1).isEqualTo(premises.addressLine1)
+      assertThat(arrived.placement.actualArrivalDate).isEqualTo(pastBooking.actualArrivalDate)
+      assertThat(arrived.placement.premises.addressLine1).isEqualTo(premises.addressLine1)
       assertThat(arrived.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
+
+      val newerUpcoming = newerApplicationOutcomes.single()
+      assertThat(newerUpcoming.placement!!.expectedArrivalDate).isEqualTo(newerBooking.expectedArrivalDate)
+      assertThat(newerUpcoming.placement.expectedArrivalDate).isBefore(upcoming.placement.expectedArrivalDate)
 
       assertThat(result.residence!!.actualArrivalDate).isEqualTo(today.minusDays(59))
     }
