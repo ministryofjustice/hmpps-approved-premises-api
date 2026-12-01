@@ -30,8 +30,6 @@ class OffenderDetailServiceTest {
   private val mockPersonTransformer = mockk<PersonTransformer>()
   private val mockOffenderService = mockk<OffenderService>()
   private val mockPersonInfoResult1 = mockk<PersonInfoResult>()
-  private val mockPersonInfoResult2 = mockk<PersonInfoResult>()
-  private val mockPersonInfoResult3 = mockk<PersonInfoResult>()
 
   private val service = OffenderDetailService(
     mockPrisonsApiClient,
@@ -106,294 +104,8 @@ class OffenderDetailServiceTest {
 
   companion object {
     const val CRN1: String = "CRN1"
-    const val CRN2: String = "CRN2"
-    const val CRN3: String = "CRN3"
     const val NOMS1: String = "NOMS1"
-    const val NOMS2: String = "NOMS2"
-    const val NOMS3: String = "NOMS3"
     const val DELIUS_USERNAME: String = "user1"
-  }
-
-  @Nested
-  inner class GetPersonInfoResults {
-
-    @Test
-    fun `If no CRNs, immediately return empty results`() {
-      val results = service.getPersonInfoResults(
-        crns = emptySet(),
-        laoStrategy = LaoStrategy.Ignore,
-        includeTier = true,
-      )
-
-      assertThat(results).isEmpty()
-
-      verify { mockOffenderService wasNot Called }
-      verify { mockPrisonsApiClient wasNot Called }
-    }
-
-    @Test
-    fun `Success for single offender, ignore LAO strategy`() {
-      val personSummaryInfoResult = PersonSummaryInfoResult.Success.Full(
-        crn = CRN1,
-        summary = CaseSummaryFactory().withNomsId(NOMS1).produce(),
-        tier = null,
-      )
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.Ignore,
-          includeTier = true,
-        )
-      } returns listOf(personSummaryInfoResult)
-
-      val inmateDetails = InmateDetailFactory().produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(NOMS1) } returns ClientResult.Success(
-        HttpStatus.OK,
-        inmateDetails,
-      )
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult,
-          inmateStatus = inmateDetails,
-        )
-      } returns mockPersonInfoResult1
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.Ignore,
-        includeTier = true,
-      )
-
-      assertThat(result).hasSize(1)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-    }
-
-    @Test
-    fun `Success for single offender, check user access strategy`() {
-      val personSummaryInfoResult = PersonSummaryInfoResult.Success.Full(
-        crn = CRN1,
-        summary = CaseSummaryFactory().withNomsId(NOMS1).produce(),
-        tier = null,
-      )
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = true,
-        )
-      } returns listOf(personSummaryInfoResult)
-
-      val inmateDetails = InmateDetailFactory().produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(NOMS1) } returns ClientResult.Success(
-        HttpStatus.OK,
-        inmateDetails,
-      )
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult,
-          inmateStatus = inmateDetails,
-        )
-      } returns mockPersonInfoResult1
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-        includeTier = true,
-      )
-
-      assertThat(result).hasSize(1)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-    }
-
-    @Test
-    fun `Mixture of outcomes for multiple offenders`() {
-      val personSummaryInfoResult1Success = PersonSummaryInfoResult.Success.Full(
-        crn = CRN1,
-        summary = CaseSummaryFactory().withNomsId(NOMS1).produce(),
-        tier = null,
-      )
-
-      val personSummaryInfoResult2Restricted = PersonSummaryInfoResult.Success.Restricted(
-        crn = CRN2,
-        nomsNumber = NOMS2,
-        tier = null,
-      )
-
-      val personSummaryInfoResult3Success = PersonSummaryInfoResult.Success.Full(
-        crn = CRN3,
-        summary = CaseSummaryFactory().withNomsId(NOMS3).produce(),
-        tier = null,
-      )
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = true,
-        )
-      } returns listOf(personSummaryInfoResult1Success, personSummaryInfoResult2Restricted, personSummaryInfoResult3Success)
-
-      val inmateDetails1 = InmateDetailFactory().produce()
-      val inmateDetails3 = InmateDetailFactory().produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(NOMS1) } returns ClientResult.Success(
-        HttpStatus.OK,
-        inmateDetails1,
-      )
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(NOMS3) } returns ClientResult.Success(
-        HttpStatus.OK,
-        inmateDetails3,
-      )
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult1Success,
-          inmateStatus = inmateDetails1,
-        )
-      } returns mockPersonInfoResult1
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult2Restricted,
-          inmateStatus = null,
-        )
-      } returns mockPersonInfoResult2
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult3Success,
-          inmateStatus = inmateDetails3,
-        )
-      } returns mockPersonInfoResult3
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-        includeTier = true,
-      )
-
-      assertThat(result).hasSize(3)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-      assertThat(result[1]).isEqualTo(mockPersonInfoResult2)
-      assertThat(result[2]).isEqualTo(mockPersonInfoResult3)
-    }
-
-    @Test
-    fun `If offender not found don't fetch inmate details`() {
-      val personSummaryInfoResult = PersonSummaryInfoResult.NotFound(CRN1)
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = true,
-        )
-      } returns listOf(personSummaryInfoResult)
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult,
-          inmateStatus = null,
-        )
-      } returns mockPersonInfoResult1
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-        includeTier = true,
-      )
-
-      assertThat(result).hasSize(1)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-
-      verify { mockPrisonsApiClient wasNot Called }
-    }
-
-    @Test
-    fun `If offender restricted don't fetch inmate details and return restricted`() {
-      val personSummaryInfoResult = PersonSummaryInfoResult.Success.Restricted(CRN1, NOMS1, tier = null)
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = true,
-        )
-      } returns listOf(personSummaryInfoResult)
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult,
-          inmateStatus = null,
-        )
-      } returns mockPersonInfoResult1
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-        includeTier = true,
-      )
-
-      assertThat(result).hasSize(1)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-
-      verify { mockPrisonsApiClient wasNot Called }
-    }
-
-    @Test
-    fun `If includeTier is false, don't fetch tier from OffenderService`() {
-      val personSummaryInfoResult = PersonSummaryInfoResult.Success.Full(
-        crn = CRN1,
-        summary = CaseSummaryFactory().withNomsId(NOMS1).produce(),
-        tier = null,
-      )
-
-      every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = false,
-        )
-      } returns listOf(personSummaryInfoResult)
-
-      val inmateDetails = InmateDetailFactory().produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(NOMS1) } returns ClientResult.Success(
-        HttpStatus.OK,
-        inmateDetails,
-      )
-
-      every {
-        mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
-          personSummaryInfoResult = personSummaryInfoResult,
-          inmateStatus = inmateDetails,
-        )
-      } returns mockPersonInfoResult1
-
-      val result = service.getPersonInfoResults(
-        crns = setOf(CRN1),
-        laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-        includeTier = false,
-      )
-
-      assertThat(result).hasSize(1)
-      assertThat(result[0]).isEqualTo(mockPersonInfoResult1)
-
-      verify(exactly = 1) {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
-          laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
-          includeTier = false,
-        )
-      }
-    }
   }
 
   @Nested
@@ -408,12 +120,12 @@ class OffenderDetailServiceTest {
       )
 
       every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.Ignore,
           includeTier = true,
         )
-      } returns listOf(personSummaryInfoResult)
+      } returns personSummaryInfoResult
 
       val inmateDetails = InmateDetailFactory().produce()
 
@@ -447,12 +159,12 @@ class OffenderDetailServiceTest {
       )
 
       every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
           includeTier = true,
         )
-      } returns listOf(personSummaryInfoResult)
+      } returns personSummaryInfoResult
 
       val inmateDetails = InmateDetailFactory().produce()
 
@@ -482,12 +194,12 @@ class OffenderDetailServiceTest {
       val personSummaryInfoResult = PersonSummaryInfoResult.NotFound(CRN1)
 
       every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
           includeTier = true,
         )
-      } returns listOf(personSummaryInfoResult)
+      } returns personSummaryInfoResult
 
       every {
         mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
@@ -512,12 +224,12 @@ class OffenderDetailServiceTest {
       val personSummaryInfoResult = PersonSummaryInfoResult.Success.Restricted(CRN1, NOMS1, tier = null)
 
       every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
           includeTier = true,
         )
-      } returns listOf(personSummaryInfoResult)
+      } returns personSummaryInfoResult
 
       every {
         mockPersonTransformer.personSummaryInfoResultToPersonInfoResult(
@@ -546,12 +258,12 @@ class OffenderDetailServiceTest {
       )
 
       every {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
           includeTier = false,
         )
-      } returns listOf(personSummaryInfoResult)
+      } returns personSummaryInfoResult
 
       val inmateDetails = InmateDetailFactory().produce()
 
@@ -576,8 +288,8 @@ class OffenderDetailServiceTest {
       assertThat(result).isEqualTo(mockPersonInfoResult1)
 
       verify(exactly = 1) {
-        mockOffenderService.getPersonSummaryInfoResults(
-          crns = setOf(CRN1),
+        mockOffenderService.getPersonSummaryInfoResult(
+          crn = CRN1,
           laoStrategy = LaoStrategy.checkUserAccess(DELIUS_USERNAME),
           includeTier = false,
         )
