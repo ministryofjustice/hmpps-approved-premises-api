@@ -264,6 +264,11 @@ data class PlacementRequestEntity(
    * for placements to support reporting on initial requests before a [PlacementRequestEntity]
    * exists
    */
+  @Deprecated(
+    "After running the backfill [Cas1BackfillAutomaticPlacementApplicationsJob] there is now a placement application for every placement request, " +
+      "so this function will always return false in production",
+    replaceWith = ReplaceWith("N/A"),
+  )
   fun isForLegacyInitialRequestForPlacement() = placementApplication == null
 
   /**
