@@ -37,13 +37,10 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesAp
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
-import kotlin.time.Duration.Companion.days
-import kotlin.time.toKotlinDuration
 
 @Repository
 interface ApplicationRepository : JpaRepository<ApplicationEntity, UUID> {
@@ -477,15 +474,6 @@ class ApprovedPremisesApplicationEntity(
       val today = LocalDate.now()
       !arrival.isAfter(today.plusDays(28))
     } ?: false
-
-  @Deprecated(
-"""
-    This function should no longer be required as the API caller should define the noticeType. 
-    If required, this function should be used with care as it uses the application createdAt date instead of submittedAt to determine
-    if short notice, and doesn't consider if the application is an emergency application
-  """,
-  )
-  fun isShortNoticeApplication() = this.arrivalDate?.let { Duration.between(this.createdAt, this.arrivalDate).toKotlinDuration() < 28.days }
 }
 
 @Repository
