@@ -77,7 +77,7 @@ class Cas2HdcApplicationsTransformer(
     type = "CAS2",
     hdcEligibilityDate = jpaSummary.hdcEligibilityDate,
     crn = jpaSummary.crn,
-    nomsNumber = jpaSummary.nomsNumber!!,
+    nomsNumber = jpaSummary.nomsNumber,
     personName = personName,
     applicationOrigin = jpaSummary.applicationOrigin?.let { ApplicationOrigin.forValue(it) },
     bailHearingDate = jpaSummary.bailHearingDate,

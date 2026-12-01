@@ -57,6 +57,6 @@ class Cas2HdcSubmissionsTransformer(
     createdAt = jpaSummary.createdAt,
     submittedAt = jpaSummary.submittedAt,
     crn = jpaSummary.crn,
-    nomsNumber = jpaSummary.nomsNumber!!,
+    nomsNumber = jpaSummary.nomsNumber,
   )
 }
