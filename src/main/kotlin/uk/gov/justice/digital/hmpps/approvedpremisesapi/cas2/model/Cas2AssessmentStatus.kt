@@ -86,5 +86,11 @@ enum class Cas2AssessmentStatus(
 
   companion object {
     fun completeStatuses() = Cas2AssessmentStatus.entries.filter { it.endState }
+
+    /**
+     * Statuses after which an application is hidden from the application summaries 32 days after being set
+     */
+    @JvmStatic
+    fun closedStatusIds() = listOf(WITHDRAWN, CANCELLED, AWAITING_ARRIVAL).map { it.id }
   }
 }
