@@ -26,7 +26,6 @@ import java.util.UUID
 class Cas1RequestForPlacementService(
   private val applicationService: Cas1ApplicationService,
   private val cas1PlacementApplicationService: Cas1PlacementApplicationService,
-  private val placementRequestService: Cas1PlacementRequestService,
   private val requestForPlacementTransformer: RequestForPlacementTransformer,
   private val cas1WithdrawableService: Cas1WithdrawableService,
   private val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
@@ -65,15 +64,13 @@ class Cas1RequestForPlacementService(
 
   fun getRequestsForPlacementByApplication(applicationId: UUID, requestingUser: UserEntity?): CasResult<List<RequestForPlacement>> {
     applicationService.getApplication(applicationId) ?: return CasResult.NotFound("Application", applicationId.toString())
-
     val placementApplications = cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(applicationId)
-    val placementRequests = placementRequestService.getPlacementRequestForInitialApplicationDates(applicationId)
 
-    val result =
-      placementApplications.map { toRequestForPlacement(it, requestingUser) } +
-        placementRequests.map { toRequestForPlacement(it, requestingUser) }
-
-    return CasResult.Success(result.sortedByDescending { it.submittedAt })
+    return CasResult.Success(
+      placementApplications
+        .map { toRequestForPlacement(it, requestingUser) }
+        .sortedByDescending { it.submittedAt },
+    )
   }
 
   fun defaultDurations(
@@ -211,12 +208,6 @@ class Cas1RequestForPlacementService(
     placementApplication,
     user?.let { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } ?: false,
   ).withPlacementsFrom(placementApplication.placementRequest)
-
-  private fun toRequestForPlacement(placementRequest: PlacementRequestEntity, user: UserEntity?): RequestForPlacement = requestForPlacementTransformer
-    .transformPlacementRequestEntityToApi(
-      placementRequest,
-      user?.let { cas1WithdrawableService.isDirectlyWithdrawable(placementRequest, user) } ?: false,
-    ).withPlacementsFrom(placementRequest)
 
   private fun RequestForPlacement.withPlacementsFrom(placementRequest: PlacementRequestEntity?) = apply {
     placementRequest?.let { pr ->

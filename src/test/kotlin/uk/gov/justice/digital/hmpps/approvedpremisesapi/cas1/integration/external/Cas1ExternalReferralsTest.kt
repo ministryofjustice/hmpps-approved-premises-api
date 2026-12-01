@@ -27,7 +27,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDec
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1CruManagementAreaEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestWithdrawalReason
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.ApprovedPremisesEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.roundNanosToMillisToAccountForLossOfPrecisionInPostgres
@@ -346,6 +348,19 @@ class Cas1ExternalReferralsTest : IntegrationTestBase() {
         withEssentialCriteria(listOf())
         withDesirableCriteria(listOf())
       }
+      val placementApplication = placementApplicationFactory.produceAndPersist {
+        withApplication(application)
+        withCreatedByUser(user)
+        withSubmittedAt(OffsetDateTime.now())
+        withExpectedArrival(LocalDate.now())
+        withRequestedDuration(7)
+        withPlacementType(PlacementType.AUTOMATIC)
+        withAutomatic(true)
+        if (withdrawalReason != null) {
+          withIsWithdrawn(true)
+          withWithdrawalReason(PlacementApplicationWithdrawalReason.valueOf(withdrawalReason)!!)
+        }
+      }
       val placementRequest = placementRequestFactory.produceAndPersist {
         withApplication(application)
         withAssessment(assessment)
@@ -353,6 +368,7 @@ class Cas1ExternalReferralsTest : IntegrationTestBase() {
         withCreatedAt(OffsetDateTime.now())
         withExpectedArrival(LocalDate.now())
         withDuration(7)
+        withPlacementApplication(placementApplication)
         if (withdrawalReason != null) {
           withIsWithdrawn(true)
           withWithdrawalReason(PlacementRequestWithdrawalReason.valueOf(withdrawalReason))
