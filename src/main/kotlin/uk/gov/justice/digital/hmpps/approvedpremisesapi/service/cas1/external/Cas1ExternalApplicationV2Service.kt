@@ -10,7 +10,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBookin
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1RequestForPlacementOutcomeV2Service.RequestForPlacementOutcome
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.external.Cas1ExternalApplicationV2Transformer
 import java.time.Clock
 import java.time.LocalDate
@@ -22,7 +21,6 @@ class Cas1ExternalApplicationV2Service(
   private val transformer: Cas1ExternalApplicationV2Transformer,
   private val clock: Clock,
 ) {
-
   companion object {
     /**
      * High number = Higher Priority
@@ -52,6 +50,9 @@ class Cas1ExternalApplicationV2Service(
     .maxWithOrNull(applicationSuitabilityComparator)
     ?.let { toExternalApplicationV2(it) }
 
+  fun getApplicationsByCrn(crn: String): List<ApprovedPremisesApplicationEntity> = approvedPremisesApplicationRepository
+    .findByCrnOrderByCreatedAtDesc(crn)
+
   private fun toExternalApplicationV2(application: ApprovedPremisesApplicationEntity): Cas1ExternalApplicationDto {
     val outcomes = requestForPlacementOutcomeV2Service.getOutcomes(application.id)
 
@@ -63,20 +64,17 @@ class Cas1ExternalApplicationV2Service(
 
     val history = (outcomes - pendingArrivals.toSet())
       .sortedByDescending { it.statusLastUpdated }
-      .map { it.toDto() }
 
     return transformer.transformToApplicationV2(
       application = application,
-      upcomingRequestForPlacement = upcoming?.toDto(),
+      upcomingRequestForPlacement = upcoming,
       requestForPlacementHistory = history,
     )
   }
 
   fun getCurrentResidentPlacement(crn: String) = requestForPlacementOutcomeV2Service.getCurrentResidentPlacement(crn)
 
-  private fun RequestForPlacementOutcome.toDto() = Cas1ExternalRequestForPlacementOutcomeDto(requestForPlacement, placement)
-
-  private fun RequestForPlacementOutcome.pendingArrivalDate() = placement?.pendingArrivalDate() ?: requestForPlacement.pendingArrivalDate()
+  private fun Cas1ExternalRequestForPlacementOutcomeDto.pendingArrivalDate() = placement?.pendingArrivalDate() ?: requestForPlacement.pendingArrivalDate()
 
   private fun Cas1ExternalPlacementV2Dto.pendingArrivalDate() = if (status == Cas1SpaceBookingStatus.UPCOMING) expectedArrivalDate else null
 

@@ -23,6 +23,7 @@ class Cas1ExternalApplicationsController(
     ?.let { ResponseEntity.ok(it) }
     ?: ResponseEntity.noContent().build()
 
+  @Deprecated("Use /cases/{crn}/summary")
   @PreAuthorize("hasRole('APPROVED_PREMISES__SINGLE_ACCOMMODATION_SERVICE')")
   @GetMapping("/cases/{crn}/applications/current")
   fun getCurrentApplicationByCrn(
@@ -31,6 +32,7 @@ class Cas1ExternalApplicationsController(
     ?.let { ResponseEntity.ok(it) }
     ?: ResponseEntity.noContent().build()
 
+  @Deprecated("Use /cases/{crn}/summary")
   @PreAuthorize("hasRole('APPROVED_PREMISES__SINGLE_ACCOMMODATION_SERVICE')")
   @GetMapping("/cases/{crn}/residence")
   fun getResidentPlacement(

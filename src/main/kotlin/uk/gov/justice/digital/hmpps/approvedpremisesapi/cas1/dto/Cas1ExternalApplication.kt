@@ -11,7 +11,8 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 data class Cas1ExternalCaseSummaryDto(
-  val currentApplication: Cas1ExternalApplicationDto?,
+  val applications: List<Cas1ExternalApplicationDto>,
+  val requestForPlacements: List<Cas1ExternalRequestForPlacementOutcomeDto>,
   val residence: Cas1ExternalPlacementV2Dto?,
 )
 
@@ -29,13 +30,17 @@ data class Cas1ExternalApplicationDto(
 data class Cas1ExternalSubmittedApplicationDto(
   val submittedAt: OffsetDateTime,
   val assessment: Cas1ExternalAssessmentDto?,
+  @Deprecated("Use upcomingRequestForPlacement on Cas1ExternalCaseSummaryDto")
   val upcomingRequestForPlacement: Cas1ExternalRequestForPlacementOutcomeDto?,
+  @Deprecated("Use requestForPlacementHistory on Cas1ExternalCaseSummaryDto")
   val requestForPlacementHistory: List<Cas1ExternalRequestForPlacementOutcomeDto>,
 )
 
 data class Cas1ExternalRequestForPlacementOutcomeDto(
+  val applicationId: UUID,
   val requestForPlacement: Cas1ExternalRequestForPlacementDtoV2,
   val placement: Cas1ExternalPlacementV2Dto?,
+  val statusLastUpdated: LocalDateTime,
 )
 
 data class Cas1ExternalRequestForPlacementDtoV2(
