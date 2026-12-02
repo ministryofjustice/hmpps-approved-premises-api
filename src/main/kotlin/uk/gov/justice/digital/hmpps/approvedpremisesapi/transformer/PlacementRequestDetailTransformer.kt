@@ -58,7 +58,6 @@ class PlacementRequestDetailTransformer(
       application = applicationTransformer.transformJpaToCas1Application(jpa.application, personInfo),
       spaceBookings = jpa.spaceBookings.filter { it.isActive() }
         .map { cas1SpaceBookingTransformer.transformToSummary(it, personSummaryInfo) },
-      openChangeRequests = emptyList(),
       requestedPlacementPeriod = requestedPlacementPeriod(jpa),
       authorisedPlacementPeriod = authorisedPlacementPeriod(jpa),
     )

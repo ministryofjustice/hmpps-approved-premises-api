@@ -83,7 +83,6 @@ class Cas1SpaceBookingTransformer(
       departure = jpa.extractDeparture(),
       characteristics = jpa.criteria.toCas1SpaceCharacteristics(),
       allowedActions = cas1SpaceBookingActionsService.determineActions(jpa).available().map { it.apiType },
-      openChangeRequests = emptyList(),
       additionalInformation = jpa.additionalInformation,
       transferReason = jpa.transferReason,
       status = jpa.getSpaceBookingStatus().status.toApiType(),
@@ -219,7 +218,6 @@ class Cas1SpaceBookingTransformer(
     isCancelled = spaceBooking.isCancelled(),
     plannedTransferRequested = false,
     appealRequested = false,
-    openChangeRequestTypes = emptyList(),
     createdAt = spaceBooking.createdAt.toInstant(),
     transferReason = spaceBooking.transferReason,
     additionalInformation = spaceBooking.additionalInformation,
@@ -264,7 +262,6 @@ class Cas1SpaceBookingTransformer(
     isCancelled = searchResult.cancelled,
     plannedTransferRequested = false,
     appealRequested = false,
-    openChangeRequestTypes = emptyList(),
     status = determineBookingStatus(
       isCancelled = searchResult.cancelled,
       hasNonArrival = searchResult.nonArrivalConfirmedAtDateTime != null,

@@ -954,16 +954,13 @@ class Cas1SpaceBookingTest {
       assertThat(response[4].person.crn).isEqualTo("CRN_CURRENT1")
       assertThat(response[4].appealRequested).isFalse
       assertThat(response[4].plannedTransferRequested).isFalse
-      assertThat(response[4].openChangeRequestTypes).isEmpty()
       assertThat(response[5].person.crn).isEqualTo("CRN_CURRENT2_OFFLINE")
       assertThat(response[6].person.crn).isEqualTo("CRN_CURRENT3")
       assertThat(response[6].appealRequested).isFalse
       assertThat(response[6].plannedTransferRequested).isFalse
-      assertThat(response[6].openChangeRequestTypes).isEmpty()
       assertThat(response[7].person.crn).isEqualTo("CRN_CURRENT4")
       assertThat(response[7].appealRequested).isFalse
       assertThat(response[7].plannedTransferRequested).isFalse
-      assertThat(response[7].openChangeRequestTypes).isEmpty()
       assertThat(response[8].person.crn).isEqualTo("CRN_UPCOMING")
       assertThat(response[9].person.crn).isEqualTo("CRN_NONARRIVAL")
     }

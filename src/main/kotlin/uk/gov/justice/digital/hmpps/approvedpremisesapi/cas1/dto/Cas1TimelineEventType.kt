@@ -22,8 +22,6 @@ enum class Cas1TimelineEventType(@get:JsonValue val value: String) {
   informationRequest("information_request"),
   assessmentAppealed("assessment_appealed"),
   assessmentAllocated("assessment_allocated"),
-  placementChangeRequestCreated("placement_change_request_created"),
-  placementChangeRequestRejected("placement_change_request_rejected"),
   placementApplicationWithdrawn("placement_application_withdrawn"),
   placementApplicationAllocated("placement_application_allocated"),
   matchRequestWithdrawn("match_request_withdrawn"),

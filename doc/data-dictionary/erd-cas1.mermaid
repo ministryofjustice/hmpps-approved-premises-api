@@ -18,12 +18,6 @@ erDiagram
     non_arrival_reasons ||--o{ cas1_space_bookings : categorises
     cas1_space_bookings ||--o| cas1_space_bookings : "transferred from"
 
-    placement_requests ||--o{ cas1_change_requests : has
-    cas1_space_bookings ||--o{ cas1_change_requests : has
-    cas1_change_request_reasons ||--o{ cas1_change_requests : categorises
-    cas1_change_request_rejection_reasons ||--o{ cas1_change_requests : "rejected by"
-    users ||--o{ cas1_change_requests : decides
-
     approved_premises_applications ||--o{ cas1_offenders : references
     approved_premises_applications ||--o| cas_1_application_user_details : applicant
     cas1_cru_management_areas ||--o{ approved_premises : manages

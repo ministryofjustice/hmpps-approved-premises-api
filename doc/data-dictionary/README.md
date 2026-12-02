@@ -34,5 +34,5 @@ Each `*.csv` file has one row per column with the following fields:
   (`bookings`, `arrivals`, `departures`, `cancellations`, `extensions`, `non_arrivals`)
   as the legacy shared entities. CAS3-specific tables use the `cas3_` prefix.
 - **Deprecated**: some tables/entities are marked deprecated in the CSV `notes`
-  (e.g. `cas1_change_requests`, legacy `nomis_users` / `external_users`,
-  and the legacy booking-related shared tables). Prefer the documented replacements.
+  (e.g. legacy `nomis_users` / `external_users` and the legacy booking-related
+  shared tables). Prefer the documented replacements.

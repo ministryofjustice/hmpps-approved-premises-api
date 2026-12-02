@@ -41,9 +41,6 @@ data class Cas1PlacementRequestDetail(
   val spaceBookings: List<Cas1SpaceBookingSummary>,
   @Deprecated("Use spaceBookings instead")
   val booking: PlacementRequestBookingSummary? = null,
-  @Schema(description = "Change requests were developed but never used", deprecated = true)
-  @Deprecated(message = "Change requests were developed but never used")
-  val openChangeRequests: List<Cas1ChangeRequestSummary>,
   @Schema(description = "Notes from the assessor for the CRU Manager")
   val notes: String? = null,
   val requestType: PlacementRequestRequestType? = null,

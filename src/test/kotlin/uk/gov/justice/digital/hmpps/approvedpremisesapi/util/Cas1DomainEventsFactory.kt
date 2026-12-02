@@ -24,8 +24,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PersonDep
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PersonNotArrivedFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PlacementApplicationAllocatedFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PlacementApplicationWithdrawnFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PlacementChangeRequestCreatedFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.PlacementChangeRequestRejectedFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.RequestForPlacementAssessedFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.RequestForPlacementCreatedFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventSchemaVersion
@@ -86,8 +84,6 @@ class Cas1DomainEventsFactory(val jsonMapper: JsonMapper) {
       DomainEventType.APPROVED_PREMISES_ASSESSMENT_INFO_REQUESTED -> FurtherInformationRequestedFactory().withRequestId(requestId).produce()
       DomainEventType.APPROVED_PREMISES_APPLICATION_EXPIRED -> ApplicationExpiredFactory().produce()
       DomainEventType.APPROVED_PREMISES_APPLICATION_EXPIRED_MANUALLY -> ApplicationExpiredManuallyFactory().produce()
-      DomainEventType.APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_CREATED -> PlacementChangeRequestCreatedFactory().produce()
-      DomainEventType.APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_REJECTED -> PlacementChangeRequestRejectedFactory().produce()
       else -> throw RuntimeException("Domain event type $type not supported")
     }
 

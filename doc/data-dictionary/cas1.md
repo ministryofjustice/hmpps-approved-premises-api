@@ -22,49 +22,9 @@ _See also: [erd-cas1.mermaid](./erd-cas1.mermaid) (Mermaid source)_
 
 Full column reference (same data as the CSV). One table per database table.
 
-### cas1_change_request_reasons
-
-Table: `cas1_change_request_reasons` | Entity: `Cas1ChangeRequestReasonEntity`
-
-| Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
-|--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `id` | uuid | UUID | no | PK |  |  |  |
-| `code` | text | String | no |  |  |  |  |
-| `change_request_type` | text | ChangeRequestType | no |  | PLACEMENT_APPEAL / PLACEMENT_EXTENSION / PLANNED_TRANSFER |  |  |
-| `archived` | boolean | Boolean | no |  |  |  | read-only |
-
-### cas1_change_request_rejection_reasons
-
-Table: `cas1_change_request_rejection_reasons` | Entity: `Cas1ChangeRequestRejectionReasonEntity`
-
-| Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
-|--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `id` | uuid | UUID | no | PK |  |  |  |
-| `code` | text | String | no |  |  |  |  |
-| `change_request_type` | text | ChangeRequestType | no |  | PLACEMENT_APPEAL / PLACEMENT_EXTENSION / PLANNED_TRANSFER |  |  |
-| `archived` | boolean | Boolean | no |  |  |  | read-only |
-
-### cas1_change_requests
-
-Table: `cas1_change_requests` | Entity: `Cas1ChangeRequestEntity` (⚠️ **deprecated** — see [doc/deprecations/deprecations-bookings.md](../deprecations/deprecations-bookings.md))
-
-| Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
-|--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `id` | uuid | UUID | no | PK |  |  | DEPRECATED: developed but never used |
-| `placement_request_id` | uuid | UUID | no | FK |  | ManyToOne → placement_requests |  |
-| `cas1_space_booking_id` | uuid | UUID | no | FK |  | ManyToOne → cas1_space_bookings |  |
-| `type` | text | ChangeRequestType | no |  | PLACEMENT_APPEAL / PLACEMENT_EXTENSION / PLANNED_TRANSFER |  |  |
-| `request_json` | text | String | no |  |  |  |  |
-| `cas1_change_request_reason_id` | uuid | UUID | no | FK |  | ManyToOne → cas1_change_request_reasons |  |
-| `decision_json` | text | String? | yes |  |  |  |  |
-| `decision` | text | ChangeRequestDecision? | yes |  | APPROVED / REJECTED |  |  |
-| `cas1_change_request_rejection_reason_id` | uuid | UUID? | yes | FK |  | ManyToOne → cas1_change_request_rejection_reasons |  |
-| `decision_made_by_user_id` | uuid | UUID? | yes | FK |  | ManyToOne → users |  |
-| `resolved` | boolean | Boolean | no |  |  |  |  |
-| `resolved_at` | timestamptz | OffsetDateTime? | yes |  |  |  |  |
-| `created_at` | timestamptz | OffsetDateTime | no |  |  |  | audit timestamp |
-| `updated_at` | timestamptz | OffsetDateTime | no |  |  |  | audit timestamp |
-| `version` | bigint | Long | no |  |  |  | @Version optimistic lock |
+The historical `cas1_change_requests`, `cas1_change_request_reasons` and
+`cas1_change_request_rejection_reasons` tables remain in the database but are no
+longer mapped to JPA entities. Their schema is recorded in the Flyway migrations.
 
 ### cas1_cru_management_areas
 

@@ -22,8 +22,6 @@ enum class EventType(@get:JsonValue val value: String) {
   assessmentAppealed("approved-premises.assessment.appealed"),
   assessmentAllocated("approved-premises.assessment.allocated"),
   informationRequestMade("approved-premises.assessment.info-requested"),
-  placementChangeRequestCreated("approved-premises.placement-change-request.created"),
-  placementChangeRequestRejected("approved-premises.placement-change-request.rejected"),
   placementApplicationWithdrawn("approved-premises.placement-application.withdrawn"),
   placementApplicationAllocated("approved-premises.placement-application.allocated"),
   matchRequestWithdrawn("approved-premises.match-request.withdrawn"),

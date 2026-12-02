@@ -47,7 +47,6 @@ class Cas1PremisesDayTransformerTest {
         expectedArrivalDate = currentSearchDay.minusDays(1),
         expectedDepartureDate = currentSearchDay.plusDays(1),
         isCancelled = false,
-        openChangeRequestTypes = emptyList(),
         actualArrivalDate = null,
         actualDepartureDate = null,
         isNonArrival = false,

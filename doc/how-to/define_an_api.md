@@ -13,10 +13,9 @@ this page provides a single point of reference for standards used when building 
 Use the following established pattern:
 
 ```
-enum class EventChangeRequestType(@get:JsonValue val value: String) {
-    PLACEMENT_APPEAL("placement_appeal"),
-    PLACEMENT_EXTENSION("placement_extension"),
-    PLANNED_TRANSFER("planned_transfer"),
+enum class ExampleStatus(@get:JsonValue val value: String) {
+    OPEN("open"),
+    CLOSED("closed"),
     ;
     
     companion object {

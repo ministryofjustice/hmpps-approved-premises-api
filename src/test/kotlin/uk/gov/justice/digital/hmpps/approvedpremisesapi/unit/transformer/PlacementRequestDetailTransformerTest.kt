@@ -23,7 +23,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1.Cas1Charact
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1ChangeRequestEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1ReleaseType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
@@ -35,7 +34,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.PlacementReq
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.PlacementRequestTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RisksTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.UserTransformer
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1ChangeRequestTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -46,7 +44,6 @@ class PlacementRequestDetailTransformerTest {
   private val mockApplicationsTransformer = mockk<ApplicationsTransformer>()
   private val mockPersonTransformer = mockk<PersonTransformer>()
   private val mockCas1SpaceBookingTransformer = mockk<Cas1SpaceBookingTransformer>()
-  private val mockCas1ChangeRequestTransformer = mockk<Cas1ChangeRequestTransformer>()
 
   private val placementRequestDetailTransformer = PlacementRequestDetailTransformer(
     mockPlacementRequestTransformer,
@@ -63,7 +60,6 @@ class PlacementRequestDetailTransformerTest {
   private val transformedPlacementRequest = getTransformedPlacementRequest()
   private val mockApplicationEntity = mockk<ApprovedPremisesApplicationEntity>()
   private val mockCas1Application = mockk<Cas1Application>()
-  private val mockCas1ChangeRequestEntity = mockk<Cas1ChangeRequestEntity>()
   private val mockPlacementApplicationEntity = mockk<PlacementApplicationEntity>()
 
   @BeforeEach
@@ -145,8 +141,6 @@ class PlacementRequestDetailTransformerTest {
   @Test
   fun `transforms correctly to Cas1PlacementRequestDetail when legacyInitialRequestForPlacement is true`() {
     val transformedPlacementRequest = getTransformedPlacementRequest()
-
-    val changeRequests = emptyList<Cas1ChangeRequestEntity>()
 
     val prExpectedArrival = LocalDate.parse("2024-03-10")
     val paRequestedDuration = 14

@@ -450,7 +450,6 @@ class Cas1SpaceBookingTransformerTest {
       assertThat(result.isCancelled).isEqualTo(cancelled)
       assertThat(result.plannedTransferRequested).isFalse()
       assertThat(result.appealRequested).isFalse()
-      assertThat(result.openChangeRequestTypes).isEmpty()
       assertThat(result.createdAt).isEqualTo(createdAt.toInstant())
       assertThat(result.transferReason).isEqualTo(TransferReason.riskToResident)
       assertThat(result.additionalInformation).isEqualTo("some additional information")
@@ -528,7 +527,6 @@ class Cas1SpaceBookingTransformerTest {
       assertThat(result.isCancelled).isTrue()
       assertThat(result.plannedTransferRequested).isFalse()
       assertThat(result.appealRequested).isFalse()
-      assertThat(result.openChangeRequestTypes).isEmpty()
       assertThat(result.status).isEqualTo(Cas1SpaceBookingStatus.CANCELLED)
     }
 
