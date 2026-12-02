@@ -77,7 +77,7 @@ interface LockablePlacementApplicationRepository : JpaRepository<LockablePlaceme
 @Table(name = "placement_applications")
 data class PlacementApplicationEntity(
   @Id
-  val id: UUID,
+  override val id: UUID,
 
   @ManyToOne
   @JoinColumn(name = "application_id")
@@ -101,12 +101,12 @@ data class PlacementApplicationEntity(
 
   @ManyToOne
   @JoinColumn(name = "allocated_to_user_id")
-  var allocatedToUser: UserEntity?,
+  override var allocatedToUser: UserEntity?,
 
   // Note that this is mapped to timestamp. It should be timestamptz
-  var allocatedAt: OffsetDateTime?,
+  override var allocatedAt: OffsetDateTime?,
   // Note that this is mapped to timestamp. It should be timestamptz
-  var reallocatedAt: OffsetDateTime?,
+  override var reallocatedAt: OffsetDateTime?,
 
   @Enumerated(value = EnumType.STRING)
   var decision: PlacementApplicationDecision?,
@@ -201,7 +201,7 @@ data class PlacementApplicationEntity(
 
   @Version
   var version: Long = 1,
-) {
+) : TaskEntity {
   fun isReallocated() = reallocatedAt != null
 
   fun isActive() = !isReallocated() && !isWithdrawn

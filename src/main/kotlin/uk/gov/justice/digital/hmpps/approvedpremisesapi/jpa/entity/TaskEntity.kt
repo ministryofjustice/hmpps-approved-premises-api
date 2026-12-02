@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
 
 @Repository
@@ -60,7 +61,7 @@ interface TaskRepository : JpaRepository<Task, UUID> {
         LEFT JOIN users u ON u.id = assessment.allocated_to_user_id
       WHERE
         'ASSESSMENT' in :taskTypes AND
-        assessment.is_withdrawn IS NOT TRUE
+        assessment.is_withdrawn IS NOT TRUE 
         AND assessment.reallocated_at IS NULL
         AND (
           (:completed = true AND assessment.submitted_at IS NOT NULL) OR (:completed = false AND assessment.submitted_at IS NULL)
@@ -332,6 +333,73 @@ interface TaskRepository : JpaRepository<Task, UUID> {
     nativeQuery = true,
   )
   fun findWorkloadForUserIds(userIds: List<UUID>): List<UserWorkload>
+}
+
+/**
+ * This marker interface has been added for documentation purposes
+ *
+ * # Summary
+ *
+ * We have the concept of tasks in CAS1. There are 2 types of tasks currently in use
+ *
+ * - Application Assessment (managed via [AssessmentEntity])
+ * - Request for Placement Assessment (managed via [PlacementApplicationEntity])
+ *
+ * Previously we used to also support making a placement as Task too (managed via [PlacementRequestEntity])
+ *
+ * Task are allocated to specific users to be completed. Sometimes this allocation is automated depending upon rules
+ *
+ * The currently implementations uses the entity that captures the outcome of the task
+ * to also manage the task. This poor cohesion leads to confusing and brittle code
+ *
+ * The fields on this interface are used to manage tasks. Whenever a task is reassigned
+ * reallocatedAt is set to the current time, and a new copy of the entity is created
+ * with reallocatedAt set to null
+ *
+ * # The Problem with this approach
+ *
+ * - Whenever dealing with assessments or placement_applications you have to remember to exclude rows where
+ *   reallocated_at is not null as they’re typically never of interest. This is really easy to forget,
+ *   especially for devs new to the datamodel
+ * - It’s a confusing data model - an application has many linked assessments but logically it may only have
+ *   one that's ‘active’
+ * - We’re mixing the concept of task allocation with the result of the task itself
+ * - Whilst creating a copy of the assessments row or placement_applications_row gives us a history of changes,
+ *   it’s not clear that this was a deliberate decision, and a similar thing is already being achieved with domain events
+ * - This model makes SQL complicated and cumbersome e.g. look at the query used to determine which tasks are awaiting
+ *   allocation/completion
+ * - We don’t track the task state explicitly (e.g. in progress/done), so that has to be calculated on the fly in the
+ *   SQL and it’s subtly different for each entity type. This also leads to logic being duplicated in SQL and Java which
+ *   can easily lead to defects
+ * - Adding new task types are complicated
+ * - The API presents a common Tasks model, so this is mostly an API only issue
+ * - Without protection (locking) it can result in duplicates being created when requests are submitted multiple times
+ *   (See APS-1171: Duplicate assessments assigned to user (pessimistic lock on assessments)
+ * - When viewing the reallocation screen we use the assessment id in the URL. Because on allocation a new assessment
+ *   is created (with a new id) if someone else assigns the assessment, if you then refresh the screen,
+ *   it still shows the ‘old’ allocation (or ‘unallocated’) because the new allocation information is on a new assessment
+ *   row with a new id
+ *
+ * # Proposal
+ *
+ * - Introduce a Tasks table
+ * - This will manage the current state of task, allocations etc.
+ * - We can capture reallocations of tasks as domain events (we already have allocation domain events, so likely can reuse these)
+ * - Consider only having a single row for each assessment/placement_application as no need to copy on reallocation.
+ *   If we want to maintain a history, introduce a new table to do this
+ * - Will then be easy to make task allocation endpoints idempotent (e.g. if task already assigned to requested user, return success)
+ *
+ * For more on this, see https://dsdmoj.atlassian.net/wiki/spaces/AP/pages/4996136966/CAS1+Proposal+Introduce+Task+Entity
+ */
+interface TaskEntity {
+  val id: UUID
+  var allocatedToUser: UserEntity?
+  var allocatedAt: OffsetDateTime?
+
+  /**
+   * If set, this entity is effectively soft-deleted
+   */
+  var reallocatedAt: OffsetDateTime?
 }
 
 @Entity

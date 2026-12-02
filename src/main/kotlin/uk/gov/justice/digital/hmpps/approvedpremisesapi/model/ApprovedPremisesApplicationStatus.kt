@@ -6,6 +6,13 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementAppl
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApprovedPremisesApplicationStatus as ApiApprovedPremisesApplicationStatus
 
+/**
+ * If using the application status to make logic decisions, note that an application can be
+ * EXPIRED, but still have in-flights requests for placements and placements. In this case
+ * the status will remain as EXPIRED regardless of changes to the application
+ *
+ * Ideally we'd have an internal representation of this enum that isn't shared with the API
+ */
 enum class ApprovedPremisesApplicationStatus(val apiValue: ApiApprovedPremisesApplicationStatus) {
   // initial status and also changed if an unsubmitted app is updated and is not inapplicable
   STARTED(ApiApprovedPremisesApplicationStatus.started),
