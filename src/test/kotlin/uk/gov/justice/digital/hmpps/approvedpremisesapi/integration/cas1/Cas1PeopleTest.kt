@@ -3,6 +3,8 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.cas1
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApArea
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApprovedPremisesUser
@@ -15,6 +17,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEve
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventAssociatedUrl
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventUrlType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Address
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Name
@@ -24,6 +27,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAll
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.ValueWithMetadata
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.hmppstier.Tier
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.CaseEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.BookingDetailsFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseAccessFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactory
@@ -63,6 +67,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.pr
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulBookingDetailsCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulCsraSummariesCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulInmateDetailsCall
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockNotFoundPrisonerCall
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockSuccessfulPrisonerCall
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIVerifyPrisonerCalls
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRole
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
@@ -863,6 +870,73 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
         .exchange()
         .expectStatus()
         .isNotFound
+    }
+  }
+
+  @Nested
+  inner class GetOffenderSmokerStatus {
+
+    @ParameterizedTest
+    @CsvSource("Y,smoker", "N,nonSmoker", "V,vaper")
+    fun `Getting smoker status for a CRN returns 200 with the smoker status`(smoker: String, expectedStatus: String) {
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      val existingCase = createCaseWithNomsNumber()
+      val nomsNumber = existingCase.nomsNumber!!
+
+      prisonerSearchAPIMockSuccessfulPrisonerCall(
+        nomsNumber,
+        Prisoner(prisonId = "MDI", prisonName = "Moorland", smoker = smoker),
+      )
+
+      webTestClient.get()
+        .uri("/cas1/people/${existingCase.crn}/smoker-status")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isOk
+        .expectBody()
+        .json("""{"status":"$expectedStatus"}""")
+
+      prisonerSearchAPIVerifyPrisonerCalls(nomsNumber, 1)
+    }
+
+    @Test
+    fun `Getting smoker status for a CRN that does not exist returns 404`() {
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+
+      webTestClient.get()
+        .uri("/cas1/people/NOT_FOUND_CRN/smoker-status")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isNotFound
+    }
+
+    @Test
+    fun `Getting smoker status for a CRN where Prisoner Search returns 404 returns 404`() {
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      val existingCase = createCaseWithNomsNumber()
+
+      prisonerSearchAPIMockNotFoundPrisonerCall(existingCase.nomsNumber!!)
+
+      webTestClient.get()
+        .uri("/cas1/people/${existingCase.crn}/smoker-status")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isNotFound
+    }
+
+    private fun createCaseWithNomsNumber(): CaseEntity {
+      val (offenderDetails, _) = givenAnOffender()
+
+      return caseRepository.saveAndFlush(
+        CaseEntityFactory()
+          .withCrn(offenderDetails.otherIds.crn)
+          .withNomsNumber(offenderDetails.otherIds.nomsNumber)
+          .withName("name")
+          .produce(),
+      )
     }
   }
 
