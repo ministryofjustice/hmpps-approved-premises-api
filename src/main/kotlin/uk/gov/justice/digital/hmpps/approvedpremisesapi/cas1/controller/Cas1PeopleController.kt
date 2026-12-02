@@ -104,6 +104,7 @@ class Cas1PeopleController(
     return ResponseEntity.ok(extractEntityFromCasResult(csraSummaries))
   }
 
+  @Deprecated("Use /people/{crn}/smoker-status instead")
   @Operation(summary = "Returns booking details for a Person.")
   @GetMapping("/people/{crn}/booking-details")
   fun getOffenderBookingDetails(@PathVariable crn: String): ResponseEntity<BookingDetails> {
