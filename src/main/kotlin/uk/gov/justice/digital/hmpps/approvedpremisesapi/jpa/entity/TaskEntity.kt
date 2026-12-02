@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
 
 @Repository
@@ -60,7 +61,7 @@ interface TaskRepository : JpaRepository<Task, UUID> {
         LEFT JOIN users u ON u.id = assessment.allocated_to_user_id
       WHERE
         'ASSESSMENT' in :taskTypes AND
-        assessment.is_withdrawn IS NOT TRUE
+        assessment.is_withdrawn IS NOT TRUE 
         AND assessment.reallocated_at IS NULL
         AND (
           (:completed = true AND assessment.submitted_at IS NOT NULL) OR (:completed = false AND assessment.submitted_at IS NULL)
@@ -332,6 +333,13 @@ interface TaskRepository : JpaRepository<Task, UUID> {
     nativeQuery = true,
   )
   fun findWorkloadForUserIds(userIds: List<UUID>): List<UserWorkload>
+}
+
+interface TaskEntity {
+  val id: UUID
+  var allocatedToUser: UserEntity?
+  var allocatedAt: OffsetDateTime?
+  var reallocatedAt: OffsetDateTime?
 }
 
 @Entity

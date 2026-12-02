@@ -215,7 +215,7 @@ fun <T : AssessmentEntity> AssessmentRepository.findAssessmentById(id: UUID): T?
 @Inheritance(strategy = InheritanceType.JOINED)
 abstract class AssessmentEntity(
   @Id
-  val id: UUID,
+  override val id: UUID,
 
   @ManyToOne
   @JoinColumn(name = "application_id")
@@ -229,10 +229,10 @@ abstract class AssessmentEntity(
 
   @ManyToOne
   @JoinColumn(name = "allocated_to_user_id")
-  var allocatedToUser: UserEntity?,
+  override var allocatedToUser: UserEntity?,
 
-  var allocatedAt: OffsetDateTime?,
-  var reallocatedAt: OffsetDateTime?,
+  override var allocatedAt: OffsetDateTime?,
+  override var reallocatedAt: OffsetDateTime?,
 
   val createdAt: OffsetDateTime,
 
@@ -257,7 +257,7 @@ abstract class AssessmentEntity(
   // This is in place for optimistic locking (using @Version). We have temporarily disabled this
   // functionality whilst we put protections in the CAS1 UI to reduce duplicate form submissions
   var version: Long = 1,
-) {
+) : TaskEntity {
   @Suppress("unchecked")
   fun <T : ApplicationEntity> typedApplication(): T = application as T
 }
