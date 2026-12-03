@@ -112,8 +112,8 @@ class Cas1DomainEventServiceTest {
 
       every { domainEventRepositoryMock.findByIdOrNull(id) } returns DomainEventEntityFactory()
         .withId(id)
-        .withType(DomainEventType.APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_REJECTED)
-        .withData(domainEventsFactory.createEnvelopeLatestVersion(DomainEventType.APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_REJECTED).persistedJson)
+        .withType(DomainEventType.APPROVED_PREMISES_APPLICATION_SUBMITTED)
+        .withData(domainEventsFactory.createEnvelopeLatestVersion(DomainEventType.APPROVED_PREMISES_APPLICATION_SUBMITTED).persistedJson)
         .produce()
 
       assertThatThrownBy(
@@ -121,8 +121,8 @@ class Cas1DomainEventServiceTest {
           domainEventService.getApplicationAssessedDomainEvent(id)
         },
       ).hasMessage(
-        "Entity with id 0adab8a6-14a6-4c41-a56e-7f0bb76d3d02 has type APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_REJECTED, " +
-          "which contains data of type class uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementChangeRequestRejected. " +
+        "Entity with id 0adab8a6-14a6-4c41-a56e-7f0bb76d3d02 has type APPROVED_PREMISES_APPLICATION_SUBMITTED, " +
+          "which contains data of type class uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmitted. " +
           "This is incompatible with the requested payload type class " +
           "uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationAssessed.",
       )

@@ -465,6 +465,11 @@ See also `doc/how-to/best-practice-jpa-entities.md`.
 
 ## Testing
 
+* Do not add tests whose only purpose is to assert that a removed endpoint,
+  model, field, enum value, or other symbol is absent. Remove obsolete code and
+  its references; test the positive behavior of the remaining API where
+  appropriate.
+
 **Frameworks:**
 
 * **JUnit 5** — `@Test`, `@Nested`, `@ParameterizedTest` with

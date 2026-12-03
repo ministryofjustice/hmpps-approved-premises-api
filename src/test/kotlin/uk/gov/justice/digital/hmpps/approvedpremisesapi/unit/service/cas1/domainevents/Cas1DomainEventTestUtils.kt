@@ -14,7 +14,7 @@ fun <T : Cas1DomainEventPayload> buildDomainEvent(
   val id = UUID.randomUUID()
   return GetCas1DomainEvent(
     id = id,
-    data = Cas1DomainEventEnvelopeFactory<T>().withDetails(data).produce(),
+    data = Cas1DomainEventEnvelopeFactory(data).produce(),
     schemaVersion = schemaVersion,
     spaceBookingId = spaceBookingId,
   )

@@ -37,8 +37,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Pe
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonNotArrived
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementApplicationAllocated
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementApplicationWithdrawn
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementChangeRequestCreated
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementChangeRequestRejected
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.RequestForPlacementAssessed
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.RequestForPlacementCreated
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventType
@@ -580,28 +578,6 @@ enum class DomainEventType(
       Cas1TimelineEventType.requestForPlacementAssessed,
       payloadType = RequestForPlacementAssessed::class,
       apiType = Cas1EventType.requestForPlacementAssessed,
-    ),
-  ),
-  APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_CREATED(
-    DomainEventCas.CAS1,
-    Cas1EventType.placementChangeRequestCreated.value,
-    "A placement change request has been created",
-    cas1Info = Cas1DomainEventTypeInfo(
-      Cas1TimelineEventType.placementChangeRequestCreated,
-      emittable = false,
-      payloadType = PlacementChangeRequestCreated::class,
-      apiType = Cas1EventType.placementChangeRequestCreated,
-    ),
-  ),
-  APPROVED_PREMISES_PLACEMENT_CHANGE_REQUEST_REJECTED(
-    DomainEventCas.CAS1,
-    Cas1EventType.placementChangeRequestRejected.value,
-    "A placement change request has been rejected",
-    cas1Info = Cas1DomainEventTypeInfo(
-      Cas1TimelineEventType.placementChangeRequestRejected,
-      emittable = false,
-      apiType = Cas1EventType.placementChangeRequestRejected,
-      payloadType = PlacementChangeRequestRejected::class,
     ),
   ),
   CAS2_APPLICATION_SUBMITTED(

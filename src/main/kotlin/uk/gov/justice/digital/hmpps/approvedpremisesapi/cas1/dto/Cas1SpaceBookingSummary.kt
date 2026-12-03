@@ -28,8 +28,6 @@ data class Cas1SpaceBookingSummary(
 
   val isCancelled: Boolean,
 
-  val openChangeRequestTypes: List<Cas1ChangeRequestType>,
-
   val actualArrivalDate: LocalDate? = null,
 
   val actualDepartureDate: LocalDate? = null,
