@@ -1,24 +1,17 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.service
 
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.PersonTransformer
 
 @Service
 class OffenderDetailService(
-  private val prisonsApiClient: PrisonsApiClient,
+  private val inmateDetailService: InmateDetailService,
   private val personTransformer: PersonTransformer,
   private val offenderService: OffenderService,
 ) {
-
-  private val log = LoggerFactory.getLogger(this::class.java)
 
   fun getPersonInfoResult(
     crn: String,
@@ -27,8 +20,8 @@ class OffenderDetailService(
   ): PersonInfoResult = when (val personSummaryInfo = offenderService.getPersonSummaryInfoResult(crn, laoStrategy, includeTier)) {
     is PersonSummaryInfoResult.Success.Full -> {
       val inmateDetails = personSummaryInfo.summary.nomsId?.let { nomsNumber ->
-        when (val inmateDetailsResult = getInmateDetailByNomsNumber(crn, nomsNumber)) {
-          is AuthorisableActionResult.Success -> inmateDetailsResult.entity
+        when (val inmateDetailsResult = inmateDetailService.getInmateDetail(crn, nomsNumber)) {
+          is CasResult.Success -> inmateDetailsResult.value
           else -> null
         }
       }
@@ -39,37 +32,5 @@ class OffenderDetailService(
     is PersonSummaryInfoResult.NotFound,
     ->
       personTransformer.personSummaryInfoResultToPersonInfoResult(personSummaryInfo, null)
-  }
-
-  fun getInmateDetailByNomsNumber(crn: String, nomsNumber: String): AuthorisableActionResult<InmateDetail?> {
-    var inmateDetailResponse = prisonsApiClient.getInmateDetailsWithWait(nomsNumber)
-
-    val hasCacheTimedOut = inmateDetailResponse is ClientResult.Failure.PreemptiveCacheTimeout
-    if (hasCacheTimedOut) {
-      inmateDetailResponse = prisonsApiClient.getInmateDetailsWithCall(nomsNumber)
-    }
-
-    fun logFailedResponse(inmateDetailResponse: ClientResult.Failure<InmateDetail>) = when (hasCacheTimedOut) {
-      true -> log.warn("Could not get inmate details for $crn after cache timed out", inmateDetailResponse.toException())
-      false -> log.warn("Could not get inmate details for $crn as an unsuccessful response was cached", inmateDetailResponse.toException())
-    }
-
-    val inmateDetail = when (inmateDetailResponse) {
-      is ClientResult.Success -> inmateDetailResponse.body
-      is ClientResult.Failure.StatusCode -> when (inmateDetailResponse.status) {
-        HttpStatus.NOT_FOUND -> return AuthorisableActionResult.NotFound()
-        HttpStatus.FORBIDDEN -> return AuthorisableActionResult.Unauthorised()
-        else -> {
-          logFailedResponse(inmateDetailResponse)
-          null
-        }
-      }
-      is ClientResult.Failure -> {
-        logFailedResponse(inmateDetailResponse)
-        null
-      }
-    }
-
-    return AuthorisableActionResult.Success(inmateDetail)
   }
 }

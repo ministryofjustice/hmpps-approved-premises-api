@@ -25,7 +25,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2C
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2LockableApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.controller.PaginationMetadata
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.ValidationErrors
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
@@ -34,6 +33,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.NotifyConfig
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.EmailNotificationService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UpstreamApiException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PageCriteria
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.getMetadata
@@ -47,7 +47,7 @@ class Cas2HdcApplicationService(
   private val applicationRepository: Cas2ApplicationRepository,
   private val lockableApplicationRepository: Cas2LockableApplicationRepository,
   private val applicationSummaryRepository: Cas2ApplicationSummaryRepository,
-  private val offenderService: Cas2HdcOffenderService,
+  private val inmateDetailService: InmateDetailService,
   private val userAccessService: Cas2HdcUserAccessService,
   private val domainEventService: Cas2DomainEventService,
   private val emailNotificationService: EmailNotificationService,
@@ -350,14 +350,15 @@ class Cas2HdcApplicationService(
 
   @SuppressWarnings("ThrowsCount")
   private fun retrievePrisonCode(application: Cas2ApplicationEntity): String {
-    val inmateDetailResult = offenderService.getInmateDetailByNomsNumber(
+    val inmateDetailResult = inmateDetailService.getInmateDetail(
       crn = application.crn,
       nomsNumber = application.nomsNumber.toString(),
     )
     val inmateDetail = when (inmateDetailResult) {
-      is AuthorisableActionResult.NotFound -> throw UpstreamApiException("Inmate Detail not found")
-      is AuthorisableActionResult.Unauthorised -> throw UpstreamApiException("Inmate Detail unauthorised")
-      is AuthorisableActionResult.Success -> inmateDetailResult.entity
+      is CasResult.Success -> inmateDetailResult.value
+      is CasResult.NotFound -> throw UpstreamApiException("Inmate Detail not found")
+      is CasResult.Unauthorised -> throw UpstreamApiException("Inmate Detail unauthorised")
+      is CasResult.Error -> throw UpstreamApiException("Inmate Detail could not be retrieved")
     }
 
     return inmateDetail?.assignedLivingUnit?.agencyId ?: throw UpstreamApiException("No prison code available")

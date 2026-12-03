@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.community.OffenderDetailSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummary
@@ -22,6 +21,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RiskStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RiskWithStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoStrategy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderRisksService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
@@ -41,7 +41,7 @@ import java.util.stream.Collectors
   "ReturnCount",
 )
 class Cas2HdcOffenderService(
-  private val prisonsApiClient: PrisonsApiClient,
+  private val inmateDetailService: InmateDetailService,
   private val apDeliusContextApiClient: ApDeliusContextApiClient,
   private val offenderDetailsDataSource: OffenderDetailsDataSource,
   private val offenderRisksService: OffenderRisksService,
@@ -100,8 +100,8 @@ class Cas2HdcOffenderService(
   fun getPersonByNomsNumber(nomsNumber: String, currentUser: Cas2UserEntity) = currentUser.activeNomisCaseloadId?.let { getPersonByNomsNumberAndActiveCaseLoadId(nomsNumber, it) }
 
   private fun getInmateDetailsForProbationOffender(caseSummary: CaseSummary): InmateDetail? = caseSummary.nomsId?.let { nomsNumber ->
-    when (val inmateDetailsResult = getInmateDetailByNomsNumber(caseSummary.crn, nomsNumber)) {
-      is AuthorisableActionResult.Success -> inmateDetailsResult.entity
+    when (val inmateDetailsResult = inmateDetailService.getInmateDetail(caseSummary.crn, nomsNumber)) {
+      is CasResult.Success -> inmateDetailsResult.value
       else -> null
     }
   }
@@ -161,8 +161,8 @@ class Cas2HdcOffenderService(
     }
 
     val inmateDetails = offender.otherIds.nomsNumber?.let { nomsNumber ->
-      when (val inmateDetailsResult = getInmateDetailByNomsNumber(offender.otherIds.crn, nomsNumber)) {
-        is AuthorisableActionResult.Success -> inmateDetailsResult.entity
+      when (val inmateDetailsResult = inmateDetailService.getInmateDetail(offender.otherIds.crn, nomsNumber)) {
+        is CasResult.Success -> inmateDetailsResult.value
         else -> null
       }
     }
@@ -185,54 +185,6 @@ class Cas2HdcOffenderService(
       is PersonInfoResult.Success.Restricted -> throw ForbiddenProblem("Offender $crn is Restricted.")
       is PersonInfoResult.Success.Full -> return personInfo
     }
-  }
-
-  fun getInmateDetailByNomsNumber(crn: String, nomsNumber: String): AuthorisableActionResult<InmateDetail?> {
-    var inmateDetailResponse = prisonsApiClient.getInmateDetailsWithWait(nomsNumber)
-
-    val hasCacheTimedOut = inmateDetailResponse is ClientResult.Failure.PreemptiveCacheTimeout
-    if (hasCacheTimedOut) {
-      inmateDetailResponse = prisonsApiClient.getInmateDetailsWithCall(nomsNumber)
-    }
-
-    fun logFailedResponse(inmateDetailResponse: ClientResult.Failure<InmateDetail>) = when (hasCacheTimedOut) {
-      true -> log.warn(
-        "Could not get inmate details for $crn after cache timed out",
-        inmateDetailResponse.toException(),
-      )
-
-      false -> log.warn(
-        "Could not get inmate details for $crn as an unsuccessful response was cached",
-        inmateDetailResponse.toException(),
-      )
-    }
-
-    val inmateDetail = when (inmateDetailResponse) {
-      is ClientResult.Success -> inmateDetailResponse.body
-      is ClientResult.Failure.StatusCode -> when (inmateDetailResponse.status) {
-        HttpStatus.NOT_FOUND -> {
-          logFailedResponse(inmateDetailResponse)
-          return AuthorisableActionResult.NotFound()
-        }
-
-        HttpStatus.FORBIDDEN -> {
-          logFailedResponse(inmateDetailResponse)
-          return AuthorisableActionResult.Unauthorised()
-        }
-
-        else -> {
-          logFailedResponse(inmateDetailResponse)
-          null
-        }
-      }
-
-      is ClientResult.Failure -> {
-        logFailedResponse(inmateDetailResponse)
-        null
-      }
-    }
-
-    return AuthorisableActionResult.Success(inmateDetail)
   }
 
   @Deprecated(message = "Use getOffenderByCrn to return a CasResult")

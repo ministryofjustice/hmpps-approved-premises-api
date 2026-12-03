@@ -7,6 +7,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.factory.Cas2UserEntityFactory
@@ -16,15 +18,14 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApAndOASysClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult.Failure.StatusCode
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.apandoasys.RoshRatings
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AssignedLivingUnit
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.ForbiddenProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.NotFoundProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.OffenderDetailsDataSource
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
@@ -32,24 +33,34 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.OffenderDetailsS
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RiskStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RiskWithStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RoshRisks
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderRisksService
 import java.time.LocalDate
 
 @SuppressWarnings("UnusedPrivateProperty")
 class Cas2HdcOffenderServiceTest {
-  private val mockPrisonsApiClient = mockk<PrisonsApiClient>()
+  private val mockInmateDetailService = mockk<InmateDetailService>()
   private val mockApDeliusContextApiClient = mockk<ApDeliusContextApiClient>()
   private val mockApOASysContextApiClient = mockk<ApAndOASysClient>()
   private val mockOffenderDetailsDataSource = mockk<OffenderDetailsDataSource>()
   private val mockOffenderRisksService = mockk<OffenderRisksService>()
 
   private val offenderService = Cas2HdcOffenderService(
-    mockPrisonsApiClient,
+    mockInmateDetailService,
     mockApDeliusContextApiClient,
     mockOffenderDetailsDataSource,
     offenderRisksService = mockOffenderRisksService,
     2,
   )
+
+  companion object {
+    @JvmStatic
+    fun inmateDetailResultsWithoutValue(): List<CasResult<InmateDetail?>> = listOf(
+      CasResult.NotFound("InmateDetail", "DEF123"),
+      CasResult.Unauthorised(),
+      CasResult.Success(null),
+    )
+  }
 
   @Nested
   inner class GetRisksByCrn {
@@ -213,10 +224,7 @@ class Cas2HdcOffenderServiceTest {
         )
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       val result = offenderService.getPersonByNomsNumber(nomsNumber, currentUser)
 
@@ -264,10 +272,7 @@ class Cas2HdcOffenderServiceTest {
         )
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       assertThat(offenderService.getPersonByNomsNumber(nomsNumber, currentUser) is ProbationOffenderSearchResult.Forbidden).isTrue
     }
@@ -284,8 +289,9 @@ class Cas2HdcOffenderServiceTest {
       assertThat(result.throwable).isNotNull()
     }
 
-    @Test
-    fun `returns not found if Prison API does not find a matching offender`() {
+    @ParameterizedTest
+    @MethodSource("uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.unit.service.Cas2HdcOffenderServiceTest#inmateDetailResultsWithoutValue")
+    fun `returns not found if inmate details cannot be retrieved for the offender`(inmateDetailResult: CasResult<InmateDetail?>) {
       val crn = "ABC123"
       val offenderDetails = CaseSummaryFactory()
         .withCrn(crn)
@@ -295,7 +301,7 @@ class Cas2HdcOffenderServiceTest {
       every { mockApDeliusContextApiClient.getCaseSummaries(listOf(nomsNumber)) } returns
         ClientResult.Success(HttpStatus.OK, CaseSummaries(listOf(offenderDetails)))
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(HttpMethod.GET, "/api/offenders/$nomsNumber", HttpStatus.BAD_GATEWAY, null)
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns inmateDetailResult
 
       val result = offenderService.getPersonByNomsNumber(nomsNumber, currentUser)
 
@@ -325,10 +331,7 @@ class Cas2HdcOffenderServiceTest {
         )
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       val result = offenderService.getPersonByNomsNumber(nomsNumber, currentUser)
 
@@ -338,82 +341,6 @@ class Cas2HdcOffenderServiceTest {
       assertThat(result.caseSummary.nomsId).isEqualTo(offenderDetails.nomsId)
       assertThat(result.inmateDetail).isEqualTo(inmateDetail)
       assertThat(result.inmateDetail?.offenderNo).isEqualTo(nomsNumber)
-    }
-  }
-
-  @Nested
-  inner class GetInmateDetailByNomsNumber {
-    @Test
-    fun `returns not found result when for Offender without Application or Booking and Client responds with 404`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(HttpMethod.GET, "/api/offenders/$nomsNumber", HttpStatus.NOT_FOUND, null)
-
-      val result = offenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.NotFound).isTrue
-    }
-
-    @Test
-    fun `returns not found result when for Offender with Application or Booking and Client responds with 404`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(HttpMethod.GET, "/api/offenders/$nomsNumber", HttpStatus.NOT_FOUND, null)
-
-      val result = offenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.NotFound).isTrue
-    }
-
-    @Test
-    fun `returns unauthorised result when Client responds with 403`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(HttpMethod.GET, "/api/offenders/$nomsNumber", HttpStatus.FORBIDDEN, null)
-
-      val result = offenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.Unauthorised).isTrue
-    }
-
-    @Test
-    fun `returns successfully when Client responds with 200`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        HttpStatus.OK,
-        InmateDetail(
-          offenderNo = nomsNumber,
-          custodyStatus = InmateStatus.IN,
-          assignedLivingUnit = AssignedLivingUnit(
-            agencyId = "AGY",
-            locationId = 89,
-            description = "AGENCY DESCRIPTION",
-            agencyName = "AGENCY NAME",
-          ),
-          bookingId = null,
-        ),
-      )
-
-      val result = offenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.Success)
-      result as AuthorisableActionResult.Success
-      assertThat(result.entity).isNotNull
-      assertThat(result.entity!!.offenderNo).isEqualTo(nomsNumber)
-      assertThat(result.entity!!.custodyStatus).isEqualTo(InmateStatus.IN)
-      assertThat(result.entity!!.assignedLivingUnit).isEqualTo(
-        AssignedLivingUnit(
-          agencyId = "AGY",
-          locationId = 89,
-          description = "AGENCY DESCRIPTION",
-          agencyName = "AGENCY NAME",
-        ),
-      )
     }
   }
 
@@ -480,10 +407,7 @@ class Cas2HdcOffenderServiceTest {
         .withOffenderNo(nomsNumber)
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       val error = assertThrows<ForbiddenProblem> { offenderService.getFullInfoForPersonOrThrow(crn) }
       assertThat(error.message).isEqualTo("Offender $crn is Restricted.")
@@ -509,10 +433,7 @@ class Cas2HdcOffenderServiceTest {
         .withOffenderNo(nomsNumber)
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       val result = offenderService.getFullInfoForPersonOrThrow(crn)
 
@@ -541,10 +462,7 @@ class Cas2HdcOffenderServiceTest {
         .withOffenderNo(nomsNumber)
         .produce()
 
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
+      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(inmateDetail)
 
       val result = offenderService.getFullInfoForPersonOrThrow(crn)
 

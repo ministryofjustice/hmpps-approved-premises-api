@@ -5,14 +5,17 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.springframework.data.domain.Page
@@ -48,13 +51,15 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2L
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2LockableApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AssignedLivingUnit
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.ValidatableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.SentryService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UpstreamApiException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PageCriteria
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PaginationConfig
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.extractEntityFromCasResult
@@ -73,6 +78,7 @@ class Cas2ApplicationServiceTest {
   private val mockCas2LockableApplicationRepository = mockk<Cas2LockableApplicationRepository>()
   private val mockCas2ApplicationSummaryRepository = mockk<Cas2ApplicationSummaryRepository>()
   private val mockCas2OffenderService = mockk<Cas2OffenderService>()
+  private val mockInmateDetailService = mockk<InmateDetailService>()
   private val mockCas2UserAccessService = mockk<Cas2UserAccessService>()
   private val mockDomainEventService = mockk<Cas2DomainEventService>()
   private val mockCas2AssessmentService = mockk<Cas2AssessmentService>()
@@ -86,6 +92,7 @@ class Cas2ApplicationServiceTest {
     mockCas2LockableApplicationRepository,
     mockCas2ApplicationSummaryRepository,
     mockCas2OffenderService,
+    mockInmateDetailService,
     mockCas2UserAccessService,
     mockDomainEventService,
     mockCas2AssessmentService,
@@ -97,6 +104,15 @@ class Cas2ApplicationServiceTest {
     "http://frontend/applications/#id",
     "http://frontend/assess/applications/#applicationId/overview",
   )
+
+  companion object {
+    @JvmStatic
+    fun inmateDetailResultsWithoutPrisonCode(): List<Arguments> = listOf(
+      Arguments.of(CasResult.NotFound<InmateDetail?>("InmateDetail", "NOMS"), "Inmate Detail not found"),
+      Arguments.of(CasResult.Unauthorised<InmateDetail?>(), "Inmate Detail unauthorised"),
+      Arguments.of(CasResult.Success<InmateDetail?>(null), "No prison code available"),
+    )
+  }
 
   private fun applicationWithStatus(
     status: Cas2AssessmentStatus,
@@ -1024,11 +1040,11 @@ class Cas2ApplicationServiceTest {
         .produce()
 
       every {
-        mockCas2OffenderService.getInmateDetailByNomsNumber(
+        mockInmateDetailService.getInmateDetail(
           cas2v2Application.crn,
           cas2v2Application.nomsNumber.toString(),
         )
-      } returns AuthorisableActionResult.Success(inmateDetail)
+      } returns CasResult.Success(inmateDetail)
 
       every { mockCas2ApplicationRepository.save(any()) } answers {
         it.invocation.args[0]
@@ -1088,6 +1104,47 @@ class Cas2ApplicationServiceTest {
 
       verify(exactly = 1) { mockCas2AssessmentService.createCas2Assessment(persistedApplication) }
       verify(exactly = 1) { mockCas2ApplicationEmailService.applicationSubmitted(persistedApplication) }
+    }
+
+    @ParameterizedTest
+    @MethodSource("uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.unit.service.Cas2ApplicationServiceTest#inmateDetailResultsWithoutPrisonCode")
+    fun `submits application without prison code and reports to Sentry when prison code unavailable`(
+      inmateDetailResult: CasResult<InmateDetail?>,
+      expectedMessage: String,
+    ) {
+      val cas2v2Application = Cas2ApplicationEntityFactory()
+        .withId(applicationId)
+        .withCreatedByUser(user)
+        .withSubmittedAt(null)
+        .withApplicationOrigin(ApplicationOrigin.courtBail)
+        .withServiceOrigin(Cas2ServiceOrigin.BAIL)
+        .produce()
+
+      every {
+        mockCas2ApplicationRepository.findByIdAndServiceOrigin(applicationId, Cas2ServiceOrigin.BAIL)
+      } returns cas2v2Application
+
+      every {
+        mockInmateDetailService.getInmateDetail(
+          cas2v2Application.crn,
+          cas2v2Application.nomsNumber.toString(),
+        )
+      } returns inmateDetailResult
+
+      val capturedException = slot<Throwable>()
+      every { mockSentryService.captureException(capture(capturedException)) } just Runs
+
+      every { mockCas2ApplicationRepository.save(any()) } answers { it.invocation.args[0] as Cas2ApplicationEntity }
+      every { mockCas2AssessmentService.createCas2Assessment(any()) } returns any()
+      every { mockCas2ApplicationEmailService.applicationSubmitted(any()) } just Runs
+
+      val result = cas2ApplicationService.submitCas2Application(submitCas2Application, user)
+
+      assertThat(result is CasResult.Success).isTrue
+      assertThat(extractEntityFromCasResult(result).referringPrisonCode).isNull()
+      assertThat(capturedException.captured)
+        .isInstanceOf(UpstreamApiException::class.java)
+        .hasMessage(expectedMessage)
     }
   }
 

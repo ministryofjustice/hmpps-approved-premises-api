@@ -17,23 +17,16 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.factory.Cas2User
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult.Failure.StatusCode
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummary
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AssignedLivingUnit
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas2LaoStrategy
 
 class Cas2OffenderServiceTest {
-  private val mockPrisonsApiClient = mockk<PrisonsApiClient>()
   private val mockApDeliusContextApiClient = mockk<ApDeliusContextApiClient>()
   private val mockTierService = mockk<TierService>()
   private val mockOffenderService = mockk<OffenderService>()
@@ -43,7 +36,6 @@ class Cas2OffenderServiceTest {
   private val cas2PersonTransformer = Cas2PersonTransformer()
 
   private val cas2OffenderService = Cas2OffenderService(
-    mockPrisonsApiClient,
     mockApDeliusContextApiClient,
     cas2PersonTransformer,
     mockTierService,
@@ -101,23 +93,6 @@ class Cas2OffenderServiceTest {
 
       every { mockTierService.getTier(crn) } returns null
 
-      val inmateDetail = InmateDetailFactory()
-        .withOffenderNo(nomsNumber)
-        .withAssignedLivingUnit(
-          AssignedLivingUnit(
-            agencyId = "not-my-prison",
-            agencyName = "Not My Prison",
-            locationId = 5,
-            description = "",
-          ),
-        )
-        .produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
-
       assertThat(cas2OffenderService.getPersonByNomisIdOrCrn(nomsNumber) is Cas2v2OffenderSearchResult.Success).isTrue
     }
 
@@ -135,7 +110,7 @@ class Cas2OffenderServiceTest {
     }
 
     @Test
-    fun `returns Full Person when Probation Offender Search and Prison API returns a matching offender and populates tier`() {
+    fun `returns Full Person when Probation Offender Search returns a matching offender and populates tier`() {
       val crn = "ABC123"
       val tier = TierDtoFactory().withTierScore("A2").produce()
 
@@ -148,23 +123,6 @@ class Cas2OffenderServiceTest {
 
       every { mockTierService.getTier(crn) } returns tier
 
-      val inmateDetail = InmateDetailFactory()
-        .withOffenderNo(nomsNumber)
-        .withAssignedLivingUnit(
-          AssignedLivingUnit(
-            agencyId = "my-prison",
-            agencyName = "My Prison",
-            locationId = 6,
-            description = "",
-          ),
-        )
-        .produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
-
       val result = cas2OffenderService.getPersonByNomisIdOrCrn(nomsNumber)
 
       assertThat(result is Cas2v2OffenderSearchResult.Success.Full).isTrue
@@ -175,7 +133,7 @@ class Cas2OffenderServiceTest {
     }
 
     @Test
-    fun `returns Full Person when Probation Offender Search and Prison API returns a matching offender`() {
+    fun `returns Full Person when Probation Offender Search returns a matching offender`() {
       val crn = "ABC123"
 
       val offenderDetails = CaseSummaryFactory().withCrn(crn).withNomsId(nomsNumber).produce()
@@ -187,120 +145,12 @@ class Cas2OffenderServiceTest {
 
       every { mockTierService.getTier(crn) } returns null
 
-      val inmateDetail = InmateDetailFactory()
-        .withOffenderNo(nomsNumber)
-        .withAssignedLivingUnit(
-          AssignedLivingUnit(
-            agencyId = "my-prison",
-            agencyName = "My Prison",
-            locationId = 6,
-            description = "",
-          ),
-        )
-        .produce()
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        status = HttpStatus.OK,
-        body = inmateDetail,
-      )
-
       val result = cas2OffenderService.getPersonByNomisIdOrCrn(nomsNumber)
 
       assertThat(result is Cas2v2OffenderSearchResult.Success.Full).isTrue
       result as Cas2v2OffenderSearchResult.Success.Full
       assertThat(result.person.crn).isEqualTo(crn)
       assertThat(result.person.nomsNumber).isEqualTo(offenderDetails.nomsId)
-    }
-  }
-
-  @Nested
-  inner class GetInmateDetailByNomsNumber {
-    @Test
-    fun `returns not found result when for Offender without Application or Booking and Client responds with 404`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(
-        HttpMethod.GET,
-        "/api/offenders/$nomsNumber",
-        HttpStatus.NOT_FOUND,
-        null,
-      )
-
-      val result = cas2OffenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.NotFound).isTrue
-    }
-
-    @Test
-    fun `returns not found result when for Offender with Application or Booking and Client responds with 404`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(
-        HttpMethod.GET,
-        "/api/offenders/$nomsNumber",
-        HttpStatus.NOT_FOUND,
-        null,
-      )
-
-      val result = cas2OffenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.NotFound).isTrue
-    }
-
-    @Test
-    fun `returns unauthorised result when Client responds with 403`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns StatusCode(
-        HttpMethod.GET,
-        "/api/offenders/$nomsNumber",
-        HttpStatus.FORBIDDEN,
-        null,
-      )
-
-      val result = cas2OffenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.Unauthorised).isTrue
-    }
-
-    @Test
-    fun `returns successfully when Client responds with 200`() {
-      val crn = "CRN123"
-      val nomsNumber = "NOMS321"
-
-      every { mockPrisonsApiClient.getInmateDetailsWithWait(nomsNumber) } returns ClientResult.Success(
-        HttpStatus.OK,
-        InmateDetail(
-          offenderNo = nomsNumber,
-          custodyStatus = InmateStatus.IN,
-          assignedLivingUnit = AssignedLivingUnit(
-            agencyId = "AGY",
-            locationId = 89,
-            description = "AGENCY DESCRIPTION",
-            agencyName = "AGENCY NAME",
-          ),
-          bookingId = 123,
-        ),
-      )
-
-      val result = cas2OffenderService.getInmateDetailByNomsNumber(crn, nomsNumber)
-
-      assertThat(result is AuthorisableActionResult.Success)
-      result as AuthorisableActionResult.Success
-      assertThat(result.entity).isNotNull
-      assertThat(result.entity!!.offenderNo).isEqualTo(nomsNumber)
-      assertThat(result.entity!!.custodyStatus).isEqualTo(InmateStatus.IN)
-      assertThat(result.entity!!.assignedLivingUnit).isEqualTo(
-        AssignedLivingUnit(
-          agencyId = "AGY",
-          locationId = 89,
-          description = "AGENCY DESCRIPTION",
-          agencyName = "AGENCY NAME",
-        ),
-      )
     }
   }
 

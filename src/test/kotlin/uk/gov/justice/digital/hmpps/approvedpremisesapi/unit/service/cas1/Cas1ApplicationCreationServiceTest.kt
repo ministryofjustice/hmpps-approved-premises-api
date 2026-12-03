@@ -31,7 +31,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierVersionDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.dto.CaseDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApAreaEntityFactory
@@ -60,7 +59,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.Mappa
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RiskWithStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.RoshRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.asApprovedPremisesType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderDetailService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderRisksService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationCreationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationCreationService.Cas1ApplicationUpdateFields
@@ -92,7 +91,7 @@ class Cas1ApplicationCreationServiceTest {
   private val mockLockableApplicationRepository = mockk<LockableApplicationRepository>()
   private val mockCas1CruManagementAreaRepository = mockk<Cas1CruManagementAreaRepository>()
   private val mockCaseService = mockk<CaseService>()
-  private val mockOffenderDetailService = mockk<OffenderDetailService>()
+  private val mockInmateDetailService = mockk<InmateDetailService>()
   private val mockCas1ApplicationValidationService = mockk<Cas1ApplicationValidationService>()
 
   private val applicationService = Cas1ApplicationCreationService(
@@ -111,7 +110,7 @@ class Cas1ApplicationCreationServiceTest {
     mockLockableApplicationRepository,
     mockCas1CruManagementAreaRepository,
     mockCaseService,
-    mockOffenderDetailService,
+    mockInmateDetailService,
     mockCas1ApplicationValidationService,
   )
 
@@ -1127,7 +1126,7 @@ class Cas1ApplicationCreationServiceTest {
         mockCas1ApplicationValidationService.validateApplicationSubmission(application.id, user, submission)
       } returns CasResult.Success(application)
       every { mockApplicationRepository.save(any()) } answers { it.invocation.args[0] as ApplicationEntity }
-      every { mockOffenderDetailService.getInmateDetailByNomsNumber(any(), any()) } returns AuthorisableActionResult.Success(
+      every { mockInmateDetailService.getInmateDetail(any(), any()) } returns CasResult.Success(
         InmateDetailFactory().withCustodyStatus(InmateStatus.OUT).produce(),
       )
 
