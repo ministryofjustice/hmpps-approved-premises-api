@@ -35,7 +35,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBook
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.util.assertThatCasResult
@@ -54,7 +53,6 @@ class Cas1RequestForPlacementServiceTest {
   private val applicationService = mockk<Cas1ApplicationService>()
   private val cas1PlacementApplicationService = mockk<Cas1PlacementApplicationService>()
   private val requestForPlacementTransformer = mockk<RequestForPlacementTransformer>()
-  private val cas1WithdrawableService = mockk<Cas1WithdrawableService>()
   private val cas1SpaceBookingRepository = mockk<Cas1SpaceBookingRepository>()
   private val cas1SpaceBookingTransformer = mockk<Cas1SpaceBookingTransformer>()
   private val tierService = mockk<TierService>()
@@ -63,7 +61,6 @@ class Cas1RequestForPlacementServiceTest {
     applicationService,
     cas1PlacementApplicationService,
     requestForPlacementTransformer,
-    cas1WithdrawableService,
     cas1SpaceBookingRepository,
     cas1SpaceBookingTransformer,
     tierService,
@@ -145,10 +142,6 @@ class Cas1RequestForPlacementServiceTest {
         cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
       } returns placementApplications
 
-      placementApplications.forEach {
-        every { cas1WithdrawableService.isDirectlyWithdrawable(it, user) } returns true
-      }
-
       val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
 
       assertThatCasResult(result).isSuccess().with {
@@ -156,7 +149,7 @@ class Cas1RequestForPlacementServiceTest {
       }
 
       placementApplications.forEach {
-        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, true) }
+        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, user) }
       }
     }
 
@@ -196,8 +189,6 @@ class Cas1RequestForPlacementServiceTest {
       every {
         cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
       } returns listOf(placementApplication)
-
-      every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns true
 
       every {
         cas1SpaceBookingRepository.findByPlacementRequestId(linkedPlacementRequest.id)

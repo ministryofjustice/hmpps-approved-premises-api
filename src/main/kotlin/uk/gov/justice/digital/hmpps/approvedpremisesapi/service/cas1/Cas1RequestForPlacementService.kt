@@ -27,7 +27,6 @@ class Cas1RequestForPlacementService(
   private val applicationService: Cas1ApplicationService,
   private val cas1PlacementApplicationService: Cas1PlacementApplicationService,
   private val requestForPlacementTransformer: RequestForPlacementTransformer,
-  private val cas1WithdrawableService: Cas1WithdrawableService,
   private val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
   private val cas1SpaceBookingTransformer: Cas1SpaceBookingTransformer,
   private val tierService: TierService,
@@ -206,7 +205,7 @@ class Cas1RequestForPlacementService(
 
   private fun toRequestForPlacement(placementApplication: PlacementApplicationEntity, user: UserEntity?) = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(
     placementApplication,
-    user?.let { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } ?: false,
+    user,
   ).withPlacementsFrom(placementApplication.placementRequest)
 
   private fun RequestForPlacement.withPlacementsFrom(placementRequest: PlacementRequestEntity?) = apply {

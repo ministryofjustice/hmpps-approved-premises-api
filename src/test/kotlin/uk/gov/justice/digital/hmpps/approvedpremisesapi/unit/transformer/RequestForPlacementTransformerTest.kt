@@ -20,8 +20,10 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplica
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1.Cas1StaffDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1ReleaseType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1AssessmentTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.randomOf
@@ -32,7 +34,8 @@ import java.time.temporal.ChronoUnit
 class RequestForPlacementTransformerTest {
   private val jsonMapper = mockk<JsonMapper>()
   private val cas1AssessmentTransformer = mockk<Cas1AssessmentTransformer>()
-  private val requestForPlacementTransformer = RequestForPlacementTransformer(jsonMapper, cas1AssessmentTransformer)
+  private val cas1WithdrawableService = mockk<Cas1WithdrawableService>()
+  private val requestForPlacementTransformer = RequestForPlacementTransformer(jsonMapper, cas1AssessmentTransformer, cas1WithdrawableService)
 
   @BeforeEach
   fun setupObjectMapperMock() {
@@ -74,12 +77,15 @@ class RequestForPlacementTransformerTest {
         .withUsername(placementApplication.createdByUser.deliusUsername)
         .withStaffCode(placementApplication.createdByUser.deliusStaffCode)
         .produce()
-      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, true)
+      every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns true
+
+      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, user)
 
       assertThat(result.id).isEqualTo(placementApplication.id)
       assertThat(result.createdByUserId).isEqualTo(placementApplication.createdByUser.id)
       assertThat(result.createdAt).isEqualTo(placementApplication.createdAt.toInstant())
       assertThat(result.isWithdrawn).isEqualTo(placementApplication.isWithdrawn)
+      assertThat(result.canBeDirectlyWithdrawn).isTrue
       assertThat(result.type).isEqualTo(RequestForPlacementType.manual)
       assertThat(result.submittedAt).isEqualTo(placementApplication.submittedAt?.toInstant())
       assertThat(result.requestReviewedAt).isEqualTo(placementApplication.decisionMadeAt?.toInstant())
@@ -123,14 +129,16 @@ class RequestForPlacementTransformerTest {
         .withUsername(placementApplication.createdByUser.deliusUsername)
         .withStaffCode(placementApplication.createdByUser.deliusStaffCode)
         .produce()
-      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, true)
+      every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns true
+
+      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, user)
 
       assertThat(result.type).isEqualTo(RequestForPlacementType.automatic)
     }
 
     @ParameterizedTest
     @CsvSource("true", "false")
-    fun `canBeDirectlyWithdrawn is derived from the provided argument`(canBeDirectlyWithdrawn: Boolean) {
+    fun `canBeDirectlyWithdrawn is determined for the provided user`(canBeDirectlyWithdrawn: Boolean) {
       val application = ApprovedPremisesApplicationEntityFactory()
         .withCreatedByUser(user)
         .produce()
@@ -152,12 +160,33 @@ class RequestForPlacementTransformerTest {
         .withStaffCode(placementApplication.createdByUser.deliusStaffCode)
         .produce()
 
-      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(
-        placementApplication,
-        canBeDirectlyWithdrawn = canBeDirectlyWithdrawn,
-      )
+      every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns canBeDirectlyWithdrawn
+
+      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, user)
 
       assertThat(result.canBeDirectlyWithdrawn).isEqualTo(canBeDirectlyWithdrawn)
+    }
+
+    @Test
+    fun `canBeDirectlyWithdrawn is false when no user is provided`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(user)
+        .produce()
+
+      val placementApplication = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .withSubmittedAt(OffsetDateTime.now())
+        .withExpectedArrival(LocalDate.now())
+        .withRequestedDuration(5)
+        .produce()
+
+      every { cas1AssessmentTransformer.transformToStaffDto(placementApplication.createdByUser) } returns Cas1StaffDtoFactory().produce()
+
+      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, null)
+
+      assertThat(result.canBeDirectlyWithdrawn).isFalse
+      verify(exactly = 0) { cas1WithdrawableService.isDirectlyWithdrawable(any<PlacementApplicationEntity>(), any()) }
     }
   }
 }
