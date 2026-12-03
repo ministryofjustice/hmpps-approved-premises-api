@@ -9,21 +9,24 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NamedId
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalRequestForPlacementOutcomeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.Cas1SpaceBookingEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.Cas1SpaceBookingShortSummaryFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.RequestForPlacementFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1.Cas1ExternalPlacementV2DtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1.Cas1ExternalRequestForPlacementDtoV2Factory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PremisesService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1SpaceBookingManagementService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1RequestForPlacementOutcomeV2Service
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1RequestForPlacementOutcomeV2Service.RequestForPlacementOutcome
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.external.Cas1ExternalRequestForPlacementOutcomeV2Transformer
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 @ExtendWith(MockKExtension::class)
@@ -41,7 +44,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
   private lateinit var spaceBookingManagementService: Cas1SpaceBookingManagementService
 
   @MockK
-  private lateinit var spaceBookingTransformer: Cas1SpaceBookingTransformer
+  private lateinit var approvedPremisesApplicationRepository: ApprovedPremisesApplicationRepository
 
   @InjectMockKs
   private lateinit var service: Cas1RequestForPlacementOutcomeV2Service
@@ -78,10 +81,11 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
       every { transformer.transformToRequestForPlacement(rfp) } returns rfpDto
 
       assertThat(service.getOutcomes(applicationId)).containsExactly(
-        RequestForPlacementOutcome(
+        Cas1ExternalRequestForPlacementOutcomeDto(
+          applicationId,
           rfpDto,
           null,
-          LocalDate.of(2026, 1, 2),
+          rfp.statusSetDateTime,
         ),
       )
     }
@@ -110,8 +114,8 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
       every { transformer.transformToPlacement(placement2, premises) } returns placementDto2
 
       assertThat(service.getOutcomes(applicationId)).containsExactly(
-        RequestForPlacementOutcome(rfpDto, placementDto1, LocalDate.of(2026, 3, 1)),
-        RequestForPlacementOutcome(rfpDto, placementDto2, LocalDate.of(2026, 4, 1)),
+        Cas1ExternalRequestForPlacementOutcomeDto(applicationId, rfpDto, placementDto1, placement1.statusSetDateTime),
+        Cas1ExternalRequestForPlacementOutcomeDto(applicationId, rfpDto, placementDto2, placement2.statusSetDateTime),
       )
     }
 
@@ -136,8 +140,34 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
       every { transformer.transformToRequestForPlacement(rfpWithout) } returns rfpDtoWithout
 
       assertThat(service.getOutcomes(applicationId)).containsExactly(
-        RequestForPlacementOutcome(rfpDtoWith, placementDtoWith, LocalDate.of(2026, 3, 1)),
-        RequestForPlacementOutcome(rfpDtoWithout, null, LocalDate.of(2026, 2, 1)),
+        Cas1ExternalRequestForPlacementOutcomeDto(applicationId, rfpDtoWith, placementDtoWith, placement.statusSetDateTime),
+        Cas1ExternalRequestForPlacementOutcomeDto(applicationId, rfpDtoWithout, null, rfpWithout.statusSetDateTime),
+      )
+    }
+
+    @Test
+    fun `returns outcomes for each application with the matching application id`() {
+      val user = UserEntityFactory().withDefaults().produce()
+      val application1 = ApprovedPremisesApplicationEntityFactory().withDefaults().withCrn("CRN123").withCreatedByUser(user).produce()
+      val application2 = ApprovedPremisesApplicationEntityFactory().withDefaults().withCrn("CRN123").withCreatedByUser(user).produce()
+      val rfp1 = RequestForPlacementFactory().produce()
+      val rfp2 = RequestForPlacementFactory().produce()
+      val rfpDto1 = rfpDto()
+      val rfpDto2 = rfpDto()
+
+      every { approvedPremisesApplicationRepository.findByCrn("CRN123") } returns listOf(application1, application2)
+      every {
+        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application1.id, null)
+      } returns CasResult.Success(listOf(rfp1))
+      every {
+        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application2.id, null)
+      } returns CasResult.Success(listOf(rfp2))
+      every { transformer.transformToRequestForPlacement(rfp1) } returns rfpDto1
+      every { transformer.transformToRequestForPlacement(rfp2) } returns rfpDto2
+
+      assertThat(service.getOutcomes("CRN123")).containsExactly(
+        Cas1ExternalRequestForPlacementOutcomeDto(application1.id, rfpDto1, null, rfp1.statusSetDateTime),
+        Cas1ExternalRequestForPlacementOutcomeDto(application2.id, rfpDto2, null, rfp2.statusSetDateTime),
       )
     }
 
@@ -148,6 +178,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
     private fun placement(statusSetDate: LocalDate) = Cas1SpaceBookingShortSummaryFactory()
       .withPremises(NamedId(premises.id, premises.name))
       .withStatusSetDate(statusSetDate)
+      .withStatusSetDateTime(LocalDateTime.of(statusSetDate, java.time.LocalTime.NOON))
       .produce()
   }
 

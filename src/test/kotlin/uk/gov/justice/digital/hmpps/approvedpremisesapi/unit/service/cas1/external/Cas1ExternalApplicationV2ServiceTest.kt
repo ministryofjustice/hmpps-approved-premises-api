@@ -26,12 +26,12 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremi
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1ExternalApplicationV2Service
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1RequestForPlacementOutcomeV2Service
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1RequestForPlacementOutcomeV2Service.RequestForPlacementOutcome
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.external.Cas1ExternalApplicationV2Transformer
 import java.time.Clock
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.UUID
 import java.util.stream.Stream
 
 @ExtendWith(MockKExtension::class)
@@ -132,7 +132,7 @@ class Cas1ExternalApplicationV2ServiceTest {
       assertThat(service.getSuitableApplicationByCrn(crn)).isSameAs(transformed)
 
       assertThat(upcomingRequestForPlacementSlot.captured).isNull()
-      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(noPlacement.toDto()))
+      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(noPlacement))
     }
 
     @EnumSource(
@@ -166,7 +166,7 @@ class Cas1ExternalApplicationV2ServiceTest {
 
       assertThat(service.getSuitableApplicationByCrn(crn)).isSameAs(transformed)
 
-      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(pending.toDto())
+      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(pending)
       assertThat(requestForPlacementHistorySlot.captured).isEmpty()
     }
 
@@ -204,7 +204,7 @@ class Cas1ExternalApplicationV2ServiceTest {
       assertThat(service.getSuitableApplicationByCrn(crn)).isSameAs(transformed)
 
       assertThat(upcomingRequestForPlacementSlot.captured).isNull()
-      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(noPlacement.toDto(), arrived.toDto()))
+      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(noPlacement, arrived))
     }
 
     @Test
@@ -263,8 +263,8 @@ class Cas1ExternalApplicationV2ServiceTest {
 
       assertThat(service.getSuitableApplicationByCrn(crn)).isSameAs(transformed)
 
-      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(earliestUpcomingPlacement.toDto())
-      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(pastUpcomingPlacement.toDto(), arrived.toDto()))
+      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(earliestUpcomingPlacement)
+      assertThat(requestForPlacementHistorySlot.captured).isEqualTo(listOf(pastUpcomingPlacement, arrived))
     }
 
     @Test
@@ -302,7 +302,7 @@ class Cas1ExternalApplicationV2ServiceTest {
 
       assertThat(service.getSuitableApplicationByCrn(crn)).isSameAs(transformed)
 
-      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(rfpWithPlacementIn5Days.toDto())
+      assertThat(upcomingRequestForPlacementSlot.captured).isEqualTo(rfpWithPlacementIn5Days)
       assertThat(requestForPlacementHistorySlot.captured).isEmpty()
     }
   }
@@ -314,8 +314,6 @@ class Cas1ExternalApplicationV2ServiceTest {
     .withSubmittedAt(submittedAt)
     .produce()
 
-  private fun RequestForPlacementOutcome.toDto() = Cas1ExternalRequestForPlacementOutcomeDto(requestForPlacement, placement)
-
   private fun requestForPlacementOutcome(
     statusLastUpdated: LocalDate,
     requestForPlacementStatus: RequestForPlacementStatus,
@@ -323,7 +321,9 @@ class Cas1ExternalApplicationV2ServiceTest {
     placementStatus: Cas1SpaceBookingStatus? = null,
     placementExpectedArrival: LocalDate? = null,
     placementExpectedDeparture: LocalDate? = null,
-  ) = RequestForPlacementOutcome(
+    applicationId: UUID = UUID.randomUUID(),
+  ) = Cas1ExternalRequestForPlacementOutcomeDto(
+    applicationId = applicationId,
     requestForPlacement = Cas1ExternalRequestForPlacementDtoV2Factory()
       .withStatus(requestForPlacementStatus)
       .withExpectedArrivalDate(requestForPlacementExpectedArrival)
@@ -335,7 +335,7 @@ class Cas1ExternalApplicationV2ServiceTest {
         .withExpectedDepartureDate(placementExpectedDeparture!!)
         .produce()
     },
-    statusLastUpdated = statusLastUpdated,
+    statusLastUpdated = statusLastUpdated.atStartOfDay(),
   )
 
   companion object {
