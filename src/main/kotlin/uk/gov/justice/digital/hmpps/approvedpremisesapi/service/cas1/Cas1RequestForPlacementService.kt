@@ -13,12 +13,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.Tier
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import java.time.Period
 import java.util.UUID
 
@@ -27,8 +23,6 @@ class Cas1RequestForPlacementService(
   private val applicationService: Cas1ApplicationService,
   private val cas1PlacementApplicationService: Cas1PlacementApplicationService,
   private val requestForPlacementTransformer: RequestForPlacementTransformer,
-  private val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
-  private val cas1SpaceBookingTransformer: Cas1SpaceBookingTransformer,
   private val tierService: TierService,
 ) {
   var log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -67,7 +61,7 @@ class Cas1RequestForPlacementService(
 
     return CasResult.Success(
       placementApplications
-        .map { toRequestForPlacement(it, requestingUser) }
+        .map { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, requestingUser) }
         .sortedByDescending { it.submittedAt },
     )
   }
@@ -201,18 +195,5 @@ class Cas1RequestForPlacementService(
     log.info("Have calculated duration as $period for criteria $criteria")
 
     return Cas1RequestsForPlacementDurationsCalculationResponseDto(period?.days, null)
-  }
-
-  private fun toRequestForPlacement(placementApplication: PlacementApplicationEntity, user: UserEntity?) = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(
-    placementApplication,
-    user,
-  ).withPlacementsFrom(placementApplication.placementRequest)
-
-  private fun RequestForPlacement.withPlacementsFrom(placementRequest: PlacementRequestEntity?) = apply {
-    placementRequest?.let { pr ->
-      placements = cas1SpaceBookingRepository
-        .findByPlacementRequestId(pr.id)
-        .map { cas1SpaceBookingTransformer.transformToCas1SpaceBookingShortSummary(it) }
-    }
   }
 }

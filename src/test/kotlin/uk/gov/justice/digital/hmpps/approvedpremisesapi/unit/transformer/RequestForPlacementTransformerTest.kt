@@ -15,10 +15,14 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlac
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOption
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBookingShortSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequestEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1.Cas1StaffDtoFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
@@ -26,6 +30,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1Rele
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1AssessmentTransformer
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.randomOf
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -35,7 +40,15 @@ class RequestForPlacementTransformerTest {
   private val jsonMapper = mockk<JsonMapper>()
   private val cas1AssessmentTransformer = mockk<Cas1AssessmentTransformer>()
   private val cas1WithdrawableService = mockk<Cas1WithdrawableService>()
-  private val requestForPlacementTransformer = RequestForPlacementTransformer(jsonMapper, cas1AssessmentTransformer, cas1WithdrawableService)
+  private val cas1SpaceBookingRepository = mockk<Cas1SpaceBookingRepository>()
+  private val cas1SpaceBookingTransformer = mockk<Cas1SpaceBookingTransformer>()
+  private val requestForPlacementTransformer = RequestForPlacementTransformer(
+    jsonMapper,
+    cas1AssessmentTransformer,
+    cas1WithdrawableService,
+    cas1SpaceBookingRepository,
+    cas1SpaceBookingTransformer,
+  )
 
   @BeforeEach
   fun setupObjectMapperMock() {
@@ -102,12 +115,39 @@ class RequestForPlacementTransformerTest {
       assertThat(result.authorisedPlacementPeriod.duration).isEqualTo(49)
       assertThat(result.decision).isEqualTo(PlacementApplicationDecision.ACCEPTED)
       assertThat(result.submittedBy?.name).isEqualTo(placementApplication.createdByUser.name)
+      assertThat(result.placements).isEmpty()
 
       assertThat(result.status).isEqualTo(RequestForPlacementStatus.awaitingMatch)
       assertThat(result.statusSetDate).isEqualTo(placementApplication.decisionMadeAt!!.toLocalDate())
       assertThat(result.statusSetDateTime).isEqualTo(placementApplication.decisionMadeAt!!.toLocalDateTime())
 
       verify(exactly = 1) { jsonMapper.readTree(placementApplication.document) }
+      verify(exactly = 0) { cas1SpaceBookingRepository.findByPlacementRequestId(any()) }
+    }
+
+    @Test
+    fun `Populates placements from the linked placement request bookings`() {
+      val placementRequest = PlacementRequestEntityFactory().withDefaults().produce()
+      val placementApplication = PlacementApplicationEntityFactory()
+        .withSubmittedDefaults()
+        .withPlacementRequest(placementRequest)
+        .produce()
+      val spaceBookings = List(2) { mockk<Cas1SpaceBookingEntity>() }
+      val summaries = List(2) { mockk<Cas1SpaceBookingShortSummary>() }
+
+      every { cas1AssessmentTransformer.transformToStaffDto(placementApplication.createdByUser) } returns Cas1StaffDtoFactory().produce()
+      every { cas1SpaceBookingRepository.findByPlacementRequestId(placementRequest.id) } returns spaceBookings
+      spaceBookings.zip(summaries).forEach { (booking, summary) ->
+        every { cas1SpaceBookingTransformer.transformToCas1SpaceBookingShortSummary(booking) } returns summary
+      }
+
+      val result = requestForPlacementTransformer.transformPlacementApplicationEntityToApi(placementApplication, null)
+
+      assertThat(result.placements).containsExactlyElementsOf(summaries)
+      verify(exactly = 1) { cas1SpaceBookingRepository.findByPlacementRequestId(placementRequest.id) }
+      spaceBookings.forEach { booking ->
+        verify(exactly = 1) { cas1SpaceBookingTransformer.transformToCas1SpaceBookingShortSummary(booking) }
+      }
     }
 
     @Test
