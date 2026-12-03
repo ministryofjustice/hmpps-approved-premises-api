@@ -11,7 +11,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationUserDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CreateApplicationOutcome
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.InternalServerErrorProblem
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApAreaRepository
@@ -31,7 +30,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesAp
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.asApprovedPremisesType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderDetailService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderRisksService
 import java.time.Clock
 import java.time.LocalDate
@@ -57,7 +56,7 @@ class Cas1ApplicationCreationService(
   private val lockableApplicationRepository: LockableApplicationRepository,
   private val cas1CruManagementAreaRepository: Cas1CruManagementAreaRepository,
   private val caseService: CaseService,
-  private val offenderDetailService: OffenderDetailService,
+  private val inmateDetailService: InmateDetailService,
   private val cas1ApplicationValidationService: Cas1ApplicationValidationService,
 ) {
 
@@ -172,8 +171,8 @@ class Cas1ApplicationCreationService(
     }
 
     val inmateDetails = application.nomsNumber?.let { nomsNumber ->
-      when (val inmateDetailsResult = offenderDetailService.getInmateDetailByNomsNumber(application.crn, nomsNumber)) {
-        is AuthorisableActionResult.Success -> inmateDetailsResult.entity
+      when (val inmateDetailsResult = inmateDetailService.getInmateDetail(application.crn, nomsNumber)) {
+        is CasResult.Success -> inmateDetailsResult.value
         else -> null
       }
     }

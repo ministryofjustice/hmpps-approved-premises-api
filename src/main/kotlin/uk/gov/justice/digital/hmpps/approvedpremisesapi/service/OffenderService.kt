@@ -32,6 +32,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisoneralertsapi
 @Service
 class OffenderService(
   private val prisonsApiClient: PrisonsApiClient,
+  private val inmateDetailService: InmateDetailService,
   private val prisionerAlertsApiClient: PrisonerAlertsApiClient,
   private val apDeliusContextApiClient: ApDeliusContextApiClient,
   adjudicationsConfigBindingModel: PrisonAdjudicationsConfigBindingModel,
@@ -282,22 +283,19 @@ class OffenderService(
     val nomsNumber = caseService.getCase(crn)?.nomsNumber
       ?: return CasResult.NotFound("Offender", crn)
 
-    return when (val inmateDetailResult = prisonsApiClient.getInmateDetailsWithCall(nomsNumber)) {
-      is ClientResult.Success -> {
-        val bookingId = inmateDetailResult.body.bookingId
+    return when (val inmateDetailResult = inmateDetailService.getInmateDetail(crn, nomsNumber)) {
+      is CasResult.Success -> {
+        val inmateDetail = inmateDetailResult.value
+          ?: throw InternalServerErrorProblem("Unable to retrieve inmate details for $crn")
+        val bookingId = inmateDetail.bookingId
           ?: return CasResult.NotFound("BookingDetails", crn)
 
         prisonsApiClient.getOffenderBookingDetails(bookingId)
           .toCasResult(entityType = "BookingDetails", id = crn)
       }
 
-      is ClientResult.Failure.StatusCode -> when (inmateDetailResult.status) {
-        HttpStatus.NOT_FOUND -> CasResult.NotFound("BookingDetails", crn)
-        HttpStatus.FORBIDDEN -> CasResult.Unauthorised()
-        else -> inmateDetailResult.throwException()
-      }
-
-      is ClientResult.Failure -> inmateDetailResult.throwException()
+      is CasResult.NotFound -> CasResult.NotFound("BookingDetails", crn)
+      is CasResult.Error -> inmateDetailResult.reviseType()
     }
   }
 }

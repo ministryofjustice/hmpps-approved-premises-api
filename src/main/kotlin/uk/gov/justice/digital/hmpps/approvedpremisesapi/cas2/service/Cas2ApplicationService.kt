@@ -24,13 +24,13 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2C
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2LockableApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.controller.PaginationMetadata
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.ValidatableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.ValidationErrors
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.validated
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.SentryService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UpstreamApiException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PageCriteria
@@ -47,6 +47,7 @@ class Cas2ApplicationService(
   private val cas2LockableApplicationRepository: Cas2LockableApplicationRepository,
   private val cas2ApplicationSummaryRepository: Cas2ApplicationSummaryRepository,
   private val cas2OffenderService: Cas2OffenderService,
+  private val inmateDetailService: InmateDetailService,
   private val cas2UserAccessService: Cas2UserAccessService,
   private val domainEventService: Cas2DomainEventService,
   private val cas2AssessmentService: Cas2AssessmentService,
@@ -394,14 +395,15 @@ class Cas2ApplicationService(
 
   @SuppressWarnings("ThrowsCount")
   private fun retrievePrisonCode(application: Cas2ApplicationEntity): String {
-    val inmateDetailResult = cas2OffenderService.getInmateDetailByNomsNumber(
+    val inmateDetailResult = inmateDetailService.getInmateDetail(
       crn = application.crn,
       nomsNumber = application.nomsNumber.toString(),
     )
     val inmateDetail = when (inmateDetailResult) {
-      is AuthorisableActionResult.NotFound -> throw UpstreamApiException("Inmate Detail not found")
-      is AuthorisableActionResult.Unauthorised -> throw UpstreamApiException("Inmate Detail unauthorised")
-      is AuthorisableActionResult.Success -> inmateDetailResult.entity
+      is CasResult.Success -> inmateDetailResult.value
+      is CasResult.NotFound -> throw UpstreamApiException("Inmate Detail not found")
+      is CasResult.Unauthorised -> throw UpstreamApiException("Inmate Detail unauthorised")
+      is CasResult.Error -> throw UpstreamApiException("Inmate Detail could not be retrieved")
     }
 
     return inmateDetail?.assignedLivingUnit?.agencyId ?: throw UpstreamApiException("No prison code available")

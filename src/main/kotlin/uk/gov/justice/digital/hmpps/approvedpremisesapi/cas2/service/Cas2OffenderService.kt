@@ -8,10 +8,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.transformer.Cas2Per
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoService
@@ -24,7 +21,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas2LaoStrategy
   "ReturnCount",
 )
 class Cas2OffenderService(
-  private val prisonsApiClient: PrisonsApiClient,
   private val apDeliusContextApiClient: ApDeliusContextApiClient,
   private val cas2PersonTransformer: Cas2PersonTransformer,
   private val tierService: TierService,
@@ -78,52 +74,6 @@ class Cas2OffenderService(
       )
       false -> Cas2v2OffenderSearchResult.Forbidden(nomisIdOrCrn)
     }
-  }
-
-  fun getInmateDetailByNomsNumber(crn: String, nomsNumber: String): AuthorisableActionResult<InmateDetail?> {
-    var inmateDetailResponse = prisonsApiClient.getInmateDetailsWithWait(nomsNumber)
-
-    val hasCacheTimedOut = inmateDetailResponse is ClientResult.Failure.PreemptiveCacheTimeout
-    if (hasCacheTimedOut) {
-      inmateDetailResponse = prisonsApiClient.getInmateDetailsWithCall(nomsNumber)
-    }
-
-    fun logFailedResponse(inmateDetailResponse: ClientResult.Failure<InmateDetail>) = when (hasCacheTimedOut) {
-      true -> {
-        log.warn("Could not get inmate details for $crn after cache timed out", inmateDetailResponse.toException())
-      }
-
-      false -> {
-        log.warn("Could not get inmate details for $crn as an unsuccessful response was cached", inmateDetailResponse.toException())
-      }
-    }
-
-    val inmateDetail = when (inmateDetailResponse) {
-      is ClientResult.Success -> inmateDetailResponse.body
-      is ClientResult.Failure.StatusCode -> when (inmateDetailResponse.status) {
-        HttpStatus.NOT_FOUND -> {
-          logFailedResponse(inmateDetailResponse)
-          return AuthorisableActionResult.NotFound()
-        }
-
-        HttpStatus.FORBIDDEN -> {
-          logFailedResponse(inmateDetailResponse)
-          return AuthorisableActionResult.Unauthorised()
-        }
-
-        else -> {
-          logFailedResponse(inmateDetailResponse)
-          null
-        }
-      }
-
-      is ClientResult.Failure -> {
-        logFailedResponse(inmateDetailResponse)
-        null
-      }
-    }
-
-    return AuthorisableActionResult.Success(inmateDetail)
   }
 
   fun getPersonSummaries(laoStrategy: LaoStrategy, crns: List<String>): List<Cas2PersonSummary> {

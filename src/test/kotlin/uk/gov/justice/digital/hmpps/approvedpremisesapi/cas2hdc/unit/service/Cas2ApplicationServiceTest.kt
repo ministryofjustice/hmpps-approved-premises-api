@@ -42,10 +42,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2S
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcAssessmentService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcOffenderService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcUserAccessService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AssignedLivingUnit
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.Cas2NotifyTemplates
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.NotifyConfig
@@ -53,6 +52,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.EmailNotificationService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.util.assertThatCasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PageCriteria
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.PaginationConfig
@@ -73,7 +73,7 @@ class Cas2ApplicationServiceTest {
   lateinit var mockApplicationSummaryRepository: Cas2ApplicationSummaryRepository
 
   @MockK
-  lateinit var mockOffenderService: Cas2HdcOffenderService
+  lateinit var mockInmateDetailService: InmateDetailService
 
   @MockK
   lateinit var mockUserAccessService: Cas2HdcUserAccessService
@@ -104,7 +104,7 @@ class Cas2ApplicationServiceTest {
       mockApplicationRepository,
       mockLockableApplicationRepository,
       mockApplicationSummaryRepository,
-      mockOffenderService,
+      mockInmateDetailService,
       mockUserAccessService,
       mockDomainEventService,
       mockEmailNotificationService,
@@ -858,10 +858,31 @@ class Cas2ApplicationServiceTest {
         // If there is a problem with accessing the Prison API, we fail hard and
         // abort our attempt to submit the application.
         every {
-          mockOffenderService.getInmateDetailByNomsNumber(any(), any())
-        } returns AuthorisableActionResult.NotFound()
+          mockInmateDetailService.getInmateDetail(any(), any())
+        } returns CasResult.NotFound("InmateDetail", "NOMS")
 
         assertGeneralValidationError("Inmate Detail not found")
+
+        assertEmailAndAssessmentsWereNotCreated()
+      }
+
+      @Test
+      fun `throws a validation error if access to InmateDetails (for prison code) is unauthorised`() {
+        val application = Cas2ApplicationEntityFactory()
+          .withId(applicationId)
+          .withCreatedByUser(user)
+          .withSubmittedAt(null)
+          .produce()
+
+        every {
+          mockApplicationRepository.findByIdAndServiceOrigin(any(), Cas2ServiceOrigin.HDC)
+        } returns application
+
+        every {
+          mockInmateDetailService.getInmateDetail(any(), any())
+        } returns CasResult.Unauthorised()
+
+        assertGeneralValidationError("Inmate Detail unauthorised")
 
         assertEmailAndAssessmentsWereNotCreated()
       }
@@ -889,8 +910,8 @@ class Cas2ApplicationServiceTest {
         // If there is a problem with accessing the Prison API, we fail hard and
         // abort our attempt to submit the application and return a validation message.
         every {
-          mockOffenderService.getInmateDetailByNomsNumber(any(), any())
-        } returns AuthorisableActionResult.Success(InmateDetailFactory().produce())
+          mockInmateDetailService.getInmateDetail(any(), any())
+        } returns CasResult.Success(InmateDetailFactory().produce())
 
         assertGeneralValidationError("No prison code available")
 
@@ -934,11 +955,11 @@ class Cas2ApplicationServiceTest {
           .produce()
 
         every {
-          mockOffenderService.getInmateDetailByNomsNumber(
+          mockInmateDetailService.getInmateDetail(
             application.crn,
             application.nomsNumber.toString(),
           )
-        } returns AuthorisableActionResult.Success(inmateDetail)
+        } returns CasResult.Success(inmateDetail)
 
         every { mockNotifyConfig.emailAddresses.cas2Assessors } returns "exampleAssessorInbox@example.com"
         every { mockNotifyConfig.emailAddresses.cas2ReplyToId } returns "def456"
