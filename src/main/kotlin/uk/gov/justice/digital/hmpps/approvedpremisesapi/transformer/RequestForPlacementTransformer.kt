@@ -9,18 +9,25 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlac
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOption
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1AssessmentTransformer
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 
 @Component
 class RequestForPlacementTransformer(
   private val jsonMapper: JsonMapper,
   private val cas1AssessmentTransformer: Cas1AssessmentTransformer,
+  private val cas1WithdrawableService: Cas1WithdrawableService,
+  private val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
+  private val cas1SpaceBookingTransformer: Cas1SpaceBookingTransformer,
 ) {
   fun transformPlacementApplicationEntityToApi(
     placementApplicationEntity: PlacementApplicationEntity,
-    canBeDirectlyWithdrawn: Boolean,
+    user: UserEntity?,
   ): RequestForPlacement {
     val statusAndWhen = placementApplicationEntity.getStatus()
     val requestedPlacementPeriod = Cas1RequestedPlacementPeriod(
@@ -56,7 +63,7 @@ class RequestForPlacementTransformer(
       submittedAt = placementApplicationEntity.submittedAt!!.toInstant(),
       requestReviewedAt = placementApplicationEntity.decisionMadeAt?.toInstant(),
       document = placementApplicationEntity.document?.let(jsonMapper::readTree),
-      canBeDirectlyWithdrawn = canBeDirectlyWithdrawn,
+      canBeDirectlyWithdrawn = user?.let { cas1WithdrawableService.isDirectlyWithdrawable(placementApplicationEntity, it) } ?: false,
       withdrawalReason = placementApplicationEntity.withdrawalReason?.apiValue,
       withdrawalDate = placementApplicationEntity.withdrawalOccurredAt,
       rejectionReason = placementApplicationEntity.decisionSummary.takeIf { placementApplicationEntity.decision == PlacementApplicationDecision.REJECTED },
@@ -68,6 +75,10 @@ class RequestForPlacementTransformer(
       situation = placementApplicationEntity.situation?.let { SituationOption.valueOf(it) },
       decision = placementApplicationEntity.decision,
       submittedBy = cas1AssessmentTransformer.transformToStaffDto(placementApplicationEntity.createdByUser),
+      placements = placementApplicationEntity.placementRequest?.let { placementRequest ->
+        cas1SpaceBookingRepository.findByPlacementRequestId(placementRequest.id)
+          .map { cas1SpaceBookingTransformer.transformToCas1SpaceBookingShortSummary(it) }
+      } ?: emptyList(),
     )
   }
 

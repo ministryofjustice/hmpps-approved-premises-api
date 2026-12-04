@@ -537,6 +537,9 @@ See also `doc/how-to/best-practice-jpa-entities.md`.
 * Integration/seed tests need the test DB: run `./script/test_database` first,
   otherwise they fail at context start-up.
 * Cover the happy path plus every branch, boundary, and error condition.
+* Prefer a plain `@Test` for a single scenario. Parameterise only when variations
+  exercise meaningfully different behaviour. For mapping a collection, use two
+  distinct items to prove every item is mapped correctly and order is preserved.
 * Use parameterised tests for role/enum/date matrices: a companion-object
   `@MethodSource` (e.g. status-priority selection, see the v1 service tests), or
   `@CsvSource` where it keeps the setup readable.

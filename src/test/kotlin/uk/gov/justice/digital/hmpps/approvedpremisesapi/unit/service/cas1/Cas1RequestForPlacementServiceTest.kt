@@ -19,34 +19,24 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlac
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlacementStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.RequestForPlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBookingShortSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1StaffDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierVersionDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesAssessmentEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequestEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequirementsEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.RequestForPlacementTransformer
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1.Cas1SpaceBookingTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.util.assertThatCasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.toLocalDate
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.toLocalDateTime
 import java.io.InputStreamReader
 import java.time.Instant
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.Period
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.stream.Stream
 
@@ -54,18 +44,12 @@ class Cas1RequestForPlacementServiceTest {
   private val applicationService = mockk<Cas1ApplicationService>()
   private val cas1PlacementApplicationService = mockk<Cas1PlacementApplicationService>()
   private val requestForPlacementTransformer = mockk<RequestForPlacementTransformer>()
-  private val cas1WithdrawableService = mockk<Cas1WithdrawableService>()
-  private val cas1SpaceBookingRepository = mockk<Cas1SpaceBookingRepository>()
-  private val cas1SpaceBookingTransformer = mockk<Cas1SpaceBookingTransformer>()
   private val tierService = mockk<TierService>()
 
   private val cas1RequestForPlacementService = Cas1RequestForPlacementService(
     applicationService,
     cas1PlacementApplicationService,
     requestForPlacementTransformer,
-    cas1WithdrawableService,
-    cas1SpaceBookingRepository,
-    cas1SpaceBookingTransformer,
     tierService,
   )
 
@@ -145,10 +129,6 @@ class Cas1RequestForPlacementServiceTest {
         cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
       } returns placementApplications
 
-      placementApplications.forEach {
-        every { cas1WithdrawableService.isDirectlyWithdrawable(it, user) } returns true
-      }
-
       val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
 
       assertThatCasResult(result).isSuccess().with {
@@ -156,65 +136,8 @@ class Cas1RequestForPlacementServiceTest {
       }
 
       placementApplications.forEach {
-        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, true) }
+        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, user) }
       }
-    }
-
-    @Test
-    fun `Populates placements for a placement application from its linked placement request bookings`() {
-      val application = ApprovedPremisesApplicationEntityFactory()
-        .withCreatedByUser(user)
-        .produce()
-
-      val assessment = ApprovedPremisesAssessmentEntityFactory()
-        .withApplication(application)
-        .withSubmittedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS))
-        .produce()
-
-      val placementRequirements = PlacementRequirementsEntityFactory()
-        .withApplication(application)
-        .withAssessment(assessment)
-        .produce()
-
-      val linkedPlacementRequest = PlacementRequestEntityFactory()
-        .withApplication(application)
-        .withAssessment(assessment)
-        .withPlacementRequirements(placementRequirements)
-        .produce()
-
-      val placementApplication = PlacementApplicationEntityFactory()
-        .withDefaults()
-        .withApplication(application)
-        .withPlacementRequest(linkedPlacementRequest)
-        .produce()
-
-      val spaceBooking = mockk<Cas1SpaceBookingEntity>()
-      val shortSummary = mockk<Cas1SpaceBookingShortSummary>()
-
-      every { applicationService.getApplication(application.id) } returns application
-
-      every {
-        cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
-      } returns listOf(placementApplication)
-
-      every { cas1WithdrawableService.isDirectlyWithdrawable(placementApplication, user) } returns true
-
-      every {
-        cas1SpaceBookingRepository.findByPlacementRequestId(linkedPlacementRequest.id)
-      } returns listOf(spaceBooking)
-
-      every {
-        cas1SpaceBookingTransformer.transformToCas1SpaceBookingShortSummary(spaceBooking)
-      } returns shortSummary
-
-      val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
-
-      assertThatCasResult(result).isSuccess().with {
-        assertThat(it).hasSize(1)
-        assertThat(it.single().placements).containsExactly(shortSummary)
-      }
-
-      verify(exactly = 1) { cas1SpaceBookingRepository.findByPlacementRequestId(linkedPlacementRequest.id) }
     }
   }
 
