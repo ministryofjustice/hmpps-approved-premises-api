@@ -1161,7 +1161,7 @@ class Cas1AssessmentServiceTest {
         assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
 
         verify(exactly = 0) {
-          cas1PlacementApplicationServiceMock.createAuthorisedAutomaticPlacementApplication(any(), any(), any(), any())
+          cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(any(), any(), any(), any())
         }
 
         verify(exactly = 1) {
@@ -1207,7 +1207,7 @@ class Cas1AssessmentServiceTest {
 
       val placementApplicationAutomatic = PlacementApplicationEntityFactory().withDefaults().produce()
       every {
-        cas1PlacementApplicationServiceMock.createAuthorisedAutomaticPlacementApplication(
+        cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(
           assessment = assessment,
           placementRequirements = placementRequirementEntity,
           placementDates = placementDates,
@@ -1262,7 +1262,7 @@ class Cas1AssessmentServiceTest {
         assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
 
         verify(exactly = 1) {
-          cas1PlacementApplicationServiceMock.createAuthorisedAutomaticPlacementApplication(
+          cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(
             assessment = assessment,
             placementRequirements = placementRequirementEntity,
             placementDates = placementDates,

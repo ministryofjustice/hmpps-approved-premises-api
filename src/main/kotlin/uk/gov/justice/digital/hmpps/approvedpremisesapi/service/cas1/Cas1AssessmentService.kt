@@ -302,7 +302,7 @@ class Cas1AssessmentService(
     val placementRequirementsResult = cas1PlacementRequirementsService.createPlacementRequirements(assessment, placementRequirements)
 
     if (includesRequestForPlacement) {
-      cas1PlacementApplicationService.createAuthorisedAutomaticPlacementApplication(
+      cas1PlacementApplicationService.applicationAuthorisedWithInitialRequestForPlacement(
         assessment,
         placementRequirementsResult,
         placementDates,

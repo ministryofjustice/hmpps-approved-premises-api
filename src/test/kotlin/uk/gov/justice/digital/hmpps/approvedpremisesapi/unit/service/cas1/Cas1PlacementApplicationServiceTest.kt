@@ -169,7 +169,7 @@ class Cas1PlacementApplicationServiceTest {
   }
 
   @Nested
-  inner class CreateAuthorisedAutomaticPlacementApplication {
+  inner class ApplicationAuthorisedWithInitialRequestForPlacement {
 
     @Test
     fun success() {
@@ -221,7 +221,7 @@ class Cas1PlacementApplicationServiceTest {
         duration = 27,
       )
 
-      cas1PlacementApplicationService.createAuthorisedAutomaticPlacementApplication(
+      cas1PlacementApplicationService.applicationAuthorisedWithInitialRequestForPlacement(
         assessment = assessment,
         placementRequirements = placementRequirements,
         placementDates = placementDates,

@@ -140,7 +140,7 @@ class Cas1PlacementApplicationService(
    * being accepted. Logically this should probably be moved into this function (or at least
    * under the ownership of this service), similar to the `recordDecision` function
    */
-  fun createAuthorisedAutomaticPlacementApplication(
+  fun applicationAuthorisedWithInitialRequestForPlacement(
     assessment: ApprovedPremisesAssessmentEntity,
     placementRequirements: PlacementRequirementsEntity,
     placementDates: PlacementDates,
