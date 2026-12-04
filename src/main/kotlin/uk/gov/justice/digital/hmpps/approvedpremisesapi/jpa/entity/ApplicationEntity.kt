@@ -382,10 +382,8 @@ class ApprovedPremisesApplicationEntity(
    * If a request for placement was made in the original application, this value
    * will provide the requested arrival date at midnight in UTC
    * (See [Cas1ApplicationCreationService.getArrivalDate])
-   *
-   * Retained for existing consumers while expectedArrivalDate is backfilled.
    */
-  @Deprecated("Use expectedArrivalDate instead")
+  @Deprecated("Use expectedArrivalDate instead, which has been backfilled")
   var arrivalDate: OffsetDateTime?,
   /**
    * The duration agreed by the applicant. This is typically the default duration
