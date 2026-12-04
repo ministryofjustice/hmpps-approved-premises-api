@@ -34,11 +34,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.PrisonAdjudicatio
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.AdjudicationFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.AdjudicationsPageFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.AgencyFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.BookingDetailsFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PrisonerFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.RegistrationFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
@@ -46,7 +44,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailServ
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoStrategy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.util.assertThatCasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.ClientResultFailureArgumentsProvider
 import java.time.LocalDate
 
@@ -937,131 +934,6 @@ class OffenderServiceTest {
         offenderService.getCsraSummariesForOffender(crn, laoStrategy)
       }.isInstanceOf(RuntimeException::class.java)
         .hasMessage("Unable to complete GET request to /api/offender-assessments/csra/NOMS456: 500 INTERNAL_SERVER_ERROR")
-    }
-  }
-
-  @Nested
-  inner class GetOffenderBookingDetails {
-    private val crn = "CRN123"
-    private val nomsNumber = "NOMS456"
-    private val bookingId = 12345L
-
-    @Test
-    fun `returns Success when offender is found and Prisons API returns success`() {
-      val bookingDetails = BookingDetailsFactory().withOffenderNo(nomsNumber).withBookingId(bookingId).produce()
-
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(
-        InmateDetailFactory().withOffenderNo(nomsNumber).withBookingId(bookingId).produce(),
-      )
-
-      every { mockPrisonsApiClient.getOffenderBookingDetails(bookingId) } returns ClientResult.Success(
-        HttpStatus.OK,
-        bookingDetails,
-      )
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThat(result is CasResult.Success).isTrue
-      assertThat((result as CasResult.Success).value).isEqualTo(bookingDetails)
-    }
-
-    @Test
-    fun `returns NotFound when offender is not in repository`() {
-      every { mockCaseService.getCase(crn) } returns null
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThat(result is CasResult.NotFound).isTrue
-      val notFoundResult = result as CasResult.NotFound
-      assertThat(notFoundResult.entityType).isEqualTo("Offender")
-      assertThat(notFoundResult.id).isEqualTo(crn)
-    }
-
-    @Test
-    fun `returns NotFound when Inmate Details returns 404`() {
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.NotFound("InmateDetail", nomsNumber)
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThatCasResult(result).isNotFound("BookingDetails", crn)
-    }
-
-    @Test
-    fun `returns Unauthorised when Inmate Details returns Unauthorised`() {
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Unauthorised()
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThatCasResult(result).isUnauthorised()
-    }
-
-    @Test
-    fun `throws when Inmate Details could not be retrieved`() {
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(null)
-
-      assertThatThrownBy { offenderService.getOffenderBookingDetails(crn) }
-        .isInstanceOf(InternalServerErrorProblem::class.java)
-        .hasMessageContaining("Unable to retrieve inmate details for $crn")
-    }
-
-    @Test
-    fun `returns NotFound when Inmate Details has no booking id`() {
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(
-        InmateDetailFactory().withOffenderNo(nomsNumber).withBookingId(null).produce(),
-      )
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThatCasResult(result).isNotFound("BookingDetails", crn)
-      verify(exactly = 0) { mockPrisonsApiClient.getOffenderBookingDetails(any()) }
-    }
-
-    @Test
-    fun `returns NotFound when Booking Details returns 404`() {
-      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
-        .withCrn(crn)
-        .withNomsNumber(nomsNumber)
-        .produce()
-
-      every { mockInmateDetailService.getInmateDetail(crn, nomsNumber) } returns CasResult.Success(
-        InmateDetailFactory().withOffenderNo(nomsNumber).withBookingId(bookingId).produce(),
-      )
-
-      every { mockPrisonsApiClient.getOffenderBookingDetails(bookingId) } returns StatusCode(
-        HttpMethod.GET,
-        "/api/bookings/$bookingId?extraInfo=true",
-        HttpStatus.NOT_FOUND,
-        null,
-      )
-
-      val result = offenderService.getOffenderBookingDetails(crn)
-
-      assertThat(result is CasResult.NotFound).isTrue
     }
   }
 

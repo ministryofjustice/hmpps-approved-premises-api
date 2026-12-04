@@ -17,7 +17,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Cas
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Adjudication
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AdjudicationsPage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Agency
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.BookingDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.InternalServerErrorProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
@@ -281,26 +280,6 @@ class OffenderService(
 
     is PersonSummaryInfoResult.Success.Restricted -> CasResult.Unauthorised()
     is PersonSummaryInfoResult.NotFound -> CasResult.NotFound("Person", crn)
-  }
-
-  fun getOffenderBookingDetails(crn: String): CasResult<BookingDetails> {
-    val nomsNumber = caseService.getCase(crn)?.nomsNumber
-      ?: return CasResult.NotFound("Offender", crn)
-
-    return when (val inmateDetailResult = inmateDetailService.getInmateDetail(crn, nomsNumber)) {
-      is CasResult.Success -> {
-        val inmateDetail = inmateDetailResult.value
-          ?: throw InternalServerErrorProblem("Unable to retrieve inmate details for $crn")
-        val bookingId = inmateDetail.bookingId
-          ?: return CasResult.NotFound("BookingDetails", crn)
-
-        prisonsApiClient.getOffenderBookingDetails(bookingId)
-          .toCasResult(entityType = "BookingDetails", id = crn)
-      }
-
-      is CasResult.NotFound -> CasResult.NotFound("BookingDetails", crn)
-      is CasResult.Error -> inmateDetailResult.reviseType()
-    }
   }
 
   fun getOffenderSmokerStatus(crn: String): CasResult<Cas1SmokerStatusDto> {

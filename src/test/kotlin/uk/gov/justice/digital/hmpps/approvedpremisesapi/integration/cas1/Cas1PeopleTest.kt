@@ -27,7 +27,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.ValueWithM
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.hmppstier.Tier
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.CaseEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.BookingDetailsFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseAccessFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailOffenceFactory
@@ -36,7 +35,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFacto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.DietAndAllergyDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.DietAndAllergyResponseFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.DietaryItemDtoFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.MappaDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.NameFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PersonalContactFactory
@@ -62,11 +60,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.he
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockNotFoundDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockSuccessfulDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.hmppsTierMockSuccessfulTierCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockNotFoundBookingDetailsCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockNotFoundCsraSummariesCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulBookingDetailsCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulCsraSummariesCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulInmateDetailsCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockNotFoundPrisonerCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockSuccessfulPrisonerCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIVerifyPrisonerCalls
@@ -793,83 +788,6 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
           .expectStatus()
           .isNotFound
       }
-    }
-  }
-
-  @Nested
-  inner class GetOffenderBookingDetails {
-    @Test
-    fun `Getting booking details for a CRN returns 200`() {
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-
-      val crn = "CRN01"
-      val nomsNumber = "NOMS01"
-      val bookingId = 12345L
-
-      val existingCase = CaseEntityFactory().withCrn(crn).withNomsNumber(nomsNumber).withName("name").produce()
-      caseRepository.saveAndFlush(existingCase)
-
-      val inmateDetail = InmateDetailFactory()
-        .withOffenderNo(nomsNumber)
-        .withBookingId(bookingId)
-        .produce()
-
-      val bookingDetails = BookingDetailsFactory()
-        .withOffenderNo(nomsNumber)
-        .withBookingId(bookingId)
-        .produce()
-
-      prisonAPIMockSuccessfulInmateDetailsCall(inmateDetail)
-      prisonAPIMockSuccessfulBookingDetailsCall(bookingId, bookingDetails)
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/booking-details")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isOk
-        .expectBody()
-        .json(jsonMapper.writeValueAsString(bookingDetails))
-    }
-
-    @Test
-    fun `Getting booking details for a CRN that does not exist returns 404`() {
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      val crn = "NOT_FOUND_CRN"
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/booking-details")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isNotFound
-    }
-
-    @Test
-    fun `Getting booking details for a CRN where Prison API returns 404 returns 404`() {
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      val (offenderDetails, _) = givenAnOffender()
-      val existingCase = CaseEntityFactory().withCrn(offenderDetails.otherIds.crn).withNomsNumber(offenderDetails.otherIds.nomsNumber).withName("name").produce()
-      caseRepository.saveAndFlush(existingCase)
-
-      val crn = existingCase.crn
-      val nomsNumber = existingCase.nomsNumber!!
-      val bookingId = 12345L
-
-      val inmateDetail = InmateDetailFactory()
-        .withOffenderNo(nomsNumber)
-        .withBookingId(bookingId)
-        .produce()
-
-      prisonAPIMockSuccessfulInmateDetailsCall(inmateDetail)
-      prisonAPIMockNotFoundBookingDetailsCall(bookingId)
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/booking-details")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isNotFound
     }
   }
 
