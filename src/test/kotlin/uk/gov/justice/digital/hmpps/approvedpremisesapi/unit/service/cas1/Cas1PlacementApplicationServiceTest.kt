@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.data.repository.findByIdOrNull
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.cas1.Cas1RequestedPlacementPeriod
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementDates
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ReleaseTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOption
@@ -31,6 +32,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApAreaEntityFact
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesAssessmentEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationPlaceholderEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequestEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequirementsEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ProbationRegionEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserRoleAssignmentEntityFactory
@@ -41,6 +45,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDec
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockablePlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
@@ -65,7 +71,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.isWithinTheLastMinu
 import java.time.Clock
 import java.time.LocalDate
 import java.time.OffsetDateTime
-import java.util.UUID
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementType as JpaPlacementType
 
 class Cas1PlacementApplicationServiceTest {
@@ -81,6 +86,7 @@ class Cas1PlacementApplicationServiceTest {
   private val jsonMapper = mockk<JsonMapper>()
   private val tierService = mockk<TierService>()
   private val cas1PlacementApplicationValidationService = mockk<Cas1PlacementApplicationValidationService>()
+  private val placementApplicationPlaceholderRepository = mockk<PlacementApplicationPlaceholderRepository>()
 
   private val cas1PlacementApplicationService = Cas1PlacementApplicationService(
     placementApplicationRepository,
@@ -96,10 +102,11 @@ class Cas1PlacementApplicationServiceTest {
     jsonMapper,
     tierService,
     cas1PlacementApplicationValidationService,
+    placementApplicationPlaceholderRepository,
   )
 
   @Nested
-  inner class CreatePlacementApplication {
+  inner class CreateUnsubmittedPlacementApplication {
     lateinit var user: UserEntity
 
     @BeforeEach
@@ -130,7 +137,7 @@ class Cas1PlacementApplicationServiceTest {
 
       every { placementApplicationRepository.save(capture(placementApplicationCaptor)) } returnsArgument 0
 
-      cas1PlacementApplicationService.createPlacementApplication(application, user)
+      cas1PlacementApplicationService.createUnsubmittedPlacementApplication(application, user)
 
       val persisted = placementApplicationCaptor.captured
       assertThat(persisted.application).isEqualTo(application)
@@ -155,14 +162,14 @@ class Cas1PlacementApplicationServiceTest {
         assessment,
       )
 
-      val result = cas1PlacementApplicationService.createPlacementApplication(application, user)
+      val result = cas1PlacementApplicationService.createUnsubmittedPlacementApplication(application, user)
 
       assertThatCasResult(result).isGeneralValidationError("You cannot request a placement request for an application that has been withdrawn")
     }
   }
 
   @Nested
-  inner class CreateAutomaticPlacementApplication {
+  inner class CreateAuthorisedAutomaticPlacementApplication {
 
     @Test
     fun success() {
@@ -184,21 +191,45 @@ class Cas1PlacementApplicationServiceTest {
         .withSituation(SituationOption.bailAssessment.name)
         .produce()
 
-      val id = UUID.randomUUID()
+      val placeholder = PlacementApplicationPlaceholderEntityFactory().produce()
+      every { placementApplicationPlaceholderRepository.findByApplication(application) } returns placeholder
+
+      val updatedPlaceholder = slot<PlacementApplicationPlaceholderEntity>()
+      every { placementApplicationPlaceholderRepository.save(capture(updatedPlaceholder)) } returnsArgument 0
+
+      every { placementRequestService.createPlacementRequest(any(), any(), any(), any(), any()) } returns
+        PlacementRequestEntityFactory().withDefaults().produce()
+
+      val id = placeholder.id
 
       val assessor = UserEntityFactory().withDefaults().produce()
 
-      cas1PlacementApplicationService.createAutomaticPlacementApplication(
-        id = id,
-        assessment = ApprovedPremisesAssessmentEntityFactory()
-          .withApplication(application)
-          .withSubmittedAt(OffsetDateTime.parse("2018-12-04T10:15:30+01:00"))
-          .withAllocatedToUser(assessor)
-          .withAllocatedAt(OffsetDateTime.parse("2018-12-05T10:15:30+01:00"))
-          .produce(),
-        authorisedExpectedArrival = LocalDate.parse("2029-12-11"),
-        authorisedDurationDays = 27,
+      val assessment = ApprovedPremisesAssessmentEntityFactory()
+        .withApplication(application)
+        .withSubmittedAt(OffsetDateTime.parse("2018-12-04T10:15:30+01:00"))
+        .withAllocatedToUser(assessor)
+        .withAllocatedAt(OffsetDateTime.parse("2018-12-05T10:15:30+01:00"))
+        .produce()
+
+      val placementRequirements = PlacementRequirementsEntityFactory()
+        .withApplication(application)
+        .withAssessment(assessment)
+        .produce()
+
+      val placementDates = PlacementDates(
+        expectedArrival = LocalDate.parse("2029-12-11"),
+        duration = 27,
       )
+
+      cas1PlacementApplicationService.createAuthorisedAutomaticPlacementApplication(
+        assessment = assessment,
+        placementRequirements = placementRequirements,
+        placementDates = placementDates,
+        notes = "some notes",
+      )
+
+      assertThat(updatedPlaceholder.captured.id).isEqualTo(placeholder.id)
+      assertThat(updatedPlaceholder.captured.archived).isTrue
 
       val persisted = placementApplicationCaptor.captured
 
@@ -229,6 +260,10 @@ class Cas1PlacementApplicationServiceTest {
       assertThat(persisted.situation).isEqualTo(SituationOption.bailAssessment.name)
 
       verify { cas1PlacementApplicationDomainEventService.placementApplicationSubmitted(persisted, createdByUserName = null) }
+
+      verify {
+        placementRequestService.createPlacementRequest(placementRequirements, placementDates, "some notes", false, persisted)
+      }
     }
   }
 

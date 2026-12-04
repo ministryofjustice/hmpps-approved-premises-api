@@ -68,7 +68,7 @@ class Cas1PlacementApplicationsController(
     )
 
     val placementApplication = extractEntityFromCasResult(
-      cas1PlacementApplicationService.createPlacementApplication(application, user),
+      cas1PlacementApplicationService.createUnsubmittedPlacementApplication(application, user),
     )
 
     return ResponseEntity.ok(placementApplicationTransformer.transformJpaToApi(placementApplication))

@@ -21,8 +21,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentRep
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainAssessmentSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainAssessmentSummaryStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockableAssessmentRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequirementsEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesType
@@ -46,7 +44,6 @@ class Cas1AssessmentService(
   private val assessmentRepository: AssessmentRepository,
   private val assessmentClarificationNoteRepository: AssessmentClarificationNoteRepository,
   private val offenderService: OffenderService,
-  private val placementRequestService: Cas1PlacementRequestService,
   private val cas1PlacementRequirementsService: Cas1PlacementRequirementsService,
   private val cas1AssessmentEmailService: Cas1AssessmentEmailService,
   private val cas1AssessmentDomainEventService: Cas1AssessmentDomainEventService,
@@ -56,7 +53,6 @@ class Cas1AssessmentService(
   private val lockableAssessmentRepository: LockableAssessmentRepository,
   private val taskDeadlineService: Cas1TaskDeadlineService,
   private val userAllocator: UserAllocator,
-  private val placementApplicationPlaceholderRepository: PlacementApplicationPlaceholderRepository,
   private val cas1PlacementApplicationService: Cas1PlacementApplicationService,
   private val cas1ApplicationStatusService: Cas1ApplicationStatusService,
   private val clock: Clock,
@@ -306,7 +302,7 @@ class Cas1AssessmentService(
     val placementRequirementsResult = cas1PlacementRequirementsService.createPlacementRequirements(assessment, placementRequirements)
 
     if (includesRequestForPlacement) {
-      createRequestForPlacement(
+      cas1PlacementApplicationService.createAuthorisedAutomaticPlacementApplication(
         assessment,
         placementRequirementsResult,
         placementDates,
@@ -338,43 +334,6 @@ class Cas1AssessmentService(
     }
 
     return CasResult.Success(savedAssessment)
-  }
-
-  private fun createRequestForPlacement(
-    assessment: ApprovedPremisesAssessmentEntity,
-    placementRequirements: PlacementRequirementsEntity,
-    placementDates: PlacementDates,
-    notes: String?,
-  ) {
-    val application = assessment.application
-
-    val placementApplicationPlaceholder = placementApplicationPlaceholderRepository.findByApplication(application)
-      ?: error("Can't find placement application placeholder entry for application ${application.id}")
-    placementApplicationPlaceholder.archived = true
-    placementApplicationPlaceholderRepository.save(placementApplicationPlaceholder)
-
-    val placementApplicationAutomatic = cas1PlacementApplicationService.createAutomaticPlacementApplication(
-      id = placementApplicationPlaceholder.id,
-      assessment = assessment,
-      authorisedExpectedArrival = placementDates.expectedArrival,
-      authorisedDurationDays = placementDates.duration,
-    )
-
-    /*
-    This logic should probably be moved into
-    cas1PlacementApplicationService.createAutomaticPlacementApplication
-    (called above)
-
-    This will ensure that the Cas1PlacementApplicationService manages all
-    creations of placement requests from placement applications
-     */
-    placementRequestService.createPlacementRequest(
-      placementRequirements,
-      placementDates,
-      notes,
-      false,
-      placementApplicationAutomatic,
-    )
   }
 
   @Transactional
