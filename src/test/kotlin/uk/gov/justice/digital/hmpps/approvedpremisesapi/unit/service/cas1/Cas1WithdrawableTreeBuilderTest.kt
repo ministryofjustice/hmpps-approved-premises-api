@@ -105,7 +105,7 @@ class Cas1WithdrawableTreeBuilderTest {
     setupWithdrawableState(placementApplication2, WithdrawableState(withdrawn = false, withdrawable = true, userMayDirectlyWithdraw = true))
 
     every {
-      cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
+      cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
     } returns listOf(placementApp1, placementApplication2)
 
     val result = service.treeForApp(application, user)
@@ -165,7 +165,7 @@ Notes: []
     setupWithdrawableState(placementApp2PlacementRequest1Booking, WithdrawableState(withdrawn = false, withdrawable = true, userMayDirectlyWithdraw = true))
 
     every {
-      cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
+      cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
     } returns listOf(placementApp1, placementApp2)
 
     val result = service.treeForApp(application, user)
@@ -220,7 +220,7 @@ Notes: [1 or more placements cannot be withdrawn as they have an arrival]
     )
 
     every {
-      cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
+      cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
     } returns listOf(placementApp1)
 
     val result = service.treeForApp(application, user)

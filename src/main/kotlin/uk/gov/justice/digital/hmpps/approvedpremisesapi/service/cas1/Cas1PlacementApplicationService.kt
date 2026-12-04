@@ -8,6 +8,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.cas1.Cas1RequestedPlacementPeriod
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementDates
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ReleaseTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.PlacementApplicationDecisionEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.SubmitPlacementApplication
@@ -22,8 +23,10 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremi
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockablePlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequirementsEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserPermission
@@ -54,13 +57,15 @@ class Cas1PlacementApplicationService(
   private val jsonMapper: JsonMapper,
   private val tierService: TierService,
   private val placementApplicationValidationService: Cas1PlacementApplicationValidationService,
+  private val placementApplicationPlaceholderRepository: PlacementApplicationPlaceholderRepository,
+  private val cas1PlacementRequestEmailService: Cas1PlacementRequestEmailService,
 ) {
 
   var log: Logger = LoggerFactory.getLogger(this::class.java)
 
-  fun getAllSubmittedNonReallocatedApplications(applicationId: UUID): List<PlacementApplicationEntity> = placementApplicationRepository.findAllSubmittedNonReallocatedApplicationsForApplicationId(applicationId)
+  fun getAllSubmittedNonReallocated(applicationId: UUID): List<PlacementApplicationEntity> = placementApplicationRepository.findAllSubmittedNonReallocatedApplicationsForApplicationId(applicationId)
 
-  fun createPlacementApplication(
+  fun createUnsubmittedPlacementApplication(
     application: ApprovedPremisesApplicationEntity,
     user: UserEntity,
   ): CasResult<PlacementApplicationEntity> = validatedCasResult {
@@ -130,46 +135,30 @@ class Cas1PlacementApplicationService(
    * `placement_applications`. This is complicated though because we need to consider the
    * assessment lifecycle and how that impacts the request for placement, including appeals.
    *
-   * Note that the caller of this function triggers emails related to the request for placement
-   * being accepted and creation of the placement request. Logically this should probably be
-   * moved into this function (or at least under the ownership of this service), similar
-   * to the `recordDecision` function
+   * This function also creates the placement request for the placement application.
+   *
+   * It also sends the placement request submitted email.
    */
-  fun createAutomaticPlacementApplication(
-    id: UUID,
+  fun applicationAuthorisedWithInitialRequestForPlacement(
     assessment: ApprovedPremisesAssessmentEntity,
-    authorisedExpectedArrival: LocalDate,
-    authorisedDurationDays: Int,
+    placementRequirements: PlacementRequirementsEntity,
+    placementDates: PlacementDates,
+    notes: String?,
   ): PlacementApplicationEntity {
     val application = assessment.cas1Application()
+
+    val placementApplicationPlaceholder = placementApplicationPlaceholderRepository.findByApplication(application)
+      ?: error("Can't find placement application placeholder entry for application ${application.id}")
+    placementApplicationPlaceholder.archived = true
+    placementApplicationPlaceholderRepository.save(placementApplicationPlaceholder)
+
     val placementApplication = placementApplicationRepository.save(
-      placementApplicationRepository.save(
-        PlacementApplicationEntity(
-          id = id,
-          application = application,
-          createdByUser = application.createdByUser,
-          createdAt = application.createdAt,
-          expectedArrival = authorisedExpectedArrival,
-          requestedDuration = application.requestedPlacementDuration,
-          authorisedDuration = authorisedDurationDays,
-          submittedAt = application.submittedAt!!,
-          decision = JpaPlacementApplicationDecision.ACCEPTED,
-          decisionMadeAt = assessment.decisionMadeAt(),
-          placementType = PlacementType.AUTOMATIC,
-          automatic = true,
-          placementRequest = null,
-          submissionGroupId = UUID.randomUUID(),
-          withdrawalReason = null,
-          data = null,
-          document = null,
-          allocatedToUser = assessment.allocatedToUser,
-          allocatedAt = assessment.allocatedAt,
-          reallocatedAt = null,
-          dueAt = null,
-          releaseType = application.releaseType,
-          sentenceType = application.sentenceType,
-          situation = application.situation,
-        ),
+      createAutomaticPlacementApplicationOnApproval(
+        id = placementApplicationPlaceholder.id,
+        application = application,
+        assessment = assessment,
+        authorisedExpectedArrival = placementDates.expectedArrival,
+        authorisedDurationDays = placementDates.duration,
       ),
     )
 
@@ -178,19 +167,62 @@ class Cas1PlacementApplicationService(
       createdByUserName = null,
     )
 
+    placementRequestService.createPlacementRequest(
+      placementRequirements,
+      placementDates,
+      notes,
+      false,
+      placementApplication,
+    )
+
+    cas1PlacementRequestEmailService.placementRequestSubmitted(application)
+
     return placementApplication
   }
 
-  fun getApplication(id: UUID): CasResult<PlacementApplicationEntity> {
+  private fun createAutomaticPlacementApplicationOnApproval(
+    id: UUID,
+    application: ApprovedPremisesApplicationEntity,
+    assessment: ApprovedPremisesAssessmentEntity,
+    authorisedExpectedArrival: LocalDate,
+    authorisedDurationDays: Int,
+  ) = PlacementApplicationEntity(
+    id = id,
+    application = application,
+    createdByUser = application.createdByUser,
+    createdAt = application.createdAt,
+    expectedArrival = authorisedExpectedArrival,
+    requestedDuration = application.requestedPlacementDuration,
+    authorisedDuration = authorisedDurationDays,
+    submittedAt = application.submittedAt!!,
+    decision = JpaPlacementApplicationDecision.ACCEPTED,
+    decisionMadeAt = assessment.decisionMadeAt(),
+    placementType = PlacementType.AUTOMATIC,
+    automatic = true,
+    placementRequest = null,
+    submissionGroupId = UUID.randomUUID(),
+    withdrawalReason = null,
+    data = null,
+    document = null,
+    allocatedToUser = assessment.allocatedToUser,
+    allocatedAt = assessment.allocatedAt,
+    reallocatedAt = null,
+    dueAt = null,
+    releaseType = application.releaseType,
+    sentenceType = application.sentenceType,
+    situation = application.situation,
+  )
+
+  fun getPlacementApplication(id: UUID): CasResult<PlacementApplicationEntity> {
     val placementApplication =
       placementApplicationRepository.findByIdOrNull(id) ?: return CasResult.NotFound("placement application", id.toString())
 
     return CasResult.Success(placementApplication)
   }
 
-  fun getApplicationOrNull(id: UUID) = placementApplicationRepository.findByIdOrNull(id)
+  fun getPlacementApplicationOrNull(id: UUID) = placementApplicationRepository.findByIdOrNull(id)
 
-  fun reallocateApplication(
+  fun reallocatePlacementApplication(
     assigneeUser: UserEntity,
     id: UUID,
   ): CasResult<PlacementApplicationEntity> {
@@ -315,7 +347,7 @@ class Cas1PlacementApplicationService(
     return CasResult.Success(savedApplication)
   }
 
-  fun updateApplication(
+  fun updatePlacementApplication(
     id: UUID,
     data: String,
   ): CasResult<PlacementApplicationEntity> {
@@ -339,7 +371,7 @@ class Cas1PlacementApplicationService(
   }
 
   @Transactional
-  fun submitApplication(
+  fun submitPlacementApplication(
     id: UUID,
     submitPlacementApplication: SubmitPlacementApplication,
   ): CasResult<List<PlacementApplicationEntity>> {

@@ -126,7 +126,7 @@ class Cas1RequestForPlacementServiceTest {
       every { applicationService.getApplication(application.id) } returns application
 
       every {
-        cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id)
+        cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
       } returns placementApplications
 
       val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)

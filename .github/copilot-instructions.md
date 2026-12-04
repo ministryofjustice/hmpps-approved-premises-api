@@ -80,6 +80,16 @@ Tooling notes:
 
 ---
 
+## General Kotlin conventions
+
+### Named arguments
+
+* If an argument's variable name doesn't match the parameter name, use a named
+  argument in the function call.
+* If any argument in a call is named, name all of the arguments in that call.
+
+---
+
 ## Controller (API) Conventions
 
 ### General annotation rules

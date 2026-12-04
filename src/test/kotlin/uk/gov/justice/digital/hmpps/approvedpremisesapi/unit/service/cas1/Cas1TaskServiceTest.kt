@@ -159,7 +159,7 @@ class Cas1TaskServiceTest {
       .produce()
 
     every {
-      cas1PlacementApplicationServiceMock.reallocateApplication(assigneeUser, placementApplication.id)
+      cas1PlacementApplicationServiceMock.reallocatePlacementApplication(assigneeUser, placementApplication.id)
     } returns CasResult.Success(
       placementApplication,
     )
