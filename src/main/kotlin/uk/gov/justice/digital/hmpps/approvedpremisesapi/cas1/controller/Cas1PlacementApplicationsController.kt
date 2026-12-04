@@ -90,7 +90,7 @@ class Cas1PlacementApplicationsController(
   ): ResponseEntity<PlacementApplication> {
     val user = userService.getUserForRequest()
 
-    val result = cas1PlacementApplicationService.getApplication(id)
+    val result = cas1PlacementApplicationService.getPlacementApplication(id)
     val placementApplication = extractEntityFromCasResult(result)
 
     if (!offenderService.canAccessOffender(placementApplication.application.crn, user.cas1LaoStrategy())) {
@@ -118,7 +118,7 @@ class Cas1PlacementApplicationsController(
   ): ResponseEntity<PlacementApplication> {
     val serializedData = jsonMapper.writeValueAsString(updatePlacementApplication.data)
 
-    val result = cas1PlacementApplicationService.updateApplication(id, serializedData)
+    val result = cas1PlacementApplicationService.updatePlacementApplication(id, serializedData)
 
     val placementApplication = extractEntityFromCasResult(result)
 
@@ -142,7 +142,7 @@ class Cas1PlacementApplicationsController(
     @PathVariable id: UUID,
     @RequestBody submitPlacementApplication: SubmitPlacementApplication,
   ): ResponseEntity<List<PlacementApplication>> {
-    val result = cas1PlacementApplicationService.submitApplication(id, submitPlacementApplication)
+    val result = cas1PlacementApplicationService.submitPlacementApplication(id, submitPlacementApplication)
 
     val placementApplications = extractEntityFromCasResult(result)
 

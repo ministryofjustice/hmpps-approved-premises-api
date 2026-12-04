@@ -268,7 +268,7 @@ class Cas1PlacementApplicationServiceTest {
   }
 
   @Nested
-  inner class SubmitApplicationTest {
+  inner class SubmitPlacementApplicationTest {
 
     lateinit var user: UserEntity
     lateinit var dueAt: OffsetDateTime
@@ -314,7 +314,7 @@ class Cas1PlacementApplicationServiceTest {
         situationType = null,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
 
@@ -353,7 +353,7 @@ class Cas1PlacementApplicationServiceTest {
         situationType = null,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
 
@@ -391,7 +391,7 @@ class Cas1PlacementApplicationServiceTest {
         situationType = null,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
 
@@ -439,7 +439,7 @@ class Cas1PlacementApplicationServiceTest {
         situationType = null,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
       )
@@ -486,7 +486,7 @@ class Cas1PlacementApplicationServiceTest {
         situationType = null,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
       )
@@ -524,7 +524,7 @@ class Cas1PlacementApplicationServiceTest {
         calculatedPlacementDuration = 84,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
       )
@@ -579,7 +579,7 @@ class Cas1PlacementApplicationServiceTest {
         calculatedPlacementDuration = 84,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
       )
@@ -643,7 +643,7 @@ class Cas1PlacementApplicationServiceTest {
         calculatedPlacementDuration = 84,
       )
 
-      val result = cas1PlacementApplicationService.submitApplication(
+      val result = cas1PlacementApplicationService.submitPlacementApplication(
         placementApplication.id,
         submitPlacementApplication,
       )
@@ -904,7 +904,7 @@ class Cas1PlacementApplicationServiceTest {
       every { userService.getUserForRequest() } returns currentRequestUser
       every { cas1PlacementApplicationDomainEventService.placementApplicationAllocated(any(), currentRequestUser) } just Runs
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isSuccess().with { newPlacementApplication ->
         assertThat(previousPlacementApplication.reallocatedAt).isNotNull
@@ -954,7 +954,7 @@ class Cas1PlacementApplicationServiceTest {
       every { cas1PlacementApplicationEmailService.placementApplicationAllocated(any()) } just Runs
       every { cas1PlacementApplicationDomainEventService.placementApplicationAllocated(any(), currentRequestUser) } just Runs
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isSuccess().with { newPlacementApplication ->
 
@@ -989,7 +989,7 @@ class Cas1PlacementApplicationServiceTest {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(previousPlacementApplication.id) } returns null
       every { placementApplicationRepository.findByIdOrNull(previousPlacementApplication.id) } returns null
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isNotFound("placement application", previousPlacementApplication.id)
     }
@@ -1003,7 +1003,7 @@ class Cas1PlacementApplicationServiceTest {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(previousPlacementApplication.id) } returns null
       every { placementApplicationRepository.findByIdOrNull(previousPlacementApplication.id) } returns previousPlacementApplication
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isGeneralValidationError("This placement application has already been completed")
     }
@@ -1017,7 +1017,7 @@ class Cas1PlacementApplicationServiceTest {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(previousPlacementApplication.id) } returns null
       every { placementApplicationRepository.findByIdOrNull(previousPlacementApplication.id) } returns previousPlacementApplication
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isConflictError()
         .hasEntityId(previousPlacementApplication.id)
@@ -1029,7 +1029,7 @@ class Cas1PlacementApplicationServiceTest {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(previousPlacementApplication.id) } returns null
       every { placementApplicationRepository.findByIdOrNull(previousPlacementApplication.id) } returns previousPlacementApplication
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isFieldValidationError().hasMessage("$.userId", "lackingMatcherRole")
     }
@@ -1043,7 +1043,7 @@ class Cas1PlacementApplicationServiceTest {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(previousPlacementApplication.id) } returns null
       every { placementApplicationRepository.findByIdOrNull(previousPlacementApplication.id) } returns previousPlacementApplication
 
-      val result = cas1PlacementApplicationService.reallocateApplication(assigneeUser, previousPlacementApplication.id)
+      val result = cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, previousPlacementApplication.id)
 
       assertThatCasResult(result).isGeneralValidationError("This placement application has already been withdrawn")
     }

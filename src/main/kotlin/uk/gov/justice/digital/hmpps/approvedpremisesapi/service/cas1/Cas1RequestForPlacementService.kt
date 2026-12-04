@@ -57,7 +57,7 @@ class Cas1RequestForPlacementService(
 
   fun getRequestsForPlacementByApplication(applicationId: UUID, requestingUser: UserEntity?): CasResult<List<RequestForPlacement>> {
     applicationService.getApplication(applicationId) ?: return CasResult.NotFound("Application", applicationId.toString())
-    val placementApplications = cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(applicationId)
+    val placementApplications = cas1PlacementApplicationService.getAllSubmittedNonReallocated(applicationId)
 
     return CasResult.Success(
       placementApplications

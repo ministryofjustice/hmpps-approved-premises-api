@@ -114,7 +114,7 @@ class Cas1WithdrawableService(
   ): CasResult<PlacementApplicationEntity> {
     lockablePlacementApplicationRepository.acquirePessimisticLock(placementApplicationId)
 
-    val placementApplication = cas1PlacementApplicationService.getApplicationOrNull(placementApplicationId)
+    val placementApplication = cas1PlacementApplicationService.getPlacementApplicationOrNull(placementApplicationId)
       ?: return CasResult.NotFound(entityType = "PlacementApplication", id = placementApplicationId.toString())
 
     val withdrawalContext = WithdrawalContext(

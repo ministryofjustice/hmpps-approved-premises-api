@@ -165,7 +165,7 @@ class Cas1TaskService(
         )
       }
       TaskType.placementApplication -> {
-        cas1PlacementApplicationService.reallocateApplication(assigneeUser, taskId)
+        cas1PlacementApplicationService.reallocatePlacementApplication(assigneeUser, taskId)
       }
     }
 

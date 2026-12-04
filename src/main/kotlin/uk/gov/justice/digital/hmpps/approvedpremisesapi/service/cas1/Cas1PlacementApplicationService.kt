@@ -62,7 +62,7 @@ class Cas1PlacementApplicationService(
 
   var log: Logger = LoggerFactory.getLogger(this::class.java)
 
-  fun getAllSubmittedNonReallocatedApplications(applicationId: UUID): List<PlacementApplicationEntity> = placementApplicationRepository.findAllSubmittedNonReallocatedApplicationsForApplicationId(applicationId)
+  fun getAllSubmittedNonReallocated(applicationId: UUID): List<PlacementApplicationEntity> = placementApplicationRepository.findAllSubmittedNonReallocatedApplicationsForApplicationId(applicationId)
 
   fun createUnsubmittedPlacementApplication(
     application: ApprovedPremisesApplicationEntity,
@@ -212,16 +212,16 @@ class Cas1PlacementApplicationService(
     situation = application.situation,
   )
 
-  fun getApplication(id: UUID): CasResult<PlacementApplicationEntity> {
+  fun getPlacementApplication(id: UUID): CasResult<PlacementApplicationEntity> {
     val placementApplication =
       placementApplicationRepository.findByIdOrNull(id) ?: return CasResult.NotFound("placement application", id.toString())
 
     return CasResult.Success(placementApplication)
   }
 
-  fun getApplicationOrNull(id: UUID) = placementApplicationRepository.findByIdOrNull(id)
+  fun getPlacementApplicationOrNull(id: UUID) = placementApplicationRepository.findByIdOrNull(id)
 
-  fun reallocateApplication(
+  fun reallocatePlacementApplication(
     assigneeUser: UserEntity,
     id: UUID,
   ): CasResult<PlacementApplicationEntity> {
@@ -346,7 +346,7 @@ class Cas1PlacementApplicationService(
     return CasResult.Success(savedApplication)
   }
 
-  fun updateApplication(
+  fun updatePlacementApplication(
     id: UUID,
     data: String,
   ): CasResult<PlacementApplicationEntity> {
@@ -370,7 +370,7 @@ class Cas1PlacementApplicationService(
   }
 
   @Transactional
-  fun submitApplication(
+  fun submitPlacementApplication(
     id: UUID,
     submitPlacementApplication: SubmitPlacementApplication,
   ): CasResult<List<PlacementApplicationEntity>> {

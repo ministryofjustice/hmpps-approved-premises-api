@@ -37,7 +37,7 @@ class Cas1WithdrawableTreeBuilder(
       children.add(treeForPlacementReq(it, user).rootNode)
     }
 
-    cas1PlacementApplicationService.getAllSubmittedNonReallocatedApplications(application.id).forEach {
+    cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id).forEach {
       children.add(treeForPlacementApp(it, user).rootNode)
     }
 

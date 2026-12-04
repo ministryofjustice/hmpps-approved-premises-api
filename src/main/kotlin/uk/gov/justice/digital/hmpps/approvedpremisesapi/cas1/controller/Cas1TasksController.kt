@@ -194,7 +194,7 @@ class Cas1TasksController(
 
   private fun getPlacementApplicationTaskInfo(id: UUID, user: UserEntity): TaskInfo {
     val placementApplication = extractEntityFromCasResult(
-      cas1PlacementApplicationService.getApplication(id),
+      cas1PlacementApplicationService.getPlacementApplication(id),
     )
 
     if (!placementApplication.isSubmitted()) {
