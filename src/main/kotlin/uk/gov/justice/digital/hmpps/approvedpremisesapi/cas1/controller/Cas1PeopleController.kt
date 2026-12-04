@@ -11,7 +11,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatu
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAllergyResponse
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.Licence
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.BookingDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.NotFoundProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
@@ -102,17 +101,6 @@ class Cas1PeopleController(
     val csraSummaries = offenderService.getCsraSummariesForOffender(crn, laoStrategy)
 
     return ResponseEntity.ok(extractEntityFromCasResult(csraSummaries))
-  }
-
-  @Deprecated("Use /people/{crn}/smoker-status instead")
-  @Operation(summary = "Returns booking details for a Person.")
-  @GetMapping("/people/{crn}/booking-details")
-  fun getOffenderBookingDetails(@PathVariable crn: String): ResponseEntity<BookingDetails> {
-    userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
-
-    val bookingDetails = extractEntityFromCasResult(offenderService.getOffenderBookingDetails(crn))
-
-    return ResponseEntity.ok(bookingDetails)
   }
 
   @Operation(summary = "Returns smoker status for a Person.")
