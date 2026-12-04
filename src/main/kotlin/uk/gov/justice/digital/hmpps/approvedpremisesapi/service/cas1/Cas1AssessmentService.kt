@@ -298,8 +298,18 @@ class Cas1AssessmentService(
     assessment.submittedAt = acceptedAt
     assessment.decision = AssessmentDecision.ACCEPTED
 
-    applicationStatusService.assessmentUpdated(assessment)
     val savedAssessment = approvedPremisesAssessmentRepository.save(assessment)
+
+    applicationStatusService.assessmentUpdated(savedAssessment)
+
+    cas1AssessmentDomainEventService.assessmentAccepted(
+      application = savedAssessment.cas1Application(),
+      assessment = savedAssessment,
+      offenderDetails = caseSummary.asOffenderDetailSummary(),
+      placementDates = placementDates,
+      apType = placementRequirements.type,
+      acceptingUser = acceptingUser,
+    )
 
     /*
     Note - these placement requirements are required for all subsequent placement applications linked
@@ -318,17 +328,7 @@ class Cas1AssessmentService(
       )
     }
 
-    val application = savedAssessment.application as ApprovedPremisesApplicationEntity
-
-    cas1AssessmentDomainEventService.assessmentAccepted(
-      application = application,
-      assessment = assessment,
-      offenderDetails = caseSummary.asOffenderDetailSummary(),
-      placementDates = placementDates,
-      apType = placementRequirements.type,
-      acceptingUser = acceptingUser,
-    )
-    cas1AssessmentEmailService.assessmentAccepted(application)
+    cas1AssessmentEmailService.assessmentAccepted(savedAssessment.cas1Application())
 
     return CasResult.Success(savedAssessment)
   }
