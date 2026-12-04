@@ -13,9 +13,9 @@ data class InmateDetail(
 
 data class AssignedLivingUnit(
   val agencyId: String,
-  val locationId: Long,
+  val locationId: Long?,
   val description: String?,
-  val agencyName: String,
+  val agencyName: String?,
 )
 
 enum class InmateStatus {
@@ -28,4 +28,19 @@ enum class InmateStatus {
 
   @JsonProperty("INACTIVE TRN")
   TRN,
+  ;
+
+  companion object {
+    /**
+     * Maps a NOMIS booking status (as returned by the Prisons API `status` field and the
+     * Prisoner Search API `status` field) to an [InmateStatus]. Must stay consistent with the
+     * Jackson mappings declared on the entries above.
+     */
+    fun fromNomisStatus(status: String?): InmateStatus? = when (status) {
+      "ACTIVE IN" -> IN
+      "ACTIVE OUT", "INACTIVE OUT" -> OUT
+      "INACTIVE TRN" -> TRN
+      else -> null
+    }
+  }
 }

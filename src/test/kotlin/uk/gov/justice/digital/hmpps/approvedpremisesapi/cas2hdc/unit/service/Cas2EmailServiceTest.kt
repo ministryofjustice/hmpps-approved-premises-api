@@ -18,7 +18,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2S
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcEmailService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.Cas2NotifyTemplates
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.OffenderManagementUnitEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.OffenderManagementUnitRepository
@@ -60,7 +59,6 @@ class Cas2EmailServiceTest {
     .withEmail("new@digital.justice.gov")
     .produce()
 
-  private val prisoner = Prisoner(newOmu.prisonCode, newOmu.prisonName)
   private val nomsNumber = "NOMSABC"
 
   private val application =
@@ -231,7 +229,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
           ),
         ),
       )
@@ -243,7 +241,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
           ),
         ),
       )
@@ -269,7 +267,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
             "transferringPrisonName" to oldOmu.prisonName,
             "link" to assessorLink,
           ),
@@ -277,7 +275,7 @@ class Cas2EmailServiceTest {
       )
     } returns Unit
 
-    emailService.sendLocationChangedEmails(application, prisonCode = prisoner.prisonId, transferringFromPomId = oldUser.id)
+    emailService.sendLocationChangedEmails(application, prisonCode = newOmu.prisonCode, transferringFromPomId = oldUser.id)
 
     verify(exactly = 4) { emailNotificationService.sendCas2Email(any(), any(), any()) }
   }
@@ -297,7 +295,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
           ),
         ),
       )
@@ -309,7 +307,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
           ),
         ),
       )
@@ -335,7 +333,7 @@ class Cas2EmailServiceTest {
         eq(
           mapOf(
             "nomsNumber" to nomsNumber,
-            "receivingPrisonName" to prisoner.prisonName,
+            "receivingPrisonName" to newOmu.prisonName,
             "transferringPrisonName" to oldOmu.prisonName,
             "link" to assessorLink,
           ),
@@ -343,7 +341,7 @@ class Cas2EmailServiceTest {
       )
     } returns Unit
 
-    emailService.sendLocationChangedEmails(application, prisonCode = prisoner.prisonId, transferringFromPomId = oldUser.id)
+    emailService.sendLocationChangedEmails(application, prisonCode = newOmu.prisonCode, transferringFromPomId = oldUser.id)
 
     verify(exactly = 4) { emailNotificationService.sendCas2Email(any(), any(), any()) }
   }
@@ -357,7 +355,7 @@ class Cas2EmailServiceTest {
 
     emailService.sendLocationChangedEmails(
       application,
-      prisonCode = prisoner.prisonId,
+      prisonCode = newOmu.prisonCode,
       transferringFromPomId = null,
     )
     verify(exactly = 0) {
@@ -394,7 +392,7 @@ class Cas2EmailServiceTest {
 
     emailService.sendLocationChangedEmails(
       application,
-      prisonCode = prisoner.prisonId,
+      prisonCode = newOmu.prisonCode,
       transferringFromPomId = oldUser.id,
     )
 
@@ -422,7 +420,7 @@ class Cas2EmailServiceTest {
     val exception = assertThrows<IllegalStateException> {
       emailService.sendLocationChangedEmails(
         application,
-        prisonCode = prisoner.prisonId,
+        prisonCode = newOmu.prisonCode,
         transferringFromPomId = null,
       )
     }
@@ -441,7 +439,7 @@ class Cas2EmailServiceTest {
     val exception = assertThrows<IllegalStateException> {
       emailService.sendLocationChangedEmails(
         application,
-        prisonCode = prisoner.prisonId,
+        prisonCode = newOmu.prisonCode,
         transferringFromPomId = null,
       )
     }
@@ -459,7 +457,7 @@ class Cas2EmailServiceTest {
     val exception = assertThrows<IllegalStateException> {
       emailService.sendLocationChangedEmails(
         application,
-        prisonCode = prisoner.prisonId,
+        prisonCode = newOmu.prisonCode,
         transferringFromPomId = null,
       )
     }
@@ -484,7 +482,7 @@ class Cas2EmailServiceTest {
     val result = assertThrows<IllegalStateException> {
       emailService.sendLocationChangedEmails(
         application,
-        prisonCode = prisoner.prisonId,
+        prisonCode = newOmu.prisonCode,
         transferringFromPomId = oldUser.id,
       )
     }

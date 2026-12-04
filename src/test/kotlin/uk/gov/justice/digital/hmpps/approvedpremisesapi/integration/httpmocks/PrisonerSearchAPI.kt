@@ -18,3 +18,8 @@ fun IntegrationTestBase.prisonerSearchAPIVerifyPrisonerCalls(nomsNumber: String,
   WireMock.exactly(times),
   WireMock.getRequestedFor(WireMock.urlPathEqualTo("/prisoner/$nomsNumber")),
 )
+
+fun IntegrationTestBase.prisonerSearchAPIMockUnsuccessfulGetPrisonerCall(nomsNumber: String, responseStatus: Int) = mockUnsuccessfulGetCall(
+  url = "/prisoner/$nomsNumber",
+  responseStatus = responseStatus,
+)
