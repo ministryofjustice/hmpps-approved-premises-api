@@ -58,7 +58,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1Assessm
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1AssessmentEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1AssessmentService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequirementsService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1TaskDeadlineService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.allocations.UserAllocator
@@ -80,7 +79,6 @@ class Cas1AssessmentServiceTest {
   private val cas1PlacementRequirementsServiceMock = mockk<Cas1PlacementRequirementsService>()
   private val cas1AssessmentEmailServiceMock = mockk<Cas1AssessmentEmailService>()
   private val cas1AssessmentDomainEventService = mockk<Cas1AssessmentDomainEventService>()
-  private val cas1PlacementRequestEmailService = mockk<Cas1PlacementRequestEmailService>()
   private val applicationStatusService = mockk<Cas1ApplicationStatusService>()
   private val approvedPremisesAssessmentRepositoryMock = mockk<ApprovedPremisesAssessmentRepository>()
   private val lockableAssessmentRepositoryMock = mockk<LockableAssessmentRepository>()
@@ -97,7 +95,6 @@ class Cas1AssessmentServiceTest {
     cas1PlacementRequirementsServiceMock,
     cas1AssessmentEmailServiceMock,
     cas1AssessmentDomainEventService,
-    cas1PlacementRequestEmailService,
     applicationStatusService,
     approvedPremisesAssessmentRepositoryMock,
     lockableAssessmentRepositoryMock,
@@ -1281,8 +1278,6 @@ class Cas1AssessmentServiceTest {
 
       every { cas1AssessmentDomainEventService.assessmentAccepted(any(), any(), any(), any(), any(), any()) } just Runs
 
-      every { cas1PlacementRequestEmailService.placementRequestSubmitted(any()) } just Runs
-
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
@@ -1312,10 +1307,6 @@ class Cas1AssessmentServiceTest {
 
         verify(exactly = 1) {
           cas1AssessmentDomainEventService.assessmentAccepted(application, any(), any(), any(), any(), any())
-        }
-
-        verify(exactly = 1) {
-          cas1PlacementRequestEmailService.placementRequestSubmitted(assessment.application as ApprovedPremisesApplicationEntity)
         }
       }
     }

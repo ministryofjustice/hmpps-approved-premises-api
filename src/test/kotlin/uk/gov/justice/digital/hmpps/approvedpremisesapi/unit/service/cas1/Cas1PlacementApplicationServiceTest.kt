@@ -59,6 +59,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1Placeme
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationValidationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationValidationService.ValidatedDecision
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1TaskDeadlineService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1UserAccessService
@@ -87,6 +88,7 @@ class Cas1PlacementApplicationServiceTest {
   private val tierService = mockk<TierService>()
   private val cas1PlacementApplicationValidationService = mockk<Cas1PlacementApplicationValidationService>()
   private val placementApplicationPlaceholderRepository = mockk<PlacementApplicationPlaceholderRepository>()
+  private val cas1PlacementRequestEmailService = mockk<Cas1PlacementRequestEmailService>()
 
   private val cas1PlacementApplicationService = Cas1PlacementApplicationService(
     placementApplicationRepository,
@@ -103,6 +105,7 @@ class Cas1PlacementApplicationServiceTest {
     tierService,
     cas1PlacementApplicationValidationService,
     placementApplicationPlaceholderRepository,
+    cas1PlacementRequestEmailService,
   )
 
   @Nested
@@ -200,6 +203,8 @@ class Cas1PlacementApplicationServiceTest {
       every { placementRequestService.createPlacementRequest(any(), any(), any(), any(), any()) } returns
         PlacementRequestEntityFactory().withDefaults().produce()
 
+      every { cas1PlacementRequestEmailService.placementRequestSubmitted(any()) } just Runs
+
       val id = placeholder.id
 
       val assessor = UserEntityFactory().withDefaults().produce()
@@ -227,6 +232,8 @@ class Cas1PlacementApplicationServiceTest {
         placementDates = placementDates,
         notes = "some notes",
       )
+
+      verify(exactly = 1) { cas1PlacementRequestEmailService.placementRequestSubmitted(application) }
 
       assertThat(updatedPlaceholder.captured.id).isEqualTo(placeholder.id)
       assertThat(updatedPlaceholder.captured.archived).isTrue

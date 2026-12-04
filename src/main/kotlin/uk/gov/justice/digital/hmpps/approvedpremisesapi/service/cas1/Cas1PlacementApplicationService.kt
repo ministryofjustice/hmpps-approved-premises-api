@@ -58,6 +58,7 @@ class Cas1PlacementApplicationService(
   private val tierService: TierService,
   private val placementApplicationValidationService: Cas1PlacementApplicationValidationService,
   private val placementApplicationPlaceholderRepository: PlacementApplicationPlaceholderRepository,
+  private val cas1PlacementRequestEmailService: Cas1PlacementRequestEmailService,
 ) {
 
   var log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -136,9 +137,7 @@ class Cas1PlacementApplicationService(
    *
    * This function also creates the placement request for the placement application.
    *
-   * Note that the caller of this function triggers emails related to the request for placement
-   * being accepted. Logically this should probably be moved into this function (or at least
-   * under the ownership of this service), similar to the `recordDecision` function
+   * It also sends the placement request submitted email.
    */
   fun applicationAuthorisedWithInitialRequestForPlacement(
     assessment: ApprovedPremisesAssessmentEntity,
@@ -175,6 +174,8 @@ class Cas1PlacementApplicationService(
       false,
       placementApplication,
     )
+
+    cas1PlacementRequestEmailService.placementRequestSubmitted(application)
 
     return placementApplication
   }

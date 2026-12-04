@@ -47,7 +47,6 @@ class Cas1AssessmentService(
   private val cas1PlacementRequirementsService: Cas1PlacementRequirementsService,
   private val cas1AssessmentEmailService: Cas1AssessmentEmailService,
   private val cas1AssessmentDomainEventService: Cas1AssessmentDomainEventService,
-  private val cas1PlacementRequestEmailService: Cas1PlacementRequestEmailService,
   private val applicationStatusService: Cas1ApplicationStatusService,
   private val approvedPremisesAssessmentRepository: ApprovedPremisesAssessmentRepository,
   private val lockableAssessmentRepository: LockableAssessmentRepository,
@@ -329,14 +328,6 @@ class Cas1AssessmentService(
       acceptingUser = acceptingUser,
     )
     cas1AssessmentEmailService.assessmentAccepted(application)
-
-    if (includesRequestForPlacement) {
-      // it may be worth moving this logic into cas1PlacementApplicationService.createAutomaticPlacementApplication
-      // so all emails related to requests for placements are managed in cas1PlacementApplicationService
-      // before doing this carefully review which emails are sent for this path and the
-      // cas1PlacementApplicationService.recordDecision (accepted) path
-      cas1PlacementRequestEmailService.placementRequestSubmitted(application)
-    }
 
     return CasResult.Success(savedAssessment)
   }
