@@ -286,6 +286,10 @@ class Cas1AssessmentService(
       return CasResult.GeneralValidationError("Placement dates are required when the application included an initial request for placement")
     }
 
+    val crn = assessment.application.crn
+    val caseSummary = getOffenderDetails(crn, LaoStrategy.Ignore)
+      ?: throw RuntimeException("Offender details not found for CRN: $crn when creating Application Assessed Domain Event")
+
     assessment.agreeWithShortNoticeReason = agreeWithShortNoticeReason
     assessment.agreeWithShortNoticeReasonComments = agreeWithShortNoticeReasonComments
     assessment.reasonForLateApplication = reasonForLateApplication
@@ -315,9 +319,6 @@ class Cas1AssessmentService(
     }
 
     val application = savedAssessment.application as ApprovedPremisesApplicationEntity
-
-    val caseSummary = getOffenderDetails(application.crn, LaoStrategy.Ignore)
-      ?: throw RuntimeException("Offender details not found for CRN: ${application.crn} when creating Application Assessed Domain Event")
 
     cas1AssessmentDomainEventService.assessmentAccepted(
       application = application,
