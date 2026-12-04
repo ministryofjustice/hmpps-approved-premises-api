@@ -56,7 +56,7 @@ class Cas2DomainEventListenerTest : IntegrationTestBase() {
   @Value("\${services.manage-pom-cases-api.base-url}")
   lateinit var managePomCasesBaseUrl: String
 
-  @Value("\${services.prisoner-search-api.base-url}")
+  @Value("\${services.prisoner-search.base-url}")
   lateinit var prisonerSearchBaseUrl: String
 
   @MockitoSpyBean

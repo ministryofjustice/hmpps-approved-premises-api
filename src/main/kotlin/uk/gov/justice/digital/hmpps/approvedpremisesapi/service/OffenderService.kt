@@ -4,10 +4,13 @@ import org.apache.commons.collections4.ListUtils
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerAlertsApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummary
@@ -34,6 +37,7 @@ class OffenderService(
   private val prisonsApiClient: PrisonsApiClient,
   private val inmateDetailService: InmateDetailService,
   private val prisionerAlertsApiClient: PrisonerAlertsApiClient,
+  private val prisonerSearchClient: PrisonerSearchClient,
   private val apDeliusContextApiClient: ApDeliusContextApiClient,
   adjudicationsConfigBindingModel: PrisonAdjudicationsConfigBindingModel,
   private val offenderRiskNoteParser: OffenderRiskNoteParser,
@@ -296,6 +300,34 @@ class OffenderService(
 
       is CasResult.NotFound -> CasResult.NotFound("BookingDetails", crn)
       is CasResult.Error -> inmateDetailResult.reviseType()
+    }
+  }
+
+  fun getOffenderSmokerStatus(crn: String): CasResult<Cas1SmokerStatusDto> {
+    val nomsNumber = caseService.getCase(crn)?.nomsNumber
+      ?: return CasResult.NotFound("Offender", crn)
+
+    return when (val prisonerResponse = prisonerSearchClient.getPrisoner("/prisoner/$nomsNumber")) {
+      is ClientResult.Success -> CasResult.Success(
+        Cas1SmokerStatusDto(
+          status = prisonerResponse.body.smoker?.let {
+            when (it) {
+              "Y" -> Cas1SmokerStatus.smoker
+              "N" -> Cas1SmokerStatus.nonSmoker
+              "V" -> Cas1SmokerStatus.vaper
+              else -> null
+            }
+          },
+        ),
+      )
+
+      is ClientResult.Failure.StatusCode -> when (prisonerResponse.status) {
+        HttpStatus.NOT_FOUND -> CasResult.NotFound("Smoker status", crn)
+        HttpStatus.FORBIDDEN -> CasResult.Unauthorised()
+        else -> prisonerResponse.throwException()
+      }
+
+      is ClientResult.Failure -> prisonerResponse.throwException()
     }
   }
 }

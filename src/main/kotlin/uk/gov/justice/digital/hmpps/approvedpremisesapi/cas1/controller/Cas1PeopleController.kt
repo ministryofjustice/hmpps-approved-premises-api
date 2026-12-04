@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.Person
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationTimeline
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAllergyResponse
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.Licence
@@ -103,6 +104,7 @@ class Cas1PeopleController(
     return ResponseEntity.ok(extractEntityFromCasResult(csraSummaries))
   }
 
+  @Deprecated("Use /people/{crn}/smoker-status instead")
   @Operation(summary = "Returns booking details for a Person.")
   @GetMapping("/people/{crn}/booking-details")
   fun getOffenderBookingDetails(@PathVariable crn: String): ResponseEntity<BookingDetails> {
@@ -111,6 +113,16 @@ class Cas1PeopleController(
     val bookingDetails = extractEntityFromCasResult(offenderService.getOffenderBookingDetails(crn))
 
     return ResponseEntity.ok(bookingDetails)
+  }
+
+  @Operation(summary = "Returns smoker status for a Person.")
+  @GetMapping("/people/{crn}/smoker-status")
+  fun getOffenderSmokerStatus(@PathVariable crn: String): ResponseEntity<Cas1SmokerStatusDto> {
+    userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
+
+    val smokingStatus = extractEntityFromCasResult(offenderService.getOffenderSmokerStatus(crn))
+
+    return ResponseEntity.ok(smokingStatus)
   }
 
   @Operation(summary = "Returns diet and allergy details for a Person.")

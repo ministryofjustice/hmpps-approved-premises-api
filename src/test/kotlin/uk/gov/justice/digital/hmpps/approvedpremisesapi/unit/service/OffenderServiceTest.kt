@@ -13,10 +13,14 @@ import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult.Failure.StatusCode
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerAlertsApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
@@ -50,6 +54,7 @@ class OffenderServiceTest {
   private val mockPrisonsApiClient = mockk<PrisonsApiClient>()
   private val mockInmateDetailService = mockk<InmateDetailService>()
   private val mockPrisonerAlertsApiClient = mockk<PrisonerAlertsApiClient>()
+  private val mockPrisonerSearchClient = mockk<PrisonerSearchClient>()
   private val mockApDeliusContextApiClient = mockk<ApDeliusContextApiClient>()
   private val mockOffenderRiskNoteParser = mockk<OffenderRiskNoteParser>()
   private val mockCaseService = mockk<CaseService>()
@@ -64,6 +69,7 @@ class OffenderServiceTest {
     mockPrisonsApiClient,
     mockInmateDetailService,
     mockPrisonerAlertsApiClient,
+    mockPrisonerSearchClient,
     mockApDeliusContextApiClient,
     adjudicationsConfigBindingModel,
     mockOffenderRiskNoteParser,
@@ -1056,6 +1062,142 @@ class OffenderServiceTest {
       val result = offenderService.getOffenderBookingDetails(crn)
 
       assertThat(result is CasResult.NotFound).isTrue
+    }
+  }
+
+  @Nested
+  inner class GetOffenderSmokerStatus {
+    private val crn = "CRN123"
+    private val nomsNumber = "NOMS456"
+
+    @Test
+    fun `returns NotFound when offender is not in repository`() {
+      every { mockCaseService.getCase(crn) } returns null
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.NotFound).isTrue
+      val notFoundResult = result as CasResult.NotFound
+      assertThat(notFoundResult.entityType).isEqualTo("Offender")
+      assertThat(notFoundResult.id).isEqualTo(crn)
+    }
+
+    @Test
+    fun `returns NotFound and does not call Prisoner Search when offender has no NOMS number`() {
+      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
+        .withCrn(crn)
+        .withNomsNumber(null)
+        .produce()
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.NotFound).isTrue
+      val notFoundResult = result as CasResult.NotFound
+      assertThat(notFoundResult.entityType).isEqualTo("Offender")
+      assertThat(notFoundResult.id).isEqualTo(crn)
+
+      verify(exactly = 0) { mockPrisonerSearchClient.getPrisoner(any()) }
+    }
+
+    @Test
+    fun `returns NotFound when Prisoner Search returns 404`() {
+      givenACaseWithNomsNumber()
+
+      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+        HttpMethod.GET,
+        "/prisoner/$nomsNumber",
+        HttpStatus.NOT_FOUND,
+        null,
+      )
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.NotFound).isTrue
+    }
+
+    @Test
+    fun `returns Unauthorised when Prisoner Search returns 403`() {
+      givenACaseWithNomsNumber()
+
+      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+        HttpMethod.GET,
+        "/prisoner/$nomsNumber",
+        HttpStatus.FORBIDDEN,
+        null,
+      )
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.Unauthorised).isTrue
+    }
+
+    @Test
+    fun `throws exception when Prisoner Search returns 500`() {
+      givenACaseWithNomsNumber()
+
+      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+        HttpMethod.GET,
+        "/prisoner/$nomsNumber",
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+      )
+
+      assertThatThrownBy {
+        offenderService.getOffenderSmokerStatus(crn)
+      }.isInstanceOf(RuntimeException::class.java)
+        .hasMessage("Unable to complete GET request to /prisoner/NOMS456: 500 INTERNAL_SERVER_ERROR")
+    }
+
+    @Test
+    fun `returns Success with null status when Prisoner Search returns no smoker value`() {
+      givenACaseWithNomsNumber()
+      givenPrisonerSearchReturnsSmoker(null)
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.Success).isTrue
+      assertThat((result as CasResult.Success).value).isEqualTo(Cas1SmokerStatusDto(null))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+      "Y,smoker",
+      "N,nonSmoker",
+      "V,vaper",
+    )
+    fun `returns Success with mapped status when Prisoner Search returns a smoker value`(smoker: String, expectedStatus: Cas1SmokerStatus) {
+      givenACaseWithNomsNumber()
+      givenPrisonerSearchReturnsSmoker(smoker)
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.Success).isTrue
+      assertThat((result as CasResult.Success).value).isEqualTo(Cas1SmokerStatusDto(expectedStatus))
+    }
+
+    @Test
+    fun `returns Success with null status when Prisoner Search returns an unknown smoker value`() {
+      givenACaseWithNomsNumber()
+      givenPrisonerSearchReturnsSmoker("X")
+
+      val result = offenderService.getOffenderSmokerStatus(crn)
+
+      assertThat(result is CasResult.Success).isTrue
+      assertThat((result as CasResult.Success).value).isEqualTo(Cas1SmokerStatusDto(null))
+    }
+
+    private fun givenACaseWithNomsNumber() {
+      every { mockCaseService.getCase(crn) } returns CaseDtoFactory()
+        .withCrn(crn)
+        .withNomsNumber(nomsNumber)
+        .produce()
+    }
+
+    private fun givenPrisonerSearchReturnsSmoker(smoker: String?) {
+      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns ClientResult.Success(
+        HttpStatus.OK,
+        Prisoner(prisonId = "MDI", prisonName = "Moorland", smoker = smoker),
+      )
     }
   }
 
