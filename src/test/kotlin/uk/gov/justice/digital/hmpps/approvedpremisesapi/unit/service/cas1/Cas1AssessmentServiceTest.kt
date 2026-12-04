@@ -1000,6 +1000,42 @@ class Cas1AssessmentServiceTest {
     }
 
     @Test
+    fun `general validation error when application included initial request for placement but no placement dates provided`() {
+      val assessment = assessmentFactory
+        .withApplication(
+          ApprovedPremisesApplicationEntityFactory()
+            .withCreatedByUser(user)
+            .withExpectedArrivalDate(LocalDate.now())
+            .produce(),
+        )
+        .produce()
+
+      every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessmentId) } returns LockableAssessmentEntity(assessmentId)
+      every { userAccessServiceMock.userCanViewAssessment(any()) } returns true
+      every { approvedPremisesAssessmentRepositoryMock.findByIdOrNull(assessmentId) } returns assessment
+
+      every {
+        offenderServiceMock.getPersonSummaryInfoResult(
+          assessment.application.crn,
+          user.cas1LaoStrategy(),
+        )
+      } returns
+        PersonSummaryInfoResult.Success.Full(
+          "crn1",
+          CaseSummaryFactory().withName(NameFactory().withForename("Gregor").withSurname("Samsa").produce()).produce(),
+          tier = null,
+        )
+
+      val result =
+        cas1AssessmentService.acceptAssessment(user, assessmentId, "{}", placementRequirements, null, null, null)
+
+      assertThatCasResult(result).isGeneralValidationError(
+        "Placement dates are required when the application included an initial request for placement",
+      )
+      verify(exactly = 0) { approvedPremisesAssessmentRepositoryMock.save(any()) }
+    }
+
+    @Test
     fun `general validation error where decision has already been taken`() {
       val assessment = assessmentFactory
         .withDecision(AssessmentDecision.ACCEPTED)

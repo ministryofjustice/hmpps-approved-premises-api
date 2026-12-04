@@ -474,6 +474,8 @@ class ApprovedPremisesApplicationEntity(
       val today = LocalDate.now()
       !arrival.isAfter(today.plusDays(28))
     } ?: false
+
+  fun hasInitialRequestForPlacement() = expectedArrivalDate != null
 }
 
 @Repository

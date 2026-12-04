@@ -282,6 +282,11 @@ class Cas1AssessmentService(
       else -> return validation
     }
 
+    val assessedApplication = assessment.application as ApprovedPremisesApplicationEntity
+    if (assessedApplication.hasInitialRequestForPlacement() && placementDates == null) {
+      return CasResult.GeneralValidationError("Placement dates are required when the application included an initial request for placement")
+    }
+
     assessment.agreeWithShortNoticeReason = agreeWithShortNoticeReason
     assessment.agreeWithShortNoticeReasonComments = agreeWithShortNoticeReasonComments
     assessment.reasonForLateApplication = reasonForLateApplication
