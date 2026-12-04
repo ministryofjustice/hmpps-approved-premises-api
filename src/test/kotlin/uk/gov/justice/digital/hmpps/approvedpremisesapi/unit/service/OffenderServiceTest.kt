@@ -18,7 +18,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatu
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult.Failure.StatusCode
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerAlertsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
@@ -40,6 +39,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactor
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDtoFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.InmateDetailFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PrisonerFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.RegistrationFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailService
@@ -1103,7 +1103,7 @@ class OffenderServiceTest {
     fun `returns NotFound when Prisoner Search returns 404`() {
       givenACaseWithNomsNumber()
 
-      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+      every { mockPrisonerSearchClient.getPrisoner(nomsNumber) } returns StatusCode(
         HttpMethod.GET,
         "/prisoner/$nomsNumber",
         HttpStatus.NOT_FOUND,
@@ -1119,7 +1119,7 @@ class OffenderServiceTest {
     fun `returns Unauthorised when Prisoner Search returns 403`() {
       givenACaseWithNomsNumber()
 
-      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+      every { mockPrisonerSearchClient.getPrisoner(nomsNumber) } returns StatusCode(
         HttpMethod.GET,
         "/prisoner/$nomsNumber",
         HttpStatus.FORBIDDEN,
@@ -1135,7 +1135,7 @@ class OffenderServiceTest {
     fun `throws exception when Prisoner Search returns 500`() {
       givenACaseWithNomsNumber()
 
-      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns StatusCode(
+      every { mockPrisonerSearchClient.getPrisoner(nomsNumber) } returns StatusCode(
         HttpMethod.GET,
         "/prisoner/$nomsNumber",
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -1194,9 +1194,9 @@ class OffenderServiceTest {
     }
 
     private fun givenPrisonerSearchReturnsSmoker(smoker: String?) {
-      every { mockPrisonerSearchClient.getPrisoner("/prisoner/$nomsNumber") } returns ClientResult.Success(
+      every { mockPrisonerSearchClient.getPrisoner(nomsNumber) } returns ClientResult.Success(
         HttpStatus.OK,
-        Prisoner(prisonId = "MDI", prisonName = "Moorland", smoker = smoker),
+        PrisonerFactory().withPrisonId("MDI").withPrisonName("Moorland").withSmoker(smoker).produce(),
       )
     }
   }

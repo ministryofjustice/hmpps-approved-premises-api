@@ -307,7 +307,7 @@ class OffenderService(
     val nomsNumber = caseService.getCase(crn)?.nomsNumber
       ?: return CasResult.NotFound("Offender", crn)
 
-    return when (val prisonerResponse = prisonerSearchClient.getPrisoner("/prisoner/$nomsNumber")) {
+    return when (val prisonerResponse = prisonerSearchClient.getPrisoner(nomsNumber)) {
       is ClientResult.Success -> CasResult.Success(
         Cas1SmokerStatusDto(
           status = prisonerResponse.body.smoker?.let {

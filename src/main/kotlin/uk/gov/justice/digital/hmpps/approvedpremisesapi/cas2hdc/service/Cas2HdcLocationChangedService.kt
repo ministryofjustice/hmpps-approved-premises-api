@@ -35,11 +35,12 @@ class Cas2HdcLocationChangedService(
       applicationService.findApplicationToAssign(nomsNumber)?.let { application ->
         log.info("Received location change event of interest: \n{}", event)
 
-        val prisoner = when (val result = prisonerSearchClient.getPrisoner(detailUrl)) {
+        val prisoner = when (val result = prisonerSearchClient.getPrisonerByDetailUrl(detailUrl)) {
           is ClientResult.Success -> result.body
           is ClientResult.Failure -> throw result.toException()
         }
-        createLocationChangeAssignmentAndSendEmails(application, latestPrisonCode = prisoner.prisonId)
+        val latestPrisonCode = requireNotNull(prisoner.prisonId) { "No prison id returned from prisoner search for $nomsNumber" }
+        createLocationChangeAssignmentAndSendEmails(application, latestPrisonCode = latestPrisonCode)
       }
     }
   }

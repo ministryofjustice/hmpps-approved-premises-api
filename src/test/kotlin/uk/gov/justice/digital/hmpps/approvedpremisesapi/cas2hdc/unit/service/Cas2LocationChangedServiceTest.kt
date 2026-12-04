@@ -5,6 +5,7 @@ import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -19,9 +20,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcA
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcLocationChangedService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.InvalidDomainEventException
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PrisonerFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.domainevent.AdditionalInformation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.domainevent.HmppsDomainEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.domainevent.PersonIdentifier
@@ -47,7 +48,8 @@ class Cas2LocationChangedServiceTest {
   @InjectMockKs
   lateinit var locationChangedService: Cas2HdcLocationChangedService
 
-  private val prisoner = Prisoner(prisonId = "A1234AB", prisonName = "LONDON")
+  private val prisonCode = "A1234AB"
+  private val prisoner = PrisonerFactory().withPrisonId(prisonCode).withPrisonName("LONDON").produce()
   private val eventType = "prisoner-offender-search.prisoner.updated"
   private val nomsNumber = "NOMSABC"
   private val detailUrl = "some/url"
@@ -72,14 +74,14 @@ class Cas2LocationChangedServiceTest {
 
     application.createApplicationAssignment(prisonCode = "OLDID", allocatedPomUser = user)
 
-    every { prisonerSearchClient.getPrisoner(any()) } returns ClientResult.Success(HttpStatus.OK, prisoner)
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Success(HttpStatus.OK, prisoner)
     every { applicationService.findApplicationToAssign(eq(nomsNumber)) } returns application
     every { applicationRepository.save(any()) } returns application
     every { cas2HdcEmailService.sendLocationChangedEmails(any(), any(), any()) } returns Unit
 
     locationChangedService.process(locationEvent)
 
-    verify(exactly = 1) { prisonerSearchClient.getPrisoner(any()) }
+    verify(exactly = 1) { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) }
     verify(exactly = 1) { applicationService.findApplicationToAssign(eq(nomsNumber)) }
     verify(exactly = 1) { applicationRepository.save(any()) }
     verify(exactly = 1) { cas2HdcEmailService.sendLocationChangedEmails(any(), any(), user.id) }
@@ -87,15 +89,15 @@ class Cas2LocationChangedServiceTest {
 
   @Test
   fun `handle Location Changed Event and no further action as prison location not changed`() {
-    val application = Cas2ApplicationEntityFactory().withReferringPrisonCode(prisoner.prisonId).withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
-    application.createApplicationAssignment(prisonCode = prisoner.prisonId, allocatedPomUser = user)
+    val application = Cas2ApplicationEntityFactory().withReferringPrisonCode(prisonCode).withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
+    application.createApplicationAssignment(prisonCode = prisonCode, allocatedPomUser = user)
 
-    every { prisonerSearchClient.getPrisoner(any()) } returns ClientResult.Success(HttpStatus.OK, prisoner)
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Success(HttpStatus.OK, prisoner)
     every { applicationService.findApplicationToAssign(eq(nomsNumber)) } returns application
 
     locationChangedService.process(locationEvent)
 
-    verify(exactly = 1) { prisonerSearchClient.getPrisoner(any()) }
+    verify(exactly = 1) { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) }
     verify(exactly = 1) { applicationService.findApplicationToAssign(eq(nomsNumber)) }
     verify(exactly = 0) { applicationRepository.save(any()) }
   }
@@ -103,17 +105,17 @@ class Cas2LocationChangedServiceTest {
   @ParameterizedTest
   @ValueSource(strings = ["OUT", "TRN"])
   fun `no action taken when updated prison code is $`(ignorableCode: String) {
-    val application = Cas2ApplicationEntityFactory().withReferringPrisonCode(prisoner.prisonId).withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
-    application.createApplicationAssignment(prisonCode = prisoner.prisonId, allocatedPomUser = user)
+    val application = Cas2ApplicationEntityFactory().withReferringPrisonCode(prisonCode).withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
+    application.createApplicationAssignment(prisonCode = prisonCode, allocatedPomUser = user)
 
-    val releasedPrisoner = prisoner.copy(prisonId = ignorableCode)
+    val releasedPrisoner = PrisonerFactory().withPrisonId(ignorableCode).produce()
 
-    every { prisonerSearchClient.getPrisoner(any()) } returns ClientResult.Success(HttpStatus.OK, releasedPrisoner)
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Success(HttpStatus.OK, releasedPrisoner)
     every { applicationService.findApplicationToAssign(any()) } returns application
 
     locationChangedService.process(locationEvent)
 
-    verify(exactly = 1) { prisonerSearchClient.getPrisoner(any()) }
+    verify(exactly = 1) { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) }
     verify(exactly = 1) { applicationService.findApplicationToAssign(any()) }
     verify(exactly = 0) { applicationRepository.save(any()) }
   }
@@ -122,7 +124,7 @@ class Cas2LocationChangedServiceTest {
   fun `handle Location Changed Event and throw error when prisoner not found from event detailUrl`() {
     val application = Cas2ApplicationEntityFactory().withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
 
-    every { prisonerSearchClient.getPrisoner(any()) } returns ClientResult.Failure.StatusCode(
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Failure.StatusCode(
       HttpMethod.GET,
       "/",
       HttpStatus.NOT_FOUND,
@@ -132,6 +134,20 @@ class Cas2LocationChangedServiceTest {
     every { applicationService.findApplicationToAssign(eq(nomsNumber)) } returns application
 
     assertThrows<RuntimeException> { locationChangedService.process(locationEvent) }
+  }
+
+  @Test
+  fun `handle Location Changed Event and throw error when prisoner has no prison id`() {
+    val application = Cas2ApplicationEntityFactory().withNomsNumber(nomsNumber).withCreatedByUser(user).produce()
+    val prisonerWithoutPrison = PrisonerFactory().withPrisonId(null).produce()
+
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Success(HttpStatus.OK, prisonerWithoutPrison)
+    every { applicationService.findApplicationToAssign(eq(nomsNumber)) } returns application
+
+    assertThatThrownBy { locationChangedService.process(locationEvent) }
+      .isInstanceOf(IllegalArgumentException::class.java)
+      .hasMessage("No prison id returned from prisoner search for $nomsNumber")
+    verify(exactly = 0) { applicationRepository.save(any()) }
   }
 
   @Test
@@ -149,12 +165,12 @@ class Cas2LocationChangedServiceTest {
 
   @Test
   fun `handle Location Changed Event and do nothing if there is no application associated with the event`() {
-    every { prisonerSearchClient.getPrisoner(any()) } returns ClientResult.Success(HttpStatus.OK, prisoner)
+    every { prisonerSearchClient.getPrisonerByDetailUrl(detailUrl) } returns ClientResult.Success(HttpStatus.OK, prisoner)
     every { applicationService.findApplicationToAssign(eq(nomsNumber)) } returns null
 
     locationChangedService.process(locationEvent)
 
-    verify(exactly = 0) { prisonerSearchClient.getPrisoner(any()) }
+    verify(exactly = 0) { prisonerSearchClient.getPrisonerByDetailUrl(any()) }
     verify(exactly = 1) { applicationService.findApplicationToAssign(eq(nomsNumber)) }
   }
 }
