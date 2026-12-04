@@ -302,6 +302,14 @@ class Cas1AssessmentService(
 
     applicationStatusService.assessmentUpdated(savedAssessment)
 
+    /*
+    Note - these placement requirements are required for all subsequent placement applications linked
+    to the application, so they're created here even if a placement request isn't required
+
+    Ideally a placement requirements would be created for each individual placement application instead
+     */
+    val placementRequirementsResult = cas1PlacementRequirementsService.createPlacementRequirements(assessment, placementRequirements)
+
     cas1AssessmentDomainEventService.assessmentAccepted(
       application = savedAssessment.cas1Application(),
       assessment = savedAssessment,
@@ -310,14 +318,6 @@ class Cas1AssessmentService(
       apType = placementRequirements.type,
       acceptingUser = acceptingUser,
     )
-
-    /*
-    Note - these placement requirements are required for all subsequent placement applications linked
-    to the application, so they're created here even if a placement request isn't required
-
-    Ideally a placement requirements would be created for each individual placement application instead
-     */
-    val placementRequirementsResult = cas1PlacementRequirementsService.createPlacementRequirements(assessment, placementRequirements)
 
     if (includesRequestForPlacement) {
       cas1PlacementApplicationService.applicationAuthorisedWithInitialRequestForPlacement(
