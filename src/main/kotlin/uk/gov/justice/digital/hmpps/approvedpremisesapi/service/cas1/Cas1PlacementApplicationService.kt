@@ -143,33 +143,12 @@ class Cas1PlacementApplicationService(
   ): PlacementApplicationEntity {
     val application = assessment.cas1Application()
     val placementApplication = placementApplicationRepository.save(
-      placementApplicationRepository.save(
-        PlacementApplicationEntity(
-          id = id,
-          application = application,
-          createdByUser = application.createdByUser,
-          createdAt = application.createdAt,
-          expectedArrival = authorisedExpectedArrival,
-          requestedDuration = application.requestedPlacementDuration,
-          authorisedDuration = authorisedDurationDays,
-          submittedAt = application.submittedAt!!,
-          decision = JpaPlacementApplicationDecision.ACCEPTED,
-          decisionMadeAt = assessment.decisionMadeAt(),
-          placementType = PlacementType.AUTOMATIC,
-          automatic = true,
-          placementRequest = null,
-          submissionGroupId = UUID.randomUUID(),
-          withdrawalReason = null,
-          data = null,
-          document = null,
-          allocatedToUser = assessment.allocatedToUser,
-          allocatedAt = assessment.allocatedAt,
-          reallocatedAt = null,
-          dueAt = null,
-          releaseType = application.releaseType,
-          sentenceType = application.sentenceType,
-          situation = application.situation,
-        ),
+      createAutomaticPlacementApplicationOnApproval(
+        id,
+        application,
+        assessment,
+        authorisedExpectedArrival,
+        authorisedDurationDays,
       ),
     )
 
@@ -180,6 +159,39 @@ class Cas1PlacementApplicationService(
 
     return placementApplication
   }
+
+  private fun createAutomaticPlacementApplicationOnApproval(
+    id: UUID,
+    application: ApprovedPremisesApplicationEntity,
+    assessment: ApprovedPremisesAssessmentEntity,
+    authorisedExpectedArrival: LocalDate,
+    authorisedDurationDays: Int,
+  ) = PlacementApplicationEntity(
+    id = id,
+    application = application,
+    createdByUser = application.createdByUser,
+    createdAt = application.createdAt,
+    expectedArrival = authorisedExpectedArrival,
+    requestedDuration = application.requestedPlacementDuration,
+    authorisedDuration = authorisedDurationDays,
+    submittedAt = application.submittedAt!!,
+    decision = JpaPlacementApplicationDecision.ACCEPTED,
+    decisionMadeAt = assessment.decisionMadeAt(),
+    placementType = PlacementType.AUTOMATIC,
+    automatic = true,
+    placementRequest = null,
+    submissionGroupId = UUID.randomUUID(),
+    withdrawalReason = null,
+    data = null,
+    document = null,
+    allocatedToUser = assessment.allocatedToUser,
+    allocatedAt = assessment.allocatedAt,
+    reallocatedAt = null,
+    dueAt = null,
+    releaseType = application.releaseType,
+    sentenceType = application.sentenceType,
+    situation = application.situation,
+  )
 
   fun getApplication(id: UUID): CasResult<PlacementApplicationEntity> {
     val placementApplication =
