@@ -63,7 +63,7 @@ dependencies {
 
   implementation("com.github.doyaaaaaken:kotlin-csv-jvm:1.10.0")
 
-  implementation("org.jetbrains.kotlinx:dataframe:0.15.0") {
+  implementation("org.jetbrains.kotlinx:dataframe:1.0.0n") {
     exclude(group = "org.jetbrains.kotlinx", module = "dataframe-openapi")
     exclude(group = "org.jetbrains.kotlinx", module = "dataframe-arrow")
     exclude(group = "org.jetbrains.kotlinx", module = "dataframe-jdbc")
