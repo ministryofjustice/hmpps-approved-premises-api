@@ -21,8 +21,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentRep
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainAssessmentSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainAssessmentSummaryStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockableAssessmentRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequirementsEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesType
@@ -46,17 +44,14 @@ class Cas1AssessmentService(
   private val assessmentRepository: AssessmentRepository,
   private val assessmentClarificationNoteRepository: AssessmentClarificationNoteRepository,
   private val offenderService: OffenderService,
-  private val placementRequestService: Cas1PlacementRequestService,
   private val cas1PlacementRequirementsService: Cas1PlacementRequirementsService,
   private val cas1AssessmentEmailService: Cas1AssessmentEmailService,
   private val cas1AssessmentDomainEventService: Cas1AssessmentDomainEventService,
-  private val cas1PlacementRequestEmailService: Cas1PlacementRequestEmailService,
   private val applicationStatusService: Cas1ApplicationStatusService,
   private val approvedPremisesAssessmentRepository: ApprovedPremisesAssessmentRepository,
   private val lockableAssessmentRepository: LockableAssessmentRepository,
   private val taskDeadlineService: Cas1TaskDeadlineService,
   private val userAllocator: UserAllocator,
-  private val placementApplicationPlaceholderRepository: PlacementApplicationPlaceholderRepository,
   private val cas1PlacementApplicationService: Cas1PlacementApplicationService,
   private val cas1ApplicationStatusService: Cas1ApplicationStatusService,
   private val clock: Clock,
@@ -286,6 +281,15 @@ class Cas1AssessmentService(
       else -> return validation
     }
 
+    val assessedApplication = assessment.application as ApprovedPremisesApplicationEntity
+    if (assessedApplication.hasInitialRequestForPlacement() && placementDates == null) {
+      return CasResult.GeneralValidationError("Placement dates are required when the application included an initial request for placement")
+    }
+
+    val crn = assessment.application.crn
+    val caseSummary = getOffenderDetails(crn, LaoStrategy.Ignore)
+      ?: throw RuntimeException("Offender details not found for CRN: $crn when creating Application Assessed Domain Event")
+
     assessment.agreeWithShortNoticeReason = agreeWithShortNoticeReason
     assessment.agreeWithShortNoticeReasonComments = agreeWithShortNoticeReasonComments
     assessment.reasonForLateApplication = reasonForLateApplication
@@ -294,8 +298,9 @@ class Cas1AssessmentService(
     assessment.submittedAt = acceptedAt
     assessment.decision = AssessmentDecision.ACCEPTED
 
-    applicationStatusService.assessmentUpdated(assessment)
     val savedAssessment = approvedPremisesAssessmentRepository.save(assessment)
+
+    applicationStatusService.assessmentUpdated(savedAssessment)
 
     /*
     Note - these placement requirements are required for all subsequent placement applications linked
@@ -305,8 +310,17 @@ class Cas1AssessmentService(
      */
     val placementRequirementsResult = cas1PlacementRequirementsService.createPlacementRequirements(assessment, placementRequirements)
 
+    cas1AssessmentDomainEventService.assessmentAccepted(
+      application = savedAssessment.cas1Application(),
+      assessment = savedAssessment,
+      offenderDetails = caseSummary.asOffenderDetailSummary(),
+      placementDates = placementDates,
+      apType = placementRequirements.type,
+      acceptingUser = acceptingUser,
+    )
+
     if (includesRequestForPlacement) {
-      createRequestForPlacement(
+      cas1PlacementApplicationService.applicationAuthorisedWithInitialRequestForPlacement(
         assessment,
         placementRequirementsResult,
         placementDates,
@@ -314,67 +328,9 @@ class Cas1AssessmentService(
       )
     }
 
-    val application = savedAssessment.application as ApprovedPremisesApplicationEntity
-
-    val caseSummary = getOffenderDetails(application.crn, LaoStrategy.Ignore)
-      ?: throw RuntimeException("Offender details not found for CRN: ${application.crn} when creating Application Assessed Domain Event")
-
-    cas1AssessmentDomainEventService.assessmentAccepted(
-      application = application,
-      assessment = assessment,
-      offenderDetails = caseSummary.asOffenderDetailSummary(),
-      placementDates = placementDates,
-      apType = placementRequirements.type,
-      acceptingUser = acceptingUser,
-    )
-    cas1AssessmentEmailService.assessmentAccepted(application)
-
-    if (includesRequestForPlacement) {
-      // it may be worth moving this logic into cas1PlacementApplicationService.createAutomaticPlacementApplication
-      // so all emails related to requests for placements are managed in cas1PlacementApplicationService
-      // before doing this carefully review which emails are sent for this path and the
-      // cas1PlacementApplicationService.recordDecision (accepted) path
-      cas1PlacementRequestEmailService.placementRequestSubmitted(application)
-    }
+    cas1AssessmentEmailService.assessmentAccepted(savedAssessment.cas1Application())
 
     return CasResult.Success(savedAssessment)
-  }
-
-  private fun createRequestForPlacement(
-    assessment: ApprovedPremisesAssessmentEntity,
-    placementRequirements: PlacementRequirementsEntity,
-    placementDates: PlacementDates,
-    notes: String?,
-  ) {
-    val application = assessment.application
-
-    val placementApplicationPlaceholder = placementApplicationPlaceholderRepository.findByApplication(application)
-      ?: error("Can't find placement application placeholder entry for application ${application.id}")
-    placementApplicationPlaceholder.archived = true
-    placementApplicationPlaceholderRepository.save(placementApplicationPlaceholder)
-
-    val placementApplicationAutomatic = cas1PlacementApplicationService.createAutomaticPlacementApplication(
-      id = placementApplicationPlaceholder.id,
-      assessment = assessment,
-      authorisedExpectedArrival = placementDates.expectedArrival,
-      authorisedDurationDays = placementDates.duration,
-    )
-
-    /*
-    This logic should probably be moved into
-    cas1PlacementApplicationService.createAutomaticPlacementApplication
-    (called above)
-
-    This will ensure that the Cas1PlacementApplicationService manages all
-    creations of placement requests from placement applications
-     */
-    placementRequestService.createPlacementRequest(
-      placementRequirements,
-      placementDates,
-      notes,
-      false,
-      placementApplicationAutomatic,
-    )
   }
 
   @Transactional

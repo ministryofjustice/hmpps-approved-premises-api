@@ -5,7 +5,6 @@ import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -30,8 +29,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremises
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.NameFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationPlaceholderEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequestEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequirementsEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ProbationRegionEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
@@ -47,8 +44,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentRep
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainAssessmentSummaryStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockableAssessmentEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockableAssessmentRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRole
@@ -63,8 +58,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1Assessm
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1AssessmentEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1AssessmentService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestEmailService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequirementsService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1TaskDeadlineService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.allocations.UserAllocator
@@ -83,18 +76,15 @@ class Cas1AssessmentServiceTest {
   private val assessmentRepositoryMock = mockk<AssessmentRepository>()
   private val assessmentClarificationNoteRepositoryMock = mockk<AssessmentClarificationNoteRepository>()
   private val offenderServiceMock = mockk<OffenderService>()
-  private val placementRequestServiceMock = mockk<Cas1PlacementRequestService>()
   private val cas1PlacementRequirementsServiceMock = mockk<Cas1PlacementRequirementsService>()
   private val cas1AssessmentEmailServiceMock = mockk<Cas1AssessmentEmailService>()
   private val cas1AssessmentDomainEventService = mockk<Cas1AssessmentDomainEventService>()
-  private val cas1PlacementRequestEmailService = mockk<Cas1PlacementRequestEmailService>()
   private val applicationStatusService = mockk<Cas1ApplicationStatusService>()
   private val approvedPremisesAssessmentRepositoryMock = mockk<ApprovedPremisesAssessmentRepository>()
   private val lockableAssessmentRepositoryMock = mockk<LockableAssessmentRepository>()
   private val userAllocatorMock = mockk<UserAllocator>()
   private val cas1TaskDeadlineServiceMock = mockk<Cas1TaskDeadlineService>()
   private val cas1PlacementApplicationServiceMock = mockk<Cas1PlacementApplicationService>()
-  private val placementApplicationPlaceholderRepositoryMock = mockk<PlacementApplicationPlaceholderRepository>()
   private val cas1ApplicationStatusServiceMock = mockk<Cas1ApplicationStatusService>()
 
   private val cas1AssessmentService = Cas1AssessmentService(
@@ -102,17 +92,14 @@ class Cas1AssessmentServiceTest {
     assessmentRepositoryMock,
     assessmentClarificationNoteRepositoryMock,
     offenderServiceMock,
-    placementRequestServiceMock,
     cas1PlacementRequirementsServiceMock,
     cas1AssessmentEmailServiceMock,
     cas1AssessmentDomainEventService,
-    cas1PlacementRequestEmailService,
     applicationStatusService,
     approvedPremisesAssessmentRepositoryMock,
     lockableAssessmentRepositoryMock,
     cas1TaskDeadlineServiceMock,
     userAllocatorMock,
-    placementApplicationPlaceholderRepositoryMock,
     cas1PlacementApplicationServiceMock,
     cas1ApplicationStatusServiceMock,
     Clock.systemDefaultZone(),
@@ -1010,6 +997,42 @@ class Cas1AssessmentServiceTest {
     }
 
     @Test
+    fun `general validation error when application included initial request for placement but no placement dates provided`() {
+      val assessment = assessmentFactory
+        .withApplication(
+          ApprovedPremisesApplicationEntityFactory()
+            .withCreatedByUser(user)
+            .withExpectedArrivalDate(LocalDate.now())
+            .produce(),
+        )
+        .produce()
+
+      every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessmentId) } returns LockableAssessmentEntity(assessmentId)
+      every { userAccessServiceMock.userCanViewAssessment(any()) } returns true
+      every { approvedPremisesAssessmentRepositoryMock.findByIdOrNull(assessmentId) } returns assessment
+
+      every {
+        offenderServiceMock.getPersonSummaryInfoResult(
+          assessment.application.crn,
+          user.cas1LaoStrategy(),
+        )
+      } returns
+        PersonSummaryInfoResult.Success.Full(
+          "crn1",
+          CaseSummaryFactory().withName(NameFactory().withForename("Gregor").withSurname("Samsa").produce()).produce(),
+          tier = null,
+        )
+
+      val result =
+        cas1AssessmentService.acceptAssessment(user, assessmentId, "{}", placementRequirements, null, null, null)
+
+      assertThatCasResult(result).isGeneralValidationError(
+        "Placement dates are required when the application included an initial request for placement",
+      )
+      verify(exactly = 0) { approvedPremisesAssessmentRepositoryMock.save(any()) }
+    }
+
+    @Test
     fun `general validation error where decision has already been taken`() {
       val assessment = assessmentFactory
         .withDecision(AssessmentDecision.ACCEPTED)
@@ -1171,7 +1194,7 @@ class Cas1AssessmentServiceTest {
         assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
 
         verify(exactly = 0) {
-          placementRequestServiceMock.createPlacementRequest(any(), any(), any(), false, null)
+          cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(any(), any(), any(), any())
         }
 
         verify(exactly = 1) {
@@ -1184,7 +1207,7 @@ class Cas1AssessmentServiceTest {
     }
 
     @Test
-    fun `CAS1 returns updated assessment, emits domain event, sends emails, creates request for placement elements when requirements provided`() {
+    fun `CAS1 returns updated assessment, emits domain event, sends emails, creates automatic placement application when request for placement included`() {
       val assessment = assessmentFactory.produce()
       val application = assessment.application as ApprovedPremisesApplicationEntity
 
@@ -1215,42 +1238,15 @@ class Cas1AssessmentServiceTest {
         )
       } returns placementRequirementEntity
 
-      val placeholder = PlacementApplicationPlaceholderEntityFactory().produce()
-      every {
-        placementApplicationPlaceholderRepositoryMock.findByApplication(application)
-      } returns placeholder
-
       val placementApplicationAutomatic = PlacementApplicationEntityFactory().withDefaults().produce()
       every {
-        cas1PlacementApplicationServiceMock.createAutomaticPlacementApplication(
-          id = placeholder.id,
+        cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(
           assessment = assessment,
-          authorisedExpectedArrival = LocalDate.parse("2026-05-09"),
-          authorisedDurationDays = 12,
+          placementRequirements = placementRequirementEntity,
+          placementDates = placementDates,
+          notes = notes,
         )
       } returns placementApplicationAutomatic
-
-      every {
-        placementRequestServiceMock.createPlacementRequest(
-          any(),
-          any(),
-          any(),
-          any(),
-          any(),
-        )
-      } returns PlacementRequestEntityFactory()
-        .withPlacementRequirements(
-          PlacementRequirementsEntityFactory()
-            .withApplication(assessment.application as ApprovedPremisesApplicationEntity)
-            .withAssessment(assessment)
-            .produce(),
-        )
-        .withApplication(assessment.application as ApprovedPremisesApplicationEntity)
-        .withAssessment(assessment)
-        .produce()
-
-      val updatedPlaceholder = slot<PlacementApplicationPlaceholderEntity>()
-      every { placementApplicationPlaceholderRepositoryMock.save(capture(updatedPlaceholder)) } returnsArgument 0
 
       every {
         offenderServiceMock.getPersonSummaryInfoResult(
@@ -1282,8 +1278,6 @@ class Cas1AssessmentServiceTest {
 
       every { cas1AssessmentDomainEventService.assessmentAccepted(any(), any(), any(), any(), any(), any()) } just Runs
 
-      every { cas1PlacementRequestEmailService.placementRequestSubmitted(any()) } just Runs
-
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
@@ -1299,12 +1293,11 @@ class Cas1AssessmentServiceTest {
         assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
 
         verify(exactly = 1) {
-          placementRequestServiceMock.createPlacementRequest(
+          cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(
+            assessment = assessment,
             placementRequirements = placementRequirementEntity,
             placementDates = placementDates,
             notes = notes,
-            isParole = false,
-            placementApplicationEntity = placementApplicationAutomatic,
           )
         }
 
@@ -1315,13 +1308,6 @@ class Cas1AssessmentServiceTest {
         verify(exactly = 1) {
           cas1AssessmentDomainEventService.assessmentAccepted(application, any(), any(), any(), any(), any())
         }
-
-        verify(exactly = 1) {
-          cas1PlacementRequestEmailService.placementRequestSubmitted(assessment.application as ApprovedPremisesApplicationEntity)
-        }
-
-        assertThat(updatedPlaceholder.captured.id).isEqualTo(placeholder.id)
-        assertThat(updatedPlaceholder.captured.archived).isTrue
       }
     }
   }

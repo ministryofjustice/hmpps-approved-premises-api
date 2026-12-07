@@ -18,6 +18,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NewAppeal
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NewClarificationNote
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NewWithdrawal
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementCriteria
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementDates
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementRequirements
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ReleaseTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
@@ -1067,7 +1068,10 @@ class Cas1ApplicationV2ReportTest : InitialiseDatabasePerClassTestBase() {
       Cas1AssessmentAcceptance(
         document = mapOf("document" to "value"),
         requirements = placementRequirements,
-        placementDates = null,
+        placementDates = PlacementDates(
+          expectedArrival = LocalDate.now(),
+          duration = 5,
+        ),
         agreeWithShortNoticeReason = agreeWithShortNoticeReason,
         agreeWithShortNoticeReasonComments = agreeWithShortNoticeReasonComments,
         reasonForLateApplication = reasonForLateApplication,

@@ -532,7 +532,7 @@ class Cas1WithdrawableServiceTest {
     fun success() {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(placementApplication.id) } returns null
 
-      every { cas1PlacementApplicationService.getApplicationOrNull(placementApplication.id) } returns placementApplication
+      every { cas1PlacementApplicationService.getPlacementApplicationOrNull(placementApplication.id) } returns placementApplication
 
       val tree = WithdrawableTree(
         WithdrawableTreeNode(
@@ -576,7 +576,7 @@ class Cas1WithdrawableServiceTest {
     fun `fails if user may not directly withdraw()`() {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(placementApplication.id) } returns null
 
-      every { cas1PlacementApplicationService.getApplicationOrNull(placementApplication.id) } returns placementApplication
+      every { cas1PlacementApplicationService.getPlacementApplicationOrNull(placementApplication.id) } returns placementApplication
 
       val tree = WithdrawableTree(
         WithdrawableTreeNode(
@@ -598,7 +598,7 @@ class Cas1WithdrawableServiceTest {
     fun `fails if not withdrawable()`() {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(placementApplication.id) } returns null
 
-      every { cas1PlacementApplicationService.getApplicationOrNull(placementApplication.id) } returns placementApplication
+      every { cas1PlacementApplicationService.getPlacementApplicationOrNull(placementApplication.id) } returns placementApplication
 
       val tree = WithdrawableTree(
         WithdrawableTreeNode(
@@ -621,7 +621,7 @@ class Cas1WithdrawableServiceTest {
     fun `fails if blocked()`() {
       every { lockablePlacementApplicationRepository.acquirePessimisticLock(placementApplication.id) } returns null
 
-      every { cas1PlacementApplicationService.getApplicationOrNull(placementApplication.id) } returns placementApplication
+      every { cas1PlacementApplicationService.getPlacementApplicationOrNull(placementApplication.id) } returns placementApplication
 
       val tree = WithdrawableTree(
         WithdrawableTreeNode(
