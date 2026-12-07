@@ -33,7 +33,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2U
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.transformer.Cas2HdcNomisUserTransformer
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.community.OffenderDetailSummary
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Agency
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonregister.PrisonDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AssignedLivingUnit
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.toHttpStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.Cas2NotifyTemplates
@@ -44,7 +44,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.given
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenACas2PomUser
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenAnOffender
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.manageUsersMockSuccessfulExternalUsersCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulAgencyDetailsCall
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonRegisterMockSuccessfulPrisonCall
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -457,15 +457,15 @@ class Cas2HdcSubmissionTest(
 
             realApplicationRepository.save(applicationEntity)
 
-            val prisonLon = Agency(agencyId = "LON", description = "London Prison", agencyType = "prison")
-            prisonAPIMockSuccessfulAgencyDetailsCall(prisonLon)
+            val prisonLon = PrisonDetails(prisonId = "LON", prisonName = "London Prison")
+            prisonRegisterMockSuccessfulPrisonCall(prisonLon)
 
-            val prisonPbi = Agency(agencyId = "PBI", description = "HMP Peterborough (Male)", agencyType = "prison")
-            prisonAPIMockSuccessfulAgencyDetailsCall(prisonPbi)
+            val prisonPbi = PrisonDetails(prisonId = "PBI", prisonName = "HMP Peterborough (Male)")
+            prisonRegisterMockSuccessfulPrisonCall(prisonPbi)
 
             offenderManagementUnitEntityFactory.produceAndPersist {
-              withPrisonName(prisonPbi.description)
-              withPrisonCode(prisonPbi.agencyId)
+              withPrisonName(prisonPbi.prisonName)
+              withPrisonCode(prisonPbi.prisonId)
               withEmail(omuEmail)
             }
 
@@ -527,7 +527,7 @@ class Cas2HdcSubmissionTest(
             assertThat(responseBody.allocatedPomEmailAddress).isEqualTo(newPom.email)
             assertThat(responseBody.allocatedPomName).isEqualTo(newPom.name)
             assertThat(responseBody.assignmentDate).isEqualTo(assignmentDate.toLocalDate())
-            assertThat(responseBody.currentPrisonName).isEqualTo(prisonPbi.description)
+            assertThat(responseBody.currentPrisonName).isEqualTo(prisonPbi.prisonName)
             assertThat(responseBody.isTransferredApplication).isTrue()
             assertThat(responseBody.omuEmailAddress).isEqualTo(omuEmail)
           }

@@ -293,4 +293,17 @@ class WebClientConfiguration(
         connectionTimeout = Duration.ofMillis(defaultUpstreamTimeoutMs),
       ),
   )
+
+  @Bean(name = ["prisonRegisterApiWebClient"])
+  fun prisonRegisterApiClient(
+    @Value("\${services.prison-register.base-url}") prisonRegisterBaseUrl: String,
+    webClientBuilder: WebClient.Builder,
+  ) = WebClientConfig(
+    webClientBuilder
+      .unauthenticatedWebClient(
+        url = prisonRegisterBaseUrl,
+        timeout = Duration.ofMillis(defaultUpstreamTimeoutMs),
+        connectionTimeout = Duration.ofMillis(defaultUpstreamTimeoutMs),
+      ),
+  )
 }

@@ -5,12 +5,11 @@ import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.TimelineEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2TimelineEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.PrisonNameService
 
 @Component("Cas2TimelineEventsTransformer")
 class Cas2HdcTimelineEventsTransformer(
-  private val prisonsApiClient: PrisonsApiClient,
+  private val prisonNameService: PrisonNameService,
 ) {
   private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -93,11 +92,10 @@ class Cas2HdcTimelineEventsTransformer(
     }
   }
 
-  private fun getPrisonName(prisonCode: String, prisonNames: MutableMap<String, String>) = prisonNames[prisonCode] ?: when (val agency = prisonsApiClient.getAgencyDetails(prisonCode)) {
-    is ClientResult.Success -> agency.body.description.also { prisonNames[prisonCode] = it }
-    else -> {
+  private fun getPrisonName(prisonCode: String, prisonNames: MutableMap<String, String>) = prisonNames[prisonCode]
+    ?: prisonNameService.getPrisonName(prisonCode)?.also { prisonNames[prisonCode] = it }
+    ?: run {
       log.warn("Unknown prison name for prison code '$prisonCode'.")
       prisonCode
     }
-  }
 }
