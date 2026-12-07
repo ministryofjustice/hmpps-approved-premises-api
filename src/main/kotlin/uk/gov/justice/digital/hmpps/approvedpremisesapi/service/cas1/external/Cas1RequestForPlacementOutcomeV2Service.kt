@@ -24,7 +24,7 @@ class Cas1RequestForPlacementOutcomeV2Service(
   }
 
   fun getOutcomes(applicationId: UUID): List<Cas1ExternalRequestForPlacementOutcomeDto> {
-    val rfps = (cas1RequestForPlacementService.getRequestsForPlacementByApplication(applicationId, requestingUser = null) as CasResult.Success).value
+    val rfps = (cas1RequestForPlacementService.getRequestsForPlacementByApplication(applicationId, requestingUser = null, includeAutomaticRequestPendingApproval = false) as CasResult.Success).value
 
     return rfps.flatMap { rfp ->
       if (rfp.placements.isEmpty()) {

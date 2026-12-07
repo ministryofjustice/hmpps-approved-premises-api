@@ -7,7 +7,6 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.migration.Cas1BackfillAutomaticPlacementApplicationsJob
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -18,28 +17,29 @@ interface PlacementApplicationPlaceholderRepository : JpaRepository<PlacementApp
 }
 
 /**
- * Used to capture requests for placements made in the original applications
- * i.e. where an arrival date is defined in the original application
+ * Until an application is approved, there is no discrete entity to track
+ * the existence and status of a request for placement embedded in the application
+ * itself (i.e. there is no entry in [PlacementApplicationEntity])
  *
- * This table only exists to provide us with a unique ID in the requests for placements
- * report
+ * This creates a few problems
  *
- * For new applications these entries are archived on application approval,
- * because we then have a corresponding placement_applications(automatic=true)
- * entry that can be used in reports instead
+ * 1. There is no unique ID associated with that request for placement (required for reporting)
+ * 2. We don't have a single unified view/query we can run to collate all requests for placements
+ *    on an application
  *
- * They remain unarchived for application rejection because there is no corresponding
- * placement_applications(automatic=true) we can use in reports
+ * To help workaround these issues we use the [PlacementApplicationPlaceholderEntity] to
+ * track requests for placements embedded in the application, until they have been
+ * approved, at which point this entry is archived.
  *
- * For older applications where we don't have a corresponding placement_applications(automatic=true),
- * on approval they remain unarchived so they continue to appear in reports
+ * Once an application has been approved an entry in [PlacementApplicationEntity] will
+ * be created, using the same ID used by the placeholder, ensuring we use consistent
+ * identifiers in reporting
  *
- * All of the above issues will be fixed via [Cas1BackfillAutomaticPlacementApplicationsJob] at
- * which point this table could be used for other purposes (e.g. if we want to include
- * requests for placements in non-approved applications when listing RfPS in the
- * Cas1RequestForPlacementService)
- *
- * See [PlacementRequestEntity.isForLegacyInitialRequestForPlacement] for more information
+ * Ideally we would create a PlacementApplicationEntity when the application is submitted,
+ * and bind the state of the PlacementApplicationEntity to the application's state. As a
+ * stop-gap until this is done we have added
+ * [uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
+ * which models a [PlacementApplicationEntity] that matches the application state
  */
 @Entity
 @Table(name = "placement_applications_placeholder")

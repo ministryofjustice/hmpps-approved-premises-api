@@ -275,6 +275,140 @@ class Cas1PlacementApplicationServiceTest {
   }
 
   @Nested
+  inner class GetAutomaticPlacementApplicationPendingApproval {
+
+    @Test
+    fun `Returns null if there is no unarchived placeholder`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withDefaults()
+        .produce()
+
+      every { placementApplicationPlaceholderRepository.findByApplicationAndArchivedIsFalse(application) } returns null
+
+      assertThat(cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)).isNull()
+    }
+
+    @Test
+    fun `Maps all fields when assessment is pending a decision`() {
+      val applicationCreator = UserEntityFactory().withDefaults().produce()
+      val assessor = UserEntityFactory().withDefaults().produce()
+
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(applicationCreator)
+        .withCreatedAt(OffsetDateTime.parse("2018-12-03T10:15:30+01:00"))
+        .withSubmittedAt(OffsetDateTime.parse("2018-12-04T10:15:30+01:00"))
+        .withExpectedArrivalDate(LocalDate.parse("2029-12-11"))
+        .withRequestedPlacementDuration(25)
+        .withSentenceType(SentenceTypeOption.bailPlacement.name)
+        .withReleaseType(Cas1ReleaseType.licence)
+        .withSituation(SituationOption.bailAssessment.name)
+        .produce()
+
+      val assessment = ApprovedPremisesAssessmentEntityFactory()
+        .withApplication(application)
+        .withDecision(null)
+        .withSubmittedAt(null)
+        .withAllocatedToUser(assessor)
+        .withAllocatedAt(OffsetDateTime.parse("2018-12-05T10:15:30+01:00"))
+        .produce()
+      application.assessments = mutableListOf(assessment)
+
+      val placeholder = PlacementApplicationPlaceholderEntityFactory().produce()
+      every { placementApplicationPlaceholderRepository.findByApplicationAndArchivedIsFalse(application) } returns placeholder
+
+      val result = cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)!!
+
+      assertThat(result.id).isEqualTo(placeholder.id)
+      assertThat(result.application).isEqualTo(application)
+      assertThat(result.createdByUser).isEqualTo(applicationCreator)
+      assertThat(result.createdAt).isEqualTo(OffsetDateTime.parse("2018-12-03T10:15:30+01:00"))
+      assertThat(result.submittedAt).isEqualTo(OffsetDateTime.parse("2018-12-04T10:15:30+01:00"))
+      assertThat(result.expectedArrival).isEqualTo(LocalDate.parse("2029-12-11"))
+      assertThat(result.requestedDuration).isEqualTo(25)
+      assertThat(result.authorisedDuration).isNull()
+      assertThat(result.decision).isNull()
+      assertThat(result.decisionMadeAt).isNull()
+      assertThat(result.placementType).isEqualTo(JpaPlacementType.AUTOMATIC)
+      assertThat(result.automatic).isTrue
+      assertThat(result.placementRequest).isNull()
+      assertThat(result.submissionGroupId).isNotNull
+      assertThat(result.isWithdrawn).isFalse
+      assertThat(result.withdrawalReason).isNull()
+      assertThat(result.data).isNull()
+      assertThat(result.document).isNull()
+      assertThat(result.allocatedToUser).isEqualTo(assessor)
+      assertThat(result.allocatedAt).isEqualTo(OffsetDateTime.parse("2018-12-05T10:15:30+01:00"))
+      assertThat(result.reallocatedAt).isNull()
+      assertThat(result.dueAt).isNull()
+      assertThat(result.releaseType).isEqualTo(Cas1ReleaseType.licence)
+      assertThat(result.sentenceType).isEqualTo(SentenceTypeOption.bailPlacement.name)
+      assertThat(result.situation).isEqualTo(SituationOption.bailAssessment.name)
+    }
+
+    @Test
+    fun `Sets rejected decision and decision made at when assessment is rejected`() {
+      val application = createApplicationWithAssessment(
+        AssessmentDecision.REJECTED,
+        OffsetDateTime.parse("2018-12-06T10:15:30+01:00"),
+      )
+
+      val result = cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)!!
+
+      assertThat(result.decision).isEqualTo(PlacementApplicationDecision.REJECTED)
+      assertThat(result.decisionMadeAt).isEqualTo(OffsetDateTime.parse("2018-12-06T10:15:30+01:00"))
+    }
+
+    @Test
+    fun `Sets withdrawal reason if application is withdrawn`() {
+      val application = createApplicationWithAssessment(null, null, isWithdrawn = true)
+
+      val result = cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)!!
+
+      assertThat(result.isWithdrawn).isTrue
+      assertThat(result.withdrawalReason).isEqualTo(PlacementApplicationWithdrawalReason.RELATED_APPLICATION_WITHDRAWN)
+    }
+
+    @Test
+    fun `Throws exception if placeholder exists for an accepted assessment`() {
+      val application = createApplicationWithAssessment(
+        AssessmentDecision.ACCEPTED,
+        OffsetDateTime.parse("2018-12-06T10:15:30+01:00"),
+      )
+
+      assertThatThrownBy {
+        cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)
+      }.isInstanceOf(IllegalStateException::class.java)
+        .hasMessage("Placeholder shouldn't exist if assessment is accepted")
+    }
+
+    private fun createApplicationWithAssessment(
+      decision: AssessmentDecision?,
+      submittedAt: OffsetDateTime?,
+      isWithdrawn: Boolean = false,
+    ): ApprovedPremisesApplicationEntity {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withDefaults()
+        .withSubmittedAt(OffsetDateTime.parse("2018-12-04T10:15:30+01:00"))
+        .withExpectedArrivalDate(LocalDate.parse("2029-12-11"))
+        .withIsWithdrawn(isWithdrawn)
+        .produce()
+
+      val assessment = ApprovedPremisesAssessmentEntityFactory()
+        .withApplication(application)
+        .withDecision(decision)
+        .withSubmittedAt(submittedAt)
+        .produce()
+      application.assessments = mutableListOf(assessment)
+
+      every {
+        placementApplicationPlaceholderRepository.findByApplicationAndArchivedIsFalse(application)
+      } returns PlacementApplicationPlaceholderEntityFactory().produce()
+
+      return application
+    }
+  }
+
+  @Nested
   inner class SubmitPlacementApplicationTest {
 
     lateinit var user: UserEntity

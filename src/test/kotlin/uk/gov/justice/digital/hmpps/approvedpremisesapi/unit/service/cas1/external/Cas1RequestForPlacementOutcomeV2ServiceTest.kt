@@ -61,6 +61,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
         cas1RequestForPlacementService.getRequestsForPlacementByApplication(
           applicationId,
           null,
+          includeAutomaticRequestPendingApproval = false,
         )
       } returns CasResult.Success(emptyList())
 
@@ -76,6 +77,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
         cas1RequestForPlacementService.getRequestsForPlacementByApplication(
           applicationId,
           null,
+          includeAutomaticRequestPendingApproval = false,
         )
       } returns CasResult.Success(listOf(rfp))
       every { transformer.transformToRequestForPlacement(rfp) } returns rfpDto
@@ -106,6 +108,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
         cas1RequestForPlacementService.getRequestsForPlacementByApplication(
           applicationId,
           null,
+          includeAutomaticRequestPendingApproval = false,
         )
       } returns CasResult.Success(listOf(rfp))
       every { cas1PremisesService.findPremisesById(premises.id) } returns premises
@@ -132,6 +135,7 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
         cas1RequestForPlacementService.getRequestsForPlacementByApplication(
           applicationId,
           null,
+          includeAutomaticRequestPendingApproval = false,
         )
       } returns CasResult.Success(listOf(rfpWithPlacement, rfpWithout))
       every { cas1PremisesService.findPremisesById(premises.id) } returns premises
@@ -157,10 +161,10 @@ class Cas1RequestForPlacementOutcomeV2ServiceTest {
 
       every { approvedPremisesApplicationRepository.findByCrn("CRN123") } returns listOf(application1, application2)
       every {
-        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application1.id, null)
+        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application1.id, null, includeAutomaticRequestPendingApproval = false)
       } returns CasResult.Success(listOf(rfp1))
       every {
-        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application2.id, null)
+        cas1RequestForPlacementService.getRequestsForPlacementByApplication(application2.id, null, includeAutomaticRequestPendingApproval = false)
       } returns CasResult.Success(listOf(rfp2))
       every { transformer.transformToRequestForPlacement(rfp1) } returns rfpDto1
       every { transformer.transformToRequestForPlacement(rfp2) } returns rfpDto2

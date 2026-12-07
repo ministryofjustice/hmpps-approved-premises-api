@@ -326,7 +326,7 @@ abstract class ApplicationEntity(
   var version: Long = 1,
 ) {
   fun isSubmitted() = submittedAt != null
-  fun getLatestAssessment(): AssessmentEntity? = this.assessments.maxByOrNull { it.createdAt }
+  fun getLatestAssessment() = this.assessments.maxByOrNull { it.createdAt }
 }
 
 @SuppressWarnings("LongParameterList")
@@ -476,6 +476,7 @@ class ApprovedPremisesApplicationEntity(
     } ?: false
 
   fun hasInitialRequestForPlacement() = expectedArrivalDate != null
+  override fun getLatestAssessment(): ApprovedPremisesAssessmentEntity? = this.assessments.maxByOrNull { it.createdAt } as ApprovedPremisesAssessmentEntity?
 }
 
 @Repository
