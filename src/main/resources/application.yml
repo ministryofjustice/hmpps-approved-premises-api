@@ -376,6 +376,7 @@ feature-flags:
   cas2-sqs-listener-enabled: false
   data-science-reports-scheduled-job-enabled: false
   cas1-exclude-archived-timeline-events: false
+  use-prisoner-search-api-for-inmate-details: false
 
 domain-events:
   listener:

@@ -12,13 +12,21 @@ class PrisonerSearchClient(
   webClientCache: WebClientCache,
 ) : BaseHMPPSClient(webClientConfig, jsonMapper, webClientCache) {
 
-  fun getPrisoner(detailUrl: String) = getRequest<Prisoner> {
+  fun getPrisonerByDetailUrl(detailUrl: String) = getRequest<Prisoner> {
     path = detailUrl
+  }
+
+  fun getPrisoner(nomsNumber: String) = getRequest<Prisoner> {
+    path = "/prisoner/$nomsNumber"
   }
 }
 
 data class Prisoner(
-  val prisonId: String,
-  val prisonName: String,
-  val smoker: String? = null,
+  val prisonId: String?,
+  val prisonName: String?,
+  val status: String?,
+  val inOutStatus: String?,
+  val bookingId: String?,
+  val csra: String?,
+  val smoker: String?,
 )

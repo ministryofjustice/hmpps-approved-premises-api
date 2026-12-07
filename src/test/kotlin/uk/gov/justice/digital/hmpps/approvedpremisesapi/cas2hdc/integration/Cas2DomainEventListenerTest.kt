@@ -26,11 +26,11 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.service.Cas2HdcD
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Manager
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PomAllocation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prison
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.Prisoner
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.community.OffenderDetailSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.NomisStaffInformationFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.NomisUserDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.OffenderManagementUnitEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PrisonerFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenACas2Assessor
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenACas2PomUser
@@ -115,7 +115,7 @@ class Cas2DomainEventListenerTest : IntegrationTestBase() {
 
   @Test
   fun `Updates current prison code when prisoner changes location`() {
-    val prisoner = Prisoner(prisonId = newOmu.prisonCode, prisonName = newOmu.prisonName)
+    val prisoner = PrisonerFactory().withPrisonId(newOmu.prisonCode).withPrisonName(newOmu.prisonName).produce()
     val eventType = "prisoner-offender-search.prisoner.updated"
 
     givenACas2PomUser { userEntity, _ ->
