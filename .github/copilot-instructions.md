@@ -528,6 +528,9 @@ See also `doc/how-to/best-practice-jpa-entities.md`.
   Check `src/test/.../factory` (e.g. `CaseAccessFactory`, `CaseSummaryFactory`)
   and `util/` helpers (`randomNumberChars`, `ClientResultFailureArgumentsProvider`)
   before writing test data by hand.
+* Check whether a factory offers `withDefaults()` and use it to populate
+  required values (e.g. `createdByUser`, `probationRegion`) rather than
+  setting each one explicitly. Only override the values the test cares about.
 * Don't use `.copy(...)` on a produced object to override a field. If the
   factory lacks a builder for the field, add one (backing `Yielded` field,
   `withX(...)` function, and the assignment in `produce()`), then use it. Only
