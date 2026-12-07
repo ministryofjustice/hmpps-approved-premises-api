@@ -238,6 +238,8 @@ services:
     base-url: http://localhost:8094
   cas2v2-ui:
     base-url: http://localhost:3000
+  prison-register:
+    base-url: http://localhost:9005
 
 hmpps:
   auth:
@@ -278,6 +280,8 @@ caches:
   teamManagingCases:
     expiry-seconds: 21600
   ukBankHolidays:
+    expiry-seconds: 86400
+  prisons:
     expiry-seconds: 86400
   jwks:
     expiry-seconds: 14400

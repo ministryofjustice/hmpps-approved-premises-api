@@ -37,6 +37,7 @@ generic-service:
     SERVICES_HEALTH-AND-MEDICATION-API_BASE-URL: https://health-and-medication-api-dev.hmpps.service.justice.gov.uk
     SERVICES_CAS1-UI_BASE-URL: https://approved-premises-test.hmpps.service.justice.gov.uk
     SERVICES_CAS2V2-UI_BASE-URL: https://community-accommodation-tier-2-bail-test.hmpps.service.justice.gov.uk
+    SERVICES_PRISON-REGISTER_BASE-URL: https://agency-register-dev.hmpps.service.justice.gov.uk
     SPRING_FLYWAY_LOCATIONS: classpath:db/migration/all,classpath:db/migration/dev+test,classpath:db/migration/test,classpath:db/migration/all-except-integration
     LOG-CLIENT-CREDENTIALS-JWT-INFO: true
     SENTRY_ENVIRONMENT: test

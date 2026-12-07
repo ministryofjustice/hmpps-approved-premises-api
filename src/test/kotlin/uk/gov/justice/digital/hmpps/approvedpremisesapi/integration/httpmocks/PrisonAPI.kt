@@ -3,7 +3,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks
 import com.github.tomakehurst.wiremock.client.WireMock
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisoneralertsapi.AlertsPage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AdjudicationsPage
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Agency
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.BookingDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
@@ -48,11 +47,6 @@ fun IntegrationTestBase.prisonAPIMockServerErrorPrisonTimeLineCall(nomsNumber: S
 fun IntegrationTestBase.prisonAPIMockSuccessfulAdjudicationsCall(nomsNumber: String, response: AdjudicationsPage) = mockSuccessfulGetCallWithJsonResponse(
   url = "/api/offenders/$nomsNumber/adjudications",
   responseBody = response,
-)
-
-fun IntegrationTestBase.prisonAPIMockSuccessfulAgencyDetailsCall(agency: Agency) = mockSuccessfulGetCallWithJsonResponse(
-  url = "/api/agencies/${agency.agencyId}",
-  responseBody = agency,
 )
 
 fun IntegrationTestBase.prisonAPIMockSuccessfulCsraSummariesCall(nomsNumber: String, summaries: List<CsraSummary>) = mockSuccessfulGetCallWithJsonResponse(

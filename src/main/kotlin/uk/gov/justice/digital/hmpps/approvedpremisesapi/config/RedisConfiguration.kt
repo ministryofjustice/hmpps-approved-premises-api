@@ -24,6 +24,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Man
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.StaffDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.StaffMembersPage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.UserOffenderAccess
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonregister.PrisonDetails
 import java.time.Duration
 
 @SuppressWarnings("LongParameterList")
@@ -40,6 +41,7 @@ class RedisConfiguration {
     @Value("\${caches.staffDetails.expiry-seconds}") staffDetailsExpirySeconds: Long,
     @Value("\${caches.teamManagingCases.expiry-seconds}") teamManagingCasesExpirySeconds: Long,
     @Value("\${caches.ukBankHolidays.expiry-seconds}") ukBankHolidaysExpirySeconds: Long,
+    @Value("\${caches.prisons.expiry-seconds}") prisonsExpirySeconds: Long,
     @Value("600") crnGetCaseDetailExpirySeconds: Long,
   ): RedisCacheManagerBuilderCustomizer? {
     val uniqueBuildId = buildProperties.time!!.epochSecond.toString()
@@ -79,6 +81,12 @@ class RedisConfiguration {
         .clientCacheFor<UKBankHolidays>(
           cacheName = "ukBankHolidaysCache",
           duration = Duration.ofSeconds(ukBankHolidaysExpirySeconds),
+          cacheNamePrefix = uniqueBuildId,
+          jsonMapper = jsonMapper,
+        )
+        .clientCacheFor<PrisonDetails>(
+          cacheName = "prisonsCache",
+          duration = Duration.ofSeconds(prisonsExpirySeconds),
           cacheNamePrefix = uniqueBuildId,
           jsonMapper = jsonMapper,
         )

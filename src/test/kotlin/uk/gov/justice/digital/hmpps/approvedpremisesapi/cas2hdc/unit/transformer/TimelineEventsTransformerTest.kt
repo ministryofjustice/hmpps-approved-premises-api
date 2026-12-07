@@ -5,7 +5,6 @@ import io.mockk.mockk
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.TimelineEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2TimelineEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.factory.Cas2ApplicationEntityFactory
@@ -17,9 +16,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2A
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2StatusUpdateDetailEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2UserType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.transformer.Cas2HdcTimelineEventsTransformer
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Agency
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.PrisonNameService
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -33,9 +30,9 @@ class TimelineEventsTransformerTest {
     .withCreatedByUser(user)
     .withSubmittedAt(OffsetDateTime.now())
 
-  private val mockPrisonsApiClient = mockk<PrisonsApiClient>()
+  private val mockPrisonNameService = mockk<PrisonNameService>()
 
-  private val timelineEventTransformer = Cas2HdcTimelineEventsTransformer(mockPrisonsApiClient)
+  private val timelineEventTransformer = Cas2HdcTimelineEventsTransformer(mockPrisonNameService)
 
   @Nested
   inner class WhenThereAreTimelineEvents {
@@ -138,17 +135,8 @@ class TimelineEventsTransformerTest {
         .withApplicationAssignments(applicationAssignments)
         .produce()
 
-      val prisonMdi = Agency(agencyId = "MDI", description = "Moorland (HMP & YOI)", agencyType = "prison")
-      every { mockPrisonsApiClient.getAgencyDetails("MDI") } returns ClientResult.Success(
-        HttpStatus.OK,
-        prisonMdi,
-      )
-
-      val prisonFei = Agency(agencyId = "FEI", description = "Fosse Way (HMP)", agencyType = "prison")
-      every { mockPrisonsApiClient.getAgencyDetails("FEI") } returns ClientResult.Success(
-        HttpStatus.OK,
-        prisonFei,
-      )
+      every { mockPrisonNameService.getPrisonName("MDI") } returns "Moorland (HMP & YOI)"
+      every { mockPrisonNameService.getPrisonName("FEI") } returns "Fosse Way (HMP)"
 
       val transformation = timelineEventTransformer.transformApplicationToTimelineEvents(jpaEntity)
 
@@ -195,6 +183,43 @@ class TimelineEventsTransformerTest {
           ),
         ),
       )
+    }
+
+    @Test
+    fun `falls back to prison code when prison name lookup returns null`() {
+      val nomisUser = Cas2UserEntityFactory().withName("Some Nomis User").produce()
+      val application = submittedCas2ApplicationFactory.produce()
+
+      val firstAssignment = Cas2ApplicationAssignmentEntity(
+        id = UUID.randomUUID(),
+        createdAt = OffsetDateTime.now().minusDays(10),
+        prisonCode = "UNKNOWN1",
+        allocatedPomUser = nomisUser,
+        application = application,
+      )
+
+      val transferAssignment = Cas2ApplicationAssignmentEntity(
+        id = UUID.randomUUID(),
+        createdAt = OffsetDateTime.now().minusDays(5),
+        prisonCode = "UNKNOWN2",
+        allocatedPomUser = null,
+        application = application,
+      )
+
+      val jpaEntity = submittedCas2ApplicationFactory
+        .withSubmittedAt(OffsetDateTime.now().minusDays(1))
+        .withCreatedByUser(nomisUser)
+        .withApplicationAssignments(mutableListOf(firstAssignment, transferAssignment))
+        .produce()
+
+      every { mockPrisonNameService.getPrisonName("UNKNOWN1") } returns null
+      every { mockPrisonNameService.getPrisonName("UNKNOWN2") } returns null
+
+      val transformation = timelineEventTransformer.transformApplicationToTimelineEvents(jpaEntity)
+
+      val transferEvent = transformation.firstOrNull { it.type == TimelineEventType.cas2PrisonTransfer }
+      Assertions.assertThat(transferEvent).isNotNull
+      Assertions.assertThat(transferEvent?.label).isEqualTo("Prison transfer from UNKNOWN1 to UNKNOWN2")
     }
   }
 
