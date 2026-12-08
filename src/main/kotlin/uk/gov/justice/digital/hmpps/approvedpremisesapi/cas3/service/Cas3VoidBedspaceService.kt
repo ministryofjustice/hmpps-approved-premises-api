@@ -69,7 +69,7 @@ class Cas3VoidBedspaceService(
   fun cancelVoidBedspace(
     voidBedspace: Cas3VoidBedspaceEntity,
     notes: String?,
-  ) = validatedCasResult<Cas3VoidBedspaceEntity> {
+  ): CasResult<Cas3VoidBedspaceEntity> = validatedCasResult {
     if (voidBedspace.cancellationDate != null) {
       return generalError("This Void Bedspace already has a cancellation set")
     }

@@ -250,7 +250,7 @@ class Cas1OutOfServiceBedService(
   fun cancelOutOfServiceBed(
     outOfServiceBed: Cas1OutOfServiceBedEntity,
     notes: String?,
-  ) = validatedCasResult<Cas1OutOfServiceBedCancellationEntity> {
+  ): CasResult<Cas1OutOfServiceBedCancellationEntity> = validatedCasResult {
     if (outOfServiceBed.cancellation != null) {
       return generalError("This out-of-service bed has already been cancelled.")
     }
