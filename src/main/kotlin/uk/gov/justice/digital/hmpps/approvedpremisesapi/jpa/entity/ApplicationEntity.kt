@@ -265,6 +265,8 @@ interface ApprovedPremisesApplicationRepository : JpaRepository<ApprovedPremises
 
   fun findByCrnAndSubmittedAtIsNotNull(crn: String, limit: Limit): List<ApprovedPremisesApplicationEntity>
 
+  fun findByCrnOrderByCreatedAtDesc(crn: String): List<ApprovedPremisesApplicationEntity>
+
   @Query(
     """
     SELECT a.id
