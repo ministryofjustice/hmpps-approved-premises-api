@@ -105,6 +105,23 @@ class WebClientConfiguration(
     retryOnReadTimeout = true,
   )
 
+  @Bean(name = ["csraApiWebClient"])
+  fun csraApiWebClient(
+    authorizedClientManager: OAuth2AuthorizedClientManager,
+    webClientBuilder: WebClient.Builder,
+    @Value("\${services.cell-sharing-risk-assessment-api.base-url}") csraApiBaseUrl: String,
+  ) = WebClientConfig(
+    webClientBuilder
+      .authorisedWebClient(
+        authorizedClientManager = authorizedClientManager,
+        registrationId = "cell-sharing-risk-assessment-api",
+        url = csraApiBaseUrl,
+        timeout = Duration.ofMillis(defaultUpstreamTimeoutMs),
+        connectionTimeout = Duration.ofMillis(defaultUpstreamTimeoutMs),
+      ),
+    retryOnReadTimeout = true,
+  )
+
   @Bean(name = ["prisonerAlertsApiWebClient"])
   fun prisonerAlertsApiWebClient(
     authorizedClientManager: OAuth2AuthorizedClientManager,

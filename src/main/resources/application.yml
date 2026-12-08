@@ -117,6 +117,11 @@ spring:
             client-id: approved-premises-api
             client-secret: clientsecret
             authorization-grant-type: client_credentials
+          cell-sharing-risk-assessment-api:
+            provider: hmpps-auth
+            client-id: approved-premises-api
+            client-secret: clientsecret
+            authorization-grant-type: client_credentials
           prisoner-alerts-api:
             provider: hmpps-auth
             client-id: approved-premises-api
@@ -208,6 +213,8 @@ services:
     timeout-ms: 2000
   prisons-api:
     base-url: http://localhost:9570
+  cell-sharing-risk-assessment-api:
+    base-url: http://localhost:9590
   prisoner-alerts-api:
     base-url: http://localhost:9580
     timeout-ms: 4000

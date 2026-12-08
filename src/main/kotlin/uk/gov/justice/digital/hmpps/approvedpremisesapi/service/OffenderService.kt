@@ -2,16 +2,21 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.service
 
 import org.apache.commons.collections4.ListUtils
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CsraHistoryEntryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.CsraApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerAlertsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistoryRecord
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Adjudication
@@ -34,11 +39,13 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisoneralertsapi
 @Service
 class OffenderService(
   private val prisonsApiClient: PrisonsApiClient,
+  private val csraApiClient: CsraApiClient,
   private val inmateDetailService: InmateDetailService,
   private val prisionerAlertsApiClient: PrisonerAlertsApiClient,
   private val prisonerSearchClient: PrisonerSearchClient,
   private val apDeliusContextApiClient: ApDeliusContextApiClient,
   adjudicationsConfigBindingModel: PrisonAdjudicationsConfigBindingModel,
+  @Value("\${pagination.default-page-size}") private val defaultPageSize: Int,
   private val offenderRiskNoteParser: OffenderRiskNoteParser,
   private val caseService: CaseService,
   private val tierService: TierService,
@@ -270,6 +277,11 @@ class OffenderService(
     laoStrategy: LaoStrategy,
   ) = getPersonSummaryInfoResult(crn, laoStrategy).toCsraSummaries(crn)
 
+  fun getCsraHistoryForOffender(
+    crn: String,
+    laoStrategy: LaoStrategy,
+  ): CasResult<List<Cas1CsraHistoryEntryDto>> = getPersonSummaryInfoResult(crn, laoStrategy, includeTier = false).toCsraHistory(crn)
+
   private fun PersonSummaryInfoResult.toCsraSummaries(crn: String): CasResult<List<CsraSummary>> = when (this) {
     is PersonSummaryInfoResult.Success.Full -> {
       this.summary.nomsId?.let { nomsNumber ->
@@ -281,6 +293,47 @@ class OffenderService(
     is PersonSummaryInfoResult.Success.Restricted -> CasResult.Unauthorised()
     is PersonSummaryInfoResult.NotFound -> CasResult.NotFound("Person", crn)
   }
+
+  private fun PersonSummaryInfoResult.toCsraHistory(crn: String): CasResult<List<Cas1CsraHistoryEntryDto>> = when (this) {
+    is PersonSummaryInfoResult.Success.Full -> {
+      this.summary.nomsId?.let { nomsNumber ->
+        when (val history = getAllCsraHistory(nomsNumber, defaultPageSize, crn)) {
+          is CasResult.Success -> CasResult.Success(
+            history.value.flatMap { pageResult -> pageResult.content.map { it.toCas1CsraHistoryEntry() } },
+          )
+          is CasResult.Error -> history.reviseType()
+        }
+      } ?: CasResult.NotFound("Noms Number", crn)
+    }
+
+    is PersonSummaryInfoResult.Success.Restricted -> CasResult.Unauthorised()
+    is PersonSummaryInfoResult.NotFound -> CasResult.NotFound("Person", crn)
+  }
+
+  private fun getAllCsraHistory(nomsNumber: String, perPage: Int, crn: String): CasResult<List<CsraHistory>> {
+    var currentPage = 0
+    val historyPages = mutableListOf<CsraHistory>()
+
+    while (true) {
+      when (val history = csraApiClient.getCsraHistory(nomsNumber, currentPage, perPage).toCasResult(entityType = "CsraHistory", id = crn)) {
+        is CasResult.Success -> {
+          historyPages += history.value
+          currentPage += 1
+          if (currentPage >= history.value.totalPages) {
+            return CasResult.Success(historyPages)
+          }
+        }
+
+        is CasResult.Error -> return history.reviseType()
+      }
+    }
+  }
+
+  private fun CsraHistoryRecord.toCas1CsraHistoryEntry() = Cas1CsraHistoryEntryDto(
+    assessmentDate = if (this.finalRating != null) this.finalRecordedDate else this.provisionalRecordedDate,
+    classificationCode = this.finalRating ?: this.provisionalRating,
+    assessmentComment = if (this.finalRating != null) this.finalReviewComment else this.provisionalReviewComment,
+  )
 
   fun getOffenderSmokerStatus(crn: String): CasResult<Cas1SmokerStatusDto> {
     val nomsNumber = caseService.getCase(crn)?.nomsNumber
