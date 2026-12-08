@@ -569,7 +569,7 @@ class Cas1AssessmentEmailServiceTest {
             .withCreatedByUser(UserEntityFactory().withDefaultProbationRegion().produce())
             .produce(),
         )
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withAllocatedToUser(allocatedUser)
         .withSubmittedAt(null)
         .withReallocatedAt(null)

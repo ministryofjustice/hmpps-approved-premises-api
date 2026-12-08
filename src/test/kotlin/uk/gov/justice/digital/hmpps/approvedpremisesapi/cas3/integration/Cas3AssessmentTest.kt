@@ -960,7 +960,7 @@ class Cas3AssessmentTest : IntegrationTestBase() {
 
           val assessment =
             produceAndPersistAssessmentEntity(userEntity, application) {
-              withSummaryData("{\"num\":50,\"text\":\"Hello world!\"}")
+              withSummaryData("""{"num":50,"text":"Hello world!"}""")
             }
 
           webTestClient.get()
@@ -1147,7 +1147,7 @@ class Cas3AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = temporaryAccommodationAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
           assertThat(persistedAssessment.completedAt).isNull()
 
@@ -1206,7 +1206,7 @@ class Cas3AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = temporaryAccommodationAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.REJECTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
           assertThat(persistedAssessment.completedAt).isNull()
           assertThat(persistedAssessment.referralRejectionReason).isEqualTo(referralRejectionReason)
@@ -1259,7 +1259,7 @@ class Cas3AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = temporaryAccommodationAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.REJECTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
           assertThat(persistedAssessment.completedAt).isNull()
           assertThat(persistedAssessment.referralRejectionReason).isEqualTo(referralRejectionReason2)

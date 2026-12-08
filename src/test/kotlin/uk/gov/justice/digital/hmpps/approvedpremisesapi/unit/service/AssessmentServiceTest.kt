@@ -645,7 +645,7 @@ class AssessmentServiceTest {
       val result = assessmentService.createTemporaryAccommodationAssessment(application, summaryData)
 
       assertAssessmentHasSystemNote(result, actingUser, ReferralHistorySystemNoteType.SUBMITTED)
-      assertThat(result.summaryData).isEqualTo("{\"num\":50,\"text\":\"Hello world!\"}")
+      assertThat(result.summaryData).isEqualTo("""{"num":50,"text":"Hello world!"}""")
 
       verify { assessmentRepositoryMock.save(match { it.application == application }) }
     }

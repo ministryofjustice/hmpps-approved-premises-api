@@ -58,7 +58,7 @@ open class Cas3SarTestBase : SubjectAccessRequestServiceTestBase() {
     withRejectionRationale("rejected as no good")
     withSubmittedAt(OffsetDateTime.parse(SUBMITTED_AT))
     withDueAt(OffsetDateTime.parse(DUE_AT))
-    withSummaryData("{\"isAbleToShare\": false, \"releaseType\": \"licence\"}")
+    withSummaryData("""{"isAbleToShare": false, "releaseType": "licence"}""")
     withCompletedAt(OffsetDateTime.parse(SUBMITTED_AT))
     withReferralRejectionReason(
       referralRejectionReasonEntityFactory.produceAndPersist {

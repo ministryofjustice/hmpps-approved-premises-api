@@ -29,8 +29,8 @@ class Cas1FurtherInfoBugFixSeedJob(
       ?: error("Assessment with identifier '${row.assessmentId}' does not exist")
 
     val updatedJson = assessment.data?.replace(
-      Regex("sufficient-information-confirm\"\\s*:\\s*\\{\\s*\"confirm\"\\s*:\\s*\"no\"\\s*}"),
-      "sufficient-information-confirm\":{\"confirm\":\"yes\"}",
+      Regex("""sufficient-information-confirm"\s*:\s*\{\s*"confirm"\s*:\s*"no"\s*}"""),
+      """sufficient-information-confirm":{"confirm":"yes"}""",
     )
 
     if (updatedJson != null) {

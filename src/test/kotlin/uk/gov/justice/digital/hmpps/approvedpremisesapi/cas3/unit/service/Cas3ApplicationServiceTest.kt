@@ -1187,7 +1187,7 @@ class Cas3ApplicationServiceTest {
         )
       } returns TemporaryAccommodationAssessmentEntityFactory()
         .withApplication(application)
-        .withSummaryData("{\"num\":50,\"text\":\"Hello world!\"}")
+        .withSummaryData("""{"num":50,"text":"Hello world!"}""")
         .produce()
 
       every { mockCas3DomainEventService.saveReferralSubmittedEvent(any()) } just Runs
@@ -1243,7 +1243,7 @@ class Cas3ApplicationServiceTest {
         )
       } returns TemporaryAccommodationAssessmentEntityFactory()
         .withApplication(application)
-        .withSummaryData("{\"num\":50,\"text\":\"Hello world!\"}")
+        .withSummaryData("""{"num":50,"text":"Hello world!"}""")
         .produce()
 
       every { mockCas3DomainEventService.saveReferralSubmittedEvent(any()) } just Runs

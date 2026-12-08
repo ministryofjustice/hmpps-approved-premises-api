@@ -573,12 +573,12 @@ class Cas3AssessmentServiceTest {
 
       every { assessmentReferralHistoryNoteRepositoryMock.save(any()) } returnsArgument 0
 
-      val result = assessmentService.acceptAssessment(user, assessmentId, "{\"test\": \"data\"}")
+      val result = assessmentService.acceptAssessment(user, assessmentId, """{"test": "data"}""")
 
       assertThatCasResult(result).isSuccess().with { updatedAssessment ->
         assertThat(updatedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
         assertThat(updatedAssessment.submittedAt).isNotNull()
-        assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
+        assertThat(updatedAssessment.document).isEqualTo("""{"test": "data"}""")
         assertThat(updatedAssessment.completedAt).isNull()
         assertAssessmentHasSystemNote(assessment, user, ReferralHistorySystemNoteType.READY_TO_PLACE)
       }
@@ -643,7 +643,7 @@ class Cas3AssessmentServiceTest {
         assessment.application.crn,
       )
 
-      val result = assessmentService.acceptAssessment(user, assessmentId, "{\"test\": \"data\"}")
+      val result = assessmentService.acceptAssessment(user, assessmentId, """{"test": "data"}""")
 
       assertThatCasResult(result).isUnauthorised()
     }
@@ -727,7 +727,7 @@ class Cas3AssessmentServiceTest {
         .withId(assessmentId)
         .withApplication(application)
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       every { temporaryAccommodationAssessmentRepositoryMock.findByIdOrNull(assessmentId) } returns assessment
@@ -745,7 +745,7 @@ class Cas3AssessmentServiceTest {
         )
       } returns PersonSummaryInfoResult.NotFound(assessment.application.crn)
 
-      val result = assessmentService.rejectAssessment(user, assessmentId, "{\"test\": \"data\"}", "reasoning")
+      val result = assessmentService.rejectAssessment(user, assessmentId, """{"test": "data"}""", "reasoning")
 
       assertThat(result is CasResult.Unauthorised).isTrue
     }
@@ -772,7 +772,7 @@ class Cas3AssessmentServiceTest {
             .produce(),
         )
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       val referralRejectionReason = ReferralRejectionReasonEntityFactory()
@@ -805,7 +805,7 @@ class Cas3AssessmentServiceTest {
       val result = assessmentService.rejectAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         "reasoning",
         referralRejectionReasonId,
         "referral rejection reason detail",
@@ -818,7 +818,7 @@ class Cas3AssessmentServiceTest {
       assertThat(updatedAssessment.decision).isEqualTo(AssessmentDecision.REJECTED)
       assertThat(updatedAssessment.rejectionRationale).isEqualTo("reasoning")
       assertThat(updatedAssessment.submittedAt).isNotNull()
-      assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
+      assertThat(updatedAssessment.document).isEqualTo("""{"test": "data"}""")
       assertThat(updatedAssessment.referralRejectionReason?.id).isEqualTo(referralRejectionReasonId)
       assertThat(updatedAssessment.referralRejectionReasonDetail).isEqualTo("referral rejection reason detail")
       assertThat(updatedAssessment.completedAt).isNull()
@@ -936,7 +936,7 @@ class Cas3AssessmentServiceTest {
             .produce(),
         )
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       every { userAccessServiceMock.userCanViewCas3Assessment(any(), any()) } returns true

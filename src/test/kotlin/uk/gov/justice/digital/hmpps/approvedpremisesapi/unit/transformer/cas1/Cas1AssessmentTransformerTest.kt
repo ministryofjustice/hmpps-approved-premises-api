@@ -97,7 +97,7 @@ class Cas1AssessmentTransformerTest {
     .withId(UUID.fromString("7d0d3b38-5bc3-45c7-95eb-4d714cbd0db1"))
     .withDecision(JpaAssessmentDecision.REJECTED)
     .withRejectionRationale("reasoning")
-    .withData("{\"data\": \"something\"}")
+    .withData("""{"data": "something"}""")
     .withCreatedAt(OffsetDateTime.parse("2022-12-14T12:05:00Z"))
     .withSubmittedAt(OffsetDateTime.parse("2022-12-14T12:06:00Z"))
     .withAllocatedToUser(allocatedToUser)
@@ -123,8 +123,8 @@ class Cas1AssessmentTransformerTest {
     @Test
     fun `transformJpaToCas1Assessment transforms correctly`() {
       val assessment = approvedPremisesAssessmentFactory
-        .withData("{ \"some\": \"data\" }")
-        .withDocument("{ \"some\": \"doc\" }")
+        .withData("""{ "some": "data" }""")
+        .withDocument("""{ "some": "doc" }""")
         .produce()
 
       val result = cas1AssessmentTransformer.transformJpaToCas1Assessment(assessment, mockk())
@@ -136,8 +136,8 @@ class Cas1AssessmentTransformerTest {
       assertThat(result.submittedAt).isEqualTo(Instant.parse("2022-12-14T12:06:00Z"))
       assertThat(result.allocatedToStaffMember).isEqualTo(approvedPremisesUser)
       assertThat(result.createdFromAppeal).isEqualTo(assessment.createdFromAppeal)
-      assertThat(result.data.toString()).isEqualTo("{\"some\":\"data\"}")
-      assertThat(result.document.toString()).isEqualTo("{\"some\":\"doc\"}")
+      assertThat(result.data.toString()).isEqualTo("""{"some":"data"}""")
+      assertThat(result.document.toString()).isEqualTo("""{"some":"doc"}""")
 
       verify { mockUserTransformer.transformCas1JpaToApi(allocatedToUser) }
     }
@@ -224,7 +224,7 @@ class Cas1AssessmentTransformerTest {
     @Test
     fun `transformJpaToCas1Assessment for Approved Premises sets an inProgress status when there is no decision and the assessment has data`() {
       val assessment = approvedPremisesAssessmentFactory
-        .withData("{\"data\": \"something\"}")
+        .withData("""{"data": "something"}""")
         .withDecision(null)
         .produce()
 

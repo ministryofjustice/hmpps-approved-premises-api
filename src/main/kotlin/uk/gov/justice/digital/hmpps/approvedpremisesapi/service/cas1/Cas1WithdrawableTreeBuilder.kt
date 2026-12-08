@@ -127,7 +127,11 @@ data class WithdrawableTree(
 
   fun render(includeIds: Boolean = true): String = "${rootNode.render(0,includeIds)}\nNotes: ${notes()}\n"
 
-  override fun toString(): String = "\n\n${render()}\n"
+  override fun toString(): String = buildString {
+    appendLine()
+    appendLine()
+    appendLine(render())
+  }
 }
 
 data class WithdrawableTreeNode(
@@ -156,7 +160,11 @@ data class WithdrawableTreeNode(
 
   fun blockedReasons(): Set<BlockingReason> = setOfNotNull(status.blockingReason) + children.flatMap { it.blockedReasons() }.toSet()
 
-  override fun toString(): String = "\n\n${render(0)}\n"
+  override fun toString(): String = buildString {
+    appendLine()
+    appendLine()
+    appendLine(render(0))
+  }
 
   fun simpleDescription(): String = "$entityType $entityId (application $applicationId)"
 
