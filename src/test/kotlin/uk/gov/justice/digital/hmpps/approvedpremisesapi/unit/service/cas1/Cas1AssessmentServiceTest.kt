@@ -663,7 +663,7 @@ class Cas1AssessmentServiceTest {
       } returns
         PersonSummaryInfoResult.Success.Full(assessment.application.crn, CaseSummaryFactory().produce(), tier = null)
 
-      val result = cas1AssessmentService.updateAssessment(user, assessment.id, "{\"test\": \"data\"}")
+      val result = cas1AssessmentService.updateAssessment(user, assessment.id, """{"test": "data"}""")
 
       assertThatCasResult(result).isGeneralValidationError("An assessment must be allocated to a user to be updated")
     }
@@ -690,7 +690,7 @@ class Cas1AssessmentServiceTest {
       } returns
         PersonSummaryInfoResult.Success.Full(assessment.application.crn, CaseSummaryFactory().produce(), tier = null)
 
-      val result = cas1AssessmentService.updateAssessment(user, assessment.id, "{\"test\": \"data\"}")
+      val result = cas1AssessmentService.updateAssessment(user, assessment.id, """{"test": "data"}""")
 
       assertThatCasResult(result).isUnauthorised("The assessment can only be updated by the allocated user")
     }
@@ -817,7 +817,7 @@ class Cas1AssessmentServiceTest {
         )
       } returns PersonSummaryInfoResult.NotFound(assessment.application.crn)
 
-      val result = cas1AssessmentService.updateAssessment(user, assessment.id, "{\"test\": \"data\"}")
+      val result = cas1AssessmentService.updateAssessment(user, assessment.id, """{"test": "data"}""")
 
       assertThatCasResult(result).isUnauthorised()
     }
@@ -845,10 +845,10 @@ class Cas1AssessmentServiceTest {
       } returns
         PersonSummaryInfoResult.Success.Full(assessment.application.crn, CaseSummaryFactory().produce(), tier = null)
 
-      val result = cas1AssessmentService.updateAssessment(user, assessment.id, "{\"test\": \"data\"}")
+      val result = cas1AssessmentService.updateAssessment(user, assessment.id, """{"test": "data"}""")
 
       assertThatCasResult(result).isSuccess().with {
-        assertThat(it.data).isEqualTo("{\"test\": \"data\"}")
+        assertThat(it.data).isEqualTo("""{"test": "data"}""")
       }
     }
   }
@@ -886,7 +886,7 @@ class Cas1AssessmentServiceTest {
             .produce(),
         )
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
 
       placementRequirements = PlacementRequirements(
         type = ApType.esap,
@@ -925,7 +925,7 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         placementRequirements,
         null,
         null,
@@ -963,7 +963,7 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         placementRequirements,
         null,
         null,
@@ -1112,7 +1112,7 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         placementRequirements,
         null,
         null,
@@ -1180,7 +1180,7 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         placementRequirements,
         null,
         null,
@@ -1191,7 +1191,7 @@ class Cas1AssessmentServiceTest {
 
         assertThat(updatedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
         assertThat(updatedAssessment.submittedAt).isNotNull()
-        assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
+        assertThat(updatedAssessment.document).isEqualTo("""{"test": "data"}""")
 
         verify(exactly = 0) {
           cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(any(), any(), any(), any())
@@ -1281,7 +1281,7 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.acceptAssessment(
         user,
         assessmentId,
-        "{\"test\": \"data\"}",
+        """{"test": "data"}""",
         placementRequirements,
         placementDates,
         notes,
@@ -1290,7 +1290,7 @@ class Cas1AssessmentServiceTest {
       assertThatCasResult(result).isSuccess().with { updatedAssessment ->
         assertThat(updatedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
         assertThat(updatedAssessment.submittedAt).isNotNull()
-        assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
+        assertThat(updatedAssessment.document).isEqualTo("""{"test": "data"}""")
 
         verify(exactly = 1) {
           cas1PlacementApplicationServiceMock.applicationAuthorisedWithInitialRequestForPlacement(
@@ -1490,7 +1490,7 @@ class Cas1AssessmentServiceTest {
         .withId(assessmentId)
         .withApplication(application)
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessmentId) } returns LockableAssessmentEntity(assessmentId)
@@ -1506,7 +1506,7 @@ class Cas1AssessmentServiceTest {
           user.cas1LaoStrategy(),
         )
       } returns PersonSummaryInfoResult.NotFound(assessment.application.crn)
-      val result = cas1AssessmentService.rejectAssessment(user, assessmentId, "{\"test\": \"data\"}", "reasoning")
+      val result = cas1AssessmentService.rejectAssessment(user, assessmentId, """{"test": "data"}""", "reasoning")
 
       assertThat(result is CasResult.Unauthorised).isTrue
     }
@@ -1519,7 +1519,7 @@ class Cas1AssessmentServiceTest {
         .withId(assessmentId)
         .withApplication(application)
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessmentId) } returns LockableAssessmentEntity(assessmentId)
@@ -1560,7 +1560,7 @@ class Cas1AssessmentServiceTest {
           tier = null,
         )
 
-      val result = cas1AssessmentService.rejectAssessment(user, assessmentId, "{\"test\": \"data\"}", "reasoning")
+      val result = cas1AssessmentService.rejectAssessment(user, assessmentId, """{"test": "data"}""", "reasoning")
 
       assertThat(result is CasResult.Success).isTrue
       result as CasResult.Success
@@ -1568,7 +1568,7 @@ class Cas1AssessmentServiceTest {
       assertThat(updatedAssessment.decision).isEqualTo(AssessmentDecision.REJECTED)
       assertThat(updatedAssessment.rejectionRationale).isEqualTo("reasoning")
       assertThat(updatedAssessment.submittedAt).isNotNull()
-      assertThat(updatedAssessment.document).isEqualTo("{\"test\": \"data\"}")
+      assertThat(updatedAssessment.document).isEqualTo("""{"test": "data"}""")
 
       verify(exactly = 1) {
         cas1AssessmentDomainEventService.assessmentRejected(
@@ -1608,7 +1608,7 @@ class Cas1AssessmentServiceTest {
       val assessment = ApprovedPremisesAssessmentEntityFactory()
         .withId(assessmentId)
         .withApplication(application)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withAllocatedToUser(allocatedUser)
         .withSubmittedAt(null)
         .withReallocatedAt(null)
@@ -1641,7 +1641,7 @@ class Cas1AssessmentServiceTest {
       val assessment = ApprovedPremisesAssessmentEntityFactory()
         .withId(assessmentId)
         .withApplication(application)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withAllocatedToUser(allocatedUser)
         .withSubmittedAt(null)
         .withReallocatedAt(null)
@@ -1674,7 +1674,7 @@ class Cas1AssessmentServiceTest {
       val assessment = ApprovedPremisesAssessmentEntityFactory()
         .withId(assessmentId)
         .withApplication(application)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withAllocatedToUser(allocatedUser)
         .withSubmittedAt(OffsetDateTime.now())
         .withReallocatedAt(null)
@@ -1707,7 +1707,7 @@ class Cas1AssessmentServiceTest {
       val assessment = ApprovedPremisesAssessmentEntityFactory()
         .withId(assessmentId)
         .withApplication(application)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withAllocatedToUser(allocatedUser)
         .withSubmittedAt(null)
         .withReallocatedAt(OffsetDateTime.now())

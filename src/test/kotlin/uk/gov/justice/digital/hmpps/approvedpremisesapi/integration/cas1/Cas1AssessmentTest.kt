@@ -1213,7 +1213,7 @@ class Cas1AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = approvedPremisesAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
           assertThat(persistedAssessment.agreeWithShortNoticeReason).isTrue
           assertThat(persistedAssessment.agreeWithShortNoticeReasonComments).isEqualTo("comments")
@@ -1223,7 +1223,7 @@ class Cas1AssessmentTest : IntegrationTestBase() {
             domainEventAsserter.blockForEmittedDomainEvent(DomainEventType.APPROVED_PREMISES_APPLICATION_ASSESSED)
 
           assertThat(emittedMessage.description).isEqualTo("An application has been assessed for an Approved Premises placement")
-          assertThat(emittedMessage.detailUrl).matches("http://api/events/application-assessed/[0-9a-fA-F]{8}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{12}")
+          assertThat(emittedMessage.detailUrl).matches("""http://api/events/application-assessed/[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}""")
           assertThat(emittedMessage.additionalInformation.applicationId).isEqualTo(assessment.application.id)
           assertThat(emittedMessage.personReference.identifiers).containsExactlyInAnyOrder(
             SnsEventPersonReference("CRN", offenderDetails.otherIds.crn),
@@ -1331,14 +1331,14 @@ class Cas1AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = approvedPremisesAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.ACCEPTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
 
           val emittedMessage =
             domainEventAsserter.blockForEmittedDomainEvent(DomainEventType.APPROVED_PREMISES_APPLICATION_ASSESSED)
 
           assertThat(emittedMessage.description).isEqualTo("An application has been assessed for an Approved Premises placement")
-          assertThat(emittedMessage.detailUrl).matches("http://api/events/application-assessed/[0-9a-fA-F]{8}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{12}")
+          assertThat(emittedMessage.detailUrl).matches("""http://api/events/application-assessed/[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}""")
           assertThat(emittedMessage.additionalInformation.applicationId).isEqualTo(assessment.application.id)
           assertThat(emittedMessage.personReference.identifiers).containsExactlyInAnyOrder(
             SnsEventPersonReference("CRN", offenderDetails.otherIds.crn),
@@ -1520,7 +1520,7 @@ class Cas1AssessmentTest : IntegrationTestBase() {
 
           val persistedAssessment = approvedPremisesAssessmentRepository.findByIdOrNull(assessment.id)!!
           assertThat(persistedAssessment.decision).isEqualTo(AssessmentDecision.REJECTED)
-          assertThat(persistedAssessment.document).isEqualTo("{\"document\":\"value\"}")
+          assertThat(persistedAssessment.document).isEqualTo("""{"document":"value"}""")
           assertThat(persistedAssessment.submittedAt).isNotNull
           assertThat(persistedAssessment.agreeWithShortNoticeReason).isFalse
           assertThat(persistedAssessment.agreeWithShortNoticeReasonComments).isEqualTo("rejection comments")
@@ -1530,7 +1530,7 @@ class Cas1AssessmentTest : IntegrationTestBase() {
             snsDomainEventListener.blockForMessage(DomainEventType.APPROVED_PREMISES_APPLICATION_ASSESSED)
 
           assertThat(emittedMessage.description).isEqualTo("An application has been assessed for an Approved Premises placement")
-          assertThat(emittedMessage.detailUrl).matches("http://api/events/application-assessed/[0-9a-fA-F]{8}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{4}\\b-[0-9a-fA-F]{12}")
+          assertThat(emittedMessage.detailUrl).matches("""http://api/events/application-assessed/[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}""")
           assertThat(emittedMessage.additionalInformation.applicationId).isEqualTo(assessment.application.id)
           assertThat(emittedMessage.personReference.identifiers).containsExactlyInAnyOrder(
             SnsEventPersonReference("CRN", offenderDetails.otherIds.crn),

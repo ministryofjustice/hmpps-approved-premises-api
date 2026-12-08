@@ -139,7 +139,7 @@ class Cas1RequestForPlacementReportTest : InitialiseDatabasePerClassTestBase() {
       .exchange()
       .expectStatus()
       .isOk
-      .expectHeader().valuesMatch("content-disposition", "attachment; filename=\"requests-for-placement-$startDate-to-$endDate-\\d{8}_\\d{4}.csv\"")
+      .expectHeader().valuesMatch("content-disposition", """attachment; filename="requests-for-placement-$startDate-to-$endDate-\d{8}_\d{4}.csv"""")
       .expectBody()
       .consumeWith {
         val actual = DataFrame
@@ -177,7 +177,7 @@ class Cas1RequestForPlacementReportTest : InitialiseDatabasePerClassTestBase() {
       .exchange()
       .expectStatus()
       .isOk
-      .expectHeader().valuesMatch("content-disposition", "attachment; filename=\"requests-for-placement-with-pii-$startDate-to-$endDate-\\d{8}_\\d{4}.csv\"")
+      .expectHeader().valuesMatch("content-disposition", """attachment; filename="requests-for-placement-with-pii-$startDate-to-$endDate-\d{8}_\d{4}.csv"""")
       .expectBody()
       .consumeWith { response ->
         val completeCsvString = response.responseBody!!.inputStream().bufferedReader().use { it.readText() }
@@ -223,7 +223,7 @@ class Cas1RequestForPlacementReportTest : InitialiseDatabasePerClassTestBase() {
       .exchange()
       .expectStatus()
       .isOk
-      .expectHeader().valuesMatch("content-disposition", "attachment; filename=\"requests-for-placement-$startDate-to-$endDate-\\d{8}_\\d{4}.csv\"")
+      .expectHeader().valuesMatch("content-disposition", """attachment; filename="requests-for-placement-$startDate-to-$endDate-\d{8}_\d{4}.csv"""")
       .expectBody()
       .consumeWith { response ->
         val completeCsvString = response.responseBody!!.inputStream().bufferedReader().use { it.readText() }

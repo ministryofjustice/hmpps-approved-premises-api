@@ -618,7 +618,7 @@ class Cas3UpdatePremisesArchiveDateSeedJobTest : SeedTestBase() {
 
   private fun assertDomainEventEndDate(domainEvent: DomainEventEntity, date: LocalDate) {
     val persistedDomainEvent = domainEventRepository.findById(domainEvent.id).get()
-    val expectedDomainEventData = domainEvent.data.replace("\"endDate\":\"$currentDate\"", "\"endDate\":\"$date\"")
+    val expectedDomainEventData = domainEvent.data.replace(""""endDate":"$currentDate"""", """"endDate":"$date"""")
     assertThat(jsonMapper.readTree(persistedDomainEvent.data)).isEqualTo(jsonMapper.readTree(expectedDomainEventData))
     assertThat(persistedDomainEvent.occurredAt).isEqualTo(domainEvent.occurredAt)
     assertThat(persistedDomainEvent.cas3TransactionId).isEqualTo(domainEvent.cas3TransactionId)

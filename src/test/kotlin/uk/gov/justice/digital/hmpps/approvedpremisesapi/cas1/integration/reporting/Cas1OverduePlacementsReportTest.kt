@@ -148,7 +148,7 @@ class Cas1OverduePlacementsReportTest : InitialiseDatabasePerClassTestBase() {
       .isOk
       .expectHeader().valuesMatch(
         "content-disposition",
-        "attachment; filename=\"overdue-placements-$startDate-to-$endDate-\\d{8}_\\d{4}.csv\"",
+        """attachment; filename="overdue-placements-$startDate-to-$endDate-\d{8}_\d{4}.csv"""",
       )
       .expectBody()
       .consumeWith {

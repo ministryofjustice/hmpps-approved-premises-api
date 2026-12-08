@@ -192,7 +192,7 @@ class Cas1OutOfServiceBedsReportTest : InitialiseDatabasePerClassTestBase() {
       .isOk
       .expectHeader().valuesMatch(
         "content-disposition",
-        "attachment; filename=\"out-of-service-beds-$startDate-to-$endDate-\\d{8}_\\d{4}.xlsx\"",
+        """attachment; filename="out-of-service-beds-$startDate-to-$endDate-\d{8}_\d{4}.xlsx"""",
       )
       .expectBody()
       .consumeWith {
@@ -271,7 +271,7 @@ class Cas1OutOfServiceBedsReportTest : InitialiseDatabasePerClassTestBase() {
       .isOk
       .expectHeader().valuesMatch(
         "content-disposition",
-        "attachment; filename=\"out-of-service-beds-with-pii-$startDate-to-$endDate-\\d{8}_\\d{4}.xlsx\"",
+        """attachment; filename="out-of-service-beds-with-pii-$startDate-to-$endDate-\d{8}_\d{4}.xlsx"""",
       )
       .expectBody()
       .consumeWith {

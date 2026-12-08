@@ -194,7 +194,7 @@ class DailyMetricsReportTest : IntegrationTestBase() {
         .isOk
         .expectHeader().valuesMatch(
           "content-disposition",
-          "attachment; filename=\"daily-metrics-$startDate-to-$endDate-\\d{8}_\\d{4}.csv\"",
+          """attachment; filename="daily-metrics-$startDate-to-$endDate-\d{8}_\d{4}.csv"""",
         )
         .expectBody()
         .consumeWith {

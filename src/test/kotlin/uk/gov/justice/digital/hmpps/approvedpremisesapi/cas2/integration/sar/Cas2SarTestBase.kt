@@ -62,7 +62,7 @@ open class Cas2SarTestBase : SubjectAccessRequestServiceTestBase() {
   "bail_hearing_date": ${if (application.serviceOrigin == Cas2ServiceOrigin.BAIL) "\"${application.bailHearingDate}\"" else "null"}
   ${
     if (application.serviceOrigin == Cas2ServiceOrigin.BAIL) {
-      ",\n  \"cohort_long_display_name\": ${application.cohort?.longDisplayName?.let { "\"$it\"" } ?: "null"}"
+      """, "cohort_long_display_name": ${application.cohort?.longDisplayName?.let { "\"$it\"" } ?: "null"}"""
     } else {
       ""
     }

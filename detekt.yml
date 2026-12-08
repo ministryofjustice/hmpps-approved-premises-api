@@ -13,9 +13,11 @@ naming:
       - '**/dto/**'
 
 performance:
-  CouldBeSequence:
-    active: true
   UnnecessaryPartOfBinaryExpression:
+    active: true
+
+standard-library:
+  CouldBeSequence:
     active: true
 
 style:

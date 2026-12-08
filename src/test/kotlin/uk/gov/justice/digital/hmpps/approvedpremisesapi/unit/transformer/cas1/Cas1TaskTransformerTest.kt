@@ -164,7 +164,7 @@ class Cas1TaskTransformerTest {
     fun `In Progress assessment is correctly transformed`() {
       val assessment = assessmentFactory
         .withDecision(null)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       val result = taskTransformer.transformAssessmentToTask(
@@ -181,7 +181,7 @@ class Cas1TaskTransformerTest {
       val assessment = assessmentFactory
         .withDecision(AssessmentDecision.ACCEPTED)
         .withSubmittedAt(submittedAt)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .produce()
 
       val apiDecision = uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.AssessmentDecision.accepted
@@ -205,7 +205,7 @@ class Cas1TaskTransformerTest {
         .produce()
       val assessment = assessmentFactory
         .withDecision(null)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withApplication(application)
         .produce()
 

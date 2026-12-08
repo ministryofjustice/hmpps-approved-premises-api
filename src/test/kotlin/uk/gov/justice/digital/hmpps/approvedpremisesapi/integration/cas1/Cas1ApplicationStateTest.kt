@@ -463,7 +463,7 @@ class Cas1ApplicationStateTest : InitialiseDatabasePerClassTestBase() {
 
   private fun submitApplication(hasArrival: Boolean = true) {
     val application = realApplicationRepository.findByIdOrNull(applicationId) as ApprovedPremisesApplicationEntity
-    application.data = "{\"data\": \"something\"}"
+    application.data = """{"data": "something"}"""
     val arrivalDate = if (hasArrival) {
       LocalDate.now().plusMonths(7)
     } else {

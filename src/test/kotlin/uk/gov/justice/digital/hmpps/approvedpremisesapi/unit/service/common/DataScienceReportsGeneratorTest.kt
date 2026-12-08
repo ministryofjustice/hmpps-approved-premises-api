@@ -59,7 +59,7 @@ class DataScienceReportsGeneratorTest {
       assertThat(report.documentSubType).isEqualTo(CasDocumentSubType.CAS1)
       assertThat(report.filename).isEqualTo("cas1_data_science_report_20261008_143000.csv")
       assertThat(tempFile).exists()
-      assertThat(tempFile.readText()).contains("\"header1\",\"header2\"")
+      assertThat(tempFile.readText()).contains(""""header1","header2"""")
 
       verify(exactly = 1) { cas1Repo.generate(any()) }
     } finally {

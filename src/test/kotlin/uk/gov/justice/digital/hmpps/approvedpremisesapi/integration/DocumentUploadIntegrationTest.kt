@@ -71,9 +71,9 @@ class DocumentUploadIntegrationTest : IntegrationTestBase() {
     }
 
     assertThat(capturedRequests).hasSize(3)
-    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("2026-10-07/cas1_data_science_report_\\d{8}_\\d{6}\\.csv")) }
-    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("2026-10-07/cas2_data_science_report_\\d{8}_\\d{6}\\.csv")) }
-    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("2026-10-07/cas3_data_science_report_\\d{8}_\\d{6}\\.csv")) }
+    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("""2026-10-07/cas1_data_science_report_\d{8}_\d{6}\.csv""")) }
+    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("""2026-10-07/cas2_data_science_report_\d{8}_\d{6}\.csv""")) }
+    assertThat(capturedRequests.map { it.key() }).anyMatch { it.matches(Regex("""2026-10-07/cas3_data_science_report_\d{8}_\d{6}\.csv""")) }
     assertThat(capturedRequests.map { it.bucket() }).allMatch { it == "test-bucket" }
     assertThat(capturedRequests.map { it.contentType() }).allMatch { it == "text/csv" }
   }
@@ -100,7 +100,7 @@ class DocumentUploadIntegrationTest : IntegrationTestBase() {
 
     dataScienceReportsPublishingService.generateAndUploadReport(CasDocumentSubType.CAS1, executionDate)
 
-    assertThat(capturedKey).matches("2026-10-08/cas1_data_science_report_\\d{8}_\\d{6}\\.csv")
+    assertThat(capturedKey).matches("""2026-10-08/cas1_data_science_report_\d{8}_\d{6}\.csv""")
     assertThat(capturedBucket).isEqualTo("test-bucket")
     assertThat(capturedContent).contains(createdEntities.cas1.application.crn)
   }

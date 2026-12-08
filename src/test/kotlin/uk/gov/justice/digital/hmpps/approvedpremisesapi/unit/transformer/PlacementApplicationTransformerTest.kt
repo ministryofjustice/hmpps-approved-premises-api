@@ -85,8 +85,8 @@ class PlacementApplicationTransformerTest {
 
   @Test
   fun `transformJpaToApi converts correctly when there is data, document, expected arrival and duration dates`() {
-    val data = "{\"data\": \"something\"}"
-    val document = "{\"document\": \"something\"}"
+    val data = """{"data": "something"}"""
+    val document = """{"document": "something"}"""
     val placementApplication = PlacementApplicationEntityFactory()
       .withCreatedByUser(user)
       .withApplication(applicationMock)
@@ -111,8 +111,8 @@ class PlacementApplicationTransformerTest {
 
   @Test
   fun `converts correctly when submitting but requested duration is null`() {
-    val data = "{\"data\": \"something\"}"
-    val document = "{\"document\": \"something\"}"
+    val data = """{"data": "something"}"""
+    val document = """{"document": "something"}"""
     val placementApplication = PlacementApplicationEntityFactory()
       .withCreatedByUser(user)
       .withApplication(applicationMock)
@@ -133,8 +133,8 @@ class PlacementApplicationTransformerTest {
 
   @Test
   fun `transformJpaToApi returns canBeWithdrawn false if already withdrawn`() {
-    val data = "{\"data\": \"something\"}"
-    val document = "{\"document\": \"something\"}"
+    val data = """{"data": "something"}"""
+    val document = """{"document": "something"}"""
     val placementApplication = PlacementApplicationEntityFactory()
       .withCreatedByUser(user)
       .withApplication(applicationMock)

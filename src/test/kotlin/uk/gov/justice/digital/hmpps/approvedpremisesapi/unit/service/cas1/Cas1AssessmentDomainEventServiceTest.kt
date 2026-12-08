@@ -206,7 +206,7 @@ class Cas1AssessmentDomainEventServiceTest {
             .produce(),
         )
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withSubmittedAt(OffsetDateTime.now())
         .produce()
 
@@ -309,7 +309,7 @@ class Cas1AssessmentDomainEventServiceTest {
         .withId(assessmentId)
         .withApplication(application)
         .withAllocatedToUser(user)
-        .withData("{\"test\": \"data\"}")
+        .withData("""{"test": "data"}""")
         .withDecision(AssessmentDecision.REJECTED)
         .withRejectionRationale("reasoning")
         .produce()
@@ -465,7 +465,7 @@ class Cas1AssessmentDomainEventServiceTest {
           .withCreatedByUser(UserEntityFactory().withDefaultProbationRegion().produce())
           .produce(),
       )
-      .withData("{\"test\": \"data\"}")
+      .withData("""{"test": "data"}""")
       .withAllocatedToUser(allocatedUser)
       .withReallocatedAt(null)
       .withIsWithdrawn(false)

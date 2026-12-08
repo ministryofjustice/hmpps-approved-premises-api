@@ -19,9 +19,11 @@ class SeedCharacteristicsTest : SeedTestBase() {
   fun `Attempting to seed characteristic with missing characteristic_name field fails and logs error`() {
     seed(
       SeedFileType.characteristics,
-      "characteristic_property_name,characteristic_name,service_scope,model_scope\n" +
-        "hasWideDoor,Is the door to this room at least 900mm wide?,approved-premises,room\n" +
-        "hasWideDoor,,temporary-accommodation,room\n",
+      """
+        characteristic_property_name,characteristic_name,service_scope,model_scope
+        hasWideDoor,Is the door to this room at least 900mm wide?,approved-premises,room
+        hasWideDoor,,temporary-accommodation,room
+      """.trimIndent(),
     )
 
     assertThat(cas1CharacteristicRepository.count()).isEqualTo(0)
@@ -38,9 +40,11 @@ class SeedCharacteristicsTest : SeedTestBase() {
   fun `Attempting to seed characteristic with unknown scope field fails and logs error`() {
     seed(
       SeedFileType.characteristics,
-      "characteristic_property_name,characteristic_name,service_scope,model_scope\n" +
-        "hasWideDoor,Is the door to this room at least 900mm wide?,foo,room\n" +
-        "hasWideDoor,Is the entrance wide?,temporary-accommodation,bar\n",
+      """
+        characteristic_property_name,characteristic_name,service_scope,model_scope
+        hasWideDoor,Is the door to this room at least 900mm wide?,foo,room
+        hasWideDoor,Is the entrance wide?,temporary-accommodation,bar
+      """.trimIndent(),
     )
 
     assertThat(cas1CharacteristicRepository.count()).isEqualTo(0)
@@ -57,9 +61,11 @@ class SeedCharacteristicsTest : SeedTestBase() {
   fun `Attempting to seed characteristic missing either scope field fails and logs error`() {
     seed(
       SeedFileType.characteristics,
-      "characteristic_property_name,characteristic_name,service_scope,model_scope\n" +
-        "hasWideDoor,Is the door to this room at least 900mm wide?,,room\n" +
-        "hasWideDoor,Is the entrance wide?,temporary-accommodation,\n",
+      """
+        characteristic_property_name,characteristic_name,service_scope,model_scope
+        hasWideDoor,Is the door to this room at least 900mm wide?,,room
+        hasWideDoor,Is the entrance wide?,temporary-accommodation,
+      """.trimIndent(),
     )
 
     assertThat(cas1CharacteristicRepository.count()).isEqualTo(0)
@@ -76,8 +82,10 @@ class SeedCharacteristicsTest : SeedTestBase() {
   fun `Attempting to seed a non approved-premises characteristic fails and logs error`() {
     seed(
       SeedFileType.characteristics,
-      "characteristic_property_name,characteristic_name,service_scope,model_scope\n" +
-        "hasWideDoor,Is the room entrance wide?,temporary-accommodation,room\n",
+      """
+        characteristic_property_name,characteristic_name,service_scope,model_scope
+        hasWideDoor,Is the room entrance wide?,temporary-accommodation,room
+      """.trimIndent(),
     )
 
     assertThat(cas1CharacteristicRepository.count()).isEqualTo(0)
@@ -94,10 +102,12 @@ class SeedCharacteristicsTest : SeedTestBase() {
 
   @Test
   fun `Seeding new characteristics twice (unique propertyName and modelScope) succeeds without dupes`() {
-    val csv = "characteristic_property_name,characteristic_name,service_scope,model_scope\n" +
-      "hasWideDoor,Is the door to this room at least 900mm wide?,approved-premises,room\n" +
-      "hasWideDoor,Is the premises entrance wide?,approved-premises,premises\n" +
-      "isIap,Is this an IAP?,approved-premises,premises\n"
+    val csv = """
+      characteristic_property_name,characteristic_name,service_scope,model_scope
+      hasWideDoor,Is the door to this room at least 900mm wide?,approved-premises,room
+      hasWideDoor,Is the premises entrance wide?,approved-premises,premises
+      isIap,Is this an IAP?,approved-premises,premises
+    """.trimIndent()
 
     seed(SeedFileType.characteristics, csv)
     seed(SeedFileType.characteristics, csv)

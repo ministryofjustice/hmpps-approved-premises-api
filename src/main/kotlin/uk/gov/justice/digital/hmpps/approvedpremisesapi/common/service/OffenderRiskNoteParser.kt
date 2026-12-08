@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 class OffenderRiskNoteParser {
   companion object {
     private val NOTE_HEADER_REGEX = Regex(
-      "^Comment added by (.+?) on (\\d{2}/\\d{2}/\\d{4}) at \\d{2}:\\d{2}${System.lineSeparator()}",
+      """^Comment added by (.+?) on (\d{2}/\d{2}/\d{4}) at \d{2}:\d{2}${System.lineSeparator()}""",
 
     )
 
