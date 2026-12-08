@@ -46,15 +46,6 @@ Table: `cas1_form_data` | Entity: `Cas1FormDataEntity`
 | `id` | text | String | no | PK |  |  |  |
 | `value` | text | String | no |  |  |  | JSON form data |
 
-### cas1_key_worker_staff_code_lookup
-
-Table: `cas1_key_worker_staff_code_lookup` | Entity: `Cas1KeyWorkerStaffCodeLookupEntity`
-
-| Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
-|--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `staff_code_1` | text | String | no | PK |  |  |  |
-| `staff_code_2` | text | String | no |  |  |  | maps staff_code_1 to staff_code_2 |
-
 ### cas1_offenders
 
 Table: `cas1_offenders` | Entity: `Cas1OffenderEntity`

@@ -69,8 +69,6 @@ cas1,cas1_cru_management_areas,Cas1CruManagementAreaEntity,id,uuid,UUID,no,PK,,,
 cas1,cas1_cru_management_areas,Cas1CruManagementAreaEntity,name,text,String,no,,,,
 cas1,cas1_cru_management_areas,Cas1CruManagementAreaEntity,email_address,text,String?,yes,,,,
 cas1,cas1_cru_management_areas,Cas1CruManagementAreaEntity,notify_reply_to_email_id,text,String?,yes,,,,
-cas1,cas1_key_worker_staff_code_lookup,Cas1KeyWorkerStaffCodeLookupEntity,staff_code_1,text,String,no,PK,,,
-cas1,cas1_key_worker_staff_code_lookup,Cas1KeyWorkerStaffCodeLookupEntity,staff_code_2,text,String,no,,,,maps staff_code_1 to staff_code_2
 cas1,cas1_offenders,Cas1OffenderEntity,id,uuid,UUID,no,PK,,,
 cas1,cas1_offenders,Cas1OffenderEntity,crn,text,String,no,,,,
 cas1,cas1_offenders,Cas1OffenderEntity,noms_number,text,String?,yes,,,,
