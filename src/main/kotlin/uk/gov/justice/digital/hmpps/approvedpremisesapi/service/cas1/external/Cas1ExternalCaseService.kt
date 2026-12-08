@@ -15,8 +15,6 @@ class Cas1ExternalCaseService(
     val applications = cas1ExternalApplicationV2Service.getApplicationsByCrn(crn).map {
       transformer.transformToApplicationV2(
         application = it,
-        upcomingRequestForPlacement = null,
-        requestForPlacementHistory = emptyList(),
       )
     }
     val residence = cas1ExternalApplicationV2Service.getCurrentResidentPlacement(crn)

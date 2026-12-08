@@ -30,10 +30,6 @@ data class Cas1ExternalApplicationDto(
 data class Cas1ExternalSubmittedApplicationDto(
   val submittedAt: OffsetDateTime,
   val assessment: Cas1ExternalAssessmentDto?,
-  @Deprecated("Use upcomingRequestForPlacement on Cas1ExternalCaseSummaryDto")
-  val upcomingRequestForPlacement: Cas1ExternalRequestForPlacementOutcomeDto?,
-  @Deprecated("Use requestForPlacementHistory on Cas1ExternalCaseSummaryDto")
-  val requestForPlacementHistory: List<Cas1ExternalRequestForPlacementOutcomeDto>,
 )
 
 data class Cas1ExternalRequestForPlacementOutcomeDto(

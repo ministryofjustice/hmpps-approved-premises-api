@@ -3,7 +3,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.transformer.cas1.e
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
-import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalAssessmentDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalRequestForPlacementOutcomeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesAssessmentEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
@@ -71,10 +69,8 @@ class Cas1ExternalApplicationV2TransformerTest {
       application.assessments.add(assessment)
       every { assessmentTransformer.transformJpaDecisionToApi(AssessmentDecisionJpa.REJECTED) } returns AssessmentDecision.rejected
       every { applicationService.getApplicationExpiresAt(application) } returns LocalDate.of(2027, 1, 1)
-      val upcoming = mockk<Cas1ExternalRequestForPlacementOutcomeDto>()
-      val history = listOf(mockk<Cas1ExternalRequestForPlacementOutcomeDto>(), mockk<Cas1ExternalRequestForPlacementOutcomeDto>())
 
-      val result = transform(application, upcoming, history)
+      val result = transform(application)
 
       assertThat(result.id).isEqualTo(application.id)
       assertThat(result.uiUrl).isEqualTo("http://localhost:3000/applications/${application.id}")
@@ -85,8 +81,6 @@ class Cas1ExternalApplicationV2TransformerTest {
       val submitted = result.submittedApplication!!
       assertThat(submitted.submittedAt).isEqualTo(application.submittedAt)
       assertThat(submitted.assessment).isEqualTo(Cas1ExternalAssessmentDto(AssessmentDecision.rejected, "Not suitable"))
-      assertThat(submitted.upcomingRequestForPlacement).isSameAs(upcoming)
-      assertThat(submitted.requestForPlacementHistory).containsExactlyElementsOf(history)
     }
 
     @Test
@@ -111,8 +105,6 @@ class Cas1ExternalApplicationV2TransformerTest {
 
     private fun transform(
       application: ApprovedPremisesApplicationEntity,
-      upcoming: Cas1ExternalRequestForPlacementOutcomeDto? = null,
-      history: List<Cas1ExternalRequestForPlacementOutcomeDto> = emptyList(),
-    ) = transformer.transformToApplicationV2(application, upcoming, history)
+    ) = transformer.transformToApplicationV2(application)
   }
 }

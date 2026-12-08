@@ -5,9 +5,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.reactive.server.expectBody
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.AssessmentDecision
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalCaseSummaryDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalPlacementV2Dto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBookingStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.SAS_ROLE
@@ -30,41 +28,10 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
     get() = jwtAuthHelper.createValidClientCredentialsJwt(role = SAS_ROLE)
 
   @Nested
-  inner class GetCurrentApplication {
+  inner class CaseSummaryApplication {
 
     @Test
-    fun `Get current application v2 without JWT returns 401`() {
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/applications/current")
-        .exchange()
-        .expectStatus()
-        .isUnauthorized
-    }
-
-    @Test
-    fun `Get current application v2 without correct JWT authority returns 403`() {
-      val (_, jwt) = givenAUser()
-
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/applications/current")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isForbidden
-    }
-
-    @Test
-    fun `Get current application v2 when no application exists returns 204`() {
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/applications/current")
-        .header("Authorization", "Bearer $clientCredentialsJwt")
-        .exchange()
-        .expectStatus()
-        .isNoContent
-    }
-
-    @Test
-    fun `Get current application v2 returns application and assessment when there are no requests for placement`() {
+    fun `Get case summary returns application and assessment when there are no requests for placement`() {
       val (user, _) = givenAUser()
       val (_, application) = givenAnAssessmentForApprovedPremises(
         allocatedToUser = null,
@@ -74,7 +41,17 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
       application.status = ApprovedPremisesApplicationStatus.REJECTED
       approvedPremisesApplicationRepository.save(application)
 
-      val response = getSuitableApplication(application.crn)
+      val summary = webTestClient.get()
+        .uri("/cas1/external/cases/${application.crn}/summary")
+        .header("Authorization", "Bearer $clientCredentialsJwt")
+        .exchange()
+        .expectStatus()
+        .isOk
+        .expectBody<Cas1ExternalCaseSummaryDto>()
+        .returnResult()
+        .responseBody!!
+
+      val response = summary.applications.single()
 
       assertThat(response.id).isEqualTo(application.id)
       assertThat(response.uiUrl).isEqualTo("http://frontend/applications/${application.id}")
@@ -82,175 +59,47 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
       assertThat(response.createdBy.username).isEqualTo(user.deliusUsername)
       val submitted = response.submittedApplication!!
       assertThat(submitted.assessment!!.decision).isEqualTo(AssessmentDecision.rejected)
-      assertThat(submitted.upcomingRequestForPlacement).isNull()
-      assertThat(submitted.requestForPlacementHistory).isEmpty()
+      assertThat(summary.requestForPlacements).isEmpty()
+      assertThat(summary.residence).isNull()
     }
+  }
+
+  @Nested
+  inner class CaseSummaryResidence {
 
     @Test
-    fun `Get current application v2 returns upcoming request for placement and history when there are several requests for placement, one with several bookings`() {
+    fun `Get case summary returns current arrived space booking`() {
       val (user, _) = givenAUser()
       val (_, application) = givenAnAssessmentForApprovedPremises(
         allocatedToUser = null,
         createdByUser = user,
-        decision = AssessmentDecisionJpa.ACCEPTED,
+        crn = crn,
       )
-      application.status = ApprovedPremisesApplicationStatus.PLACEMENT_ALLOCATED
-      approvedPremisesApplicationRepository.save(application)
-
-      val premises = givenAnApprovedPremises(supportsSpaceBookings = true)
-      val today = LocalDate.now()
-
-      // past
-      val pastPlacementApplication = givenAPlacementApplication(
-        createdByUser = user,
-        application = application,
-        submittedAt = OffsetDateTime.now(),
-        expectedArrival = today.minusDays(100),
-        requestedDuration = 7,
-        automatic = true,
-      )
-      givenAPlacementRequest(
-        createdByUser = user,
-        application = application,
-        placementApplication = pastPlacementApplication,
-        expectedArrival = today.minusDays(100),
-        duration = 7,
-      )
-
-      // past, arrived
-      val placementApplicationWithBookings = givenAPlacementApplication(
-        createdByUser = user,
-        application = application,
-        submittedAt = OffsetDateTime.now(),
-        decision = PlacementApplicationDecision.ACCEPTED,
-        expectedArrival = today.minusDays(70),
-        requestedDuration = 14,
-      )
-      val (requestWithBookings, _) = givenAPlacementRequest(
-        createdByUser = user,
-        application = application,
-        placementApplication = placementApplicationWithBookings,
-        expectedArrival = today.minusDays(65),
-        duration = 14,
-      )
-      val pastBooking = givenACas1SpaceBooking(
-        crn = application.crn,
-        premises = premises,
-        application = application,
-        placementRequest = requestWithBookings,
-        expectedArrivalDate = today.minusDays(60),
-        expectedDepartureDate = today.minusDays(46),
-        actualArrivalDate = today.minusDays(59),
-      )
-
-      // future
-      givenAPlacementApplication(
-        createdByUser = user,
-        application = application,
-        submittedAt = OffsetDateTime.now(),
-        expectedArrival = today.plusDays(90),
-        requestedDuration = 10,
-      )
-
-      // upcoming
-      val futureBooking = givenACas1SpaceBooking(
-        crn = application.crn,
-        premises = premises,
-        application = application,
-        placementRequest = requestWithBookings,
-        expectedArrivalDate = today.plusDays(30),
-        expectedDepartureDate = today.plusDays(44),
-      )
-
-      val response = getSuitableApplication(application.crn)
-
-      val submitted = response.submittedApplication!!
-      val upcoming = submitted.upcomingRequestForPlacement!!
-      assertThat(upcoming.placement!!.status).isEqualTo(Cas1SpaceBookingStatus.UPCOMING)
-      assertThat(upcoming.placement.expectedArrivalDate).isEqualTo(futureBooking.expectedArrivalDate)
-      assertThat(upcoming.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
-      assertThat(upcoming.requestForPlacement.durationDays).isEqualTo(14)
-
-      assertThat(submitted.requestForPlacementHistory).hasSize(2)
-      assertThat(submitted.requestForPlacementHistory.filter { it.placement == null }).hasSize(1)
-
-      val arrived = submitted.requestForPlacementHistory.single { it.placement != null }
-      assertThat(arrived.placement!!.expectedArrivalDate).isEqualTo(pastBooking.expectedArrivalDate)
-      assertThat(arrived.placement.actualArrivalDate).isEqualTo(pastBooking.actualArrivalDate)
-      assertThat(arrived.placement.premises.addressLine1).isEqualTo(premises.addressLine1)
-      assertThat(arrived.requestForPlacement.expectedArrivalDate).isEqualTo(today.minusDays(70))
-    }
-
-    private fun getSuitableApplication(crn: String) = webTestClient.get()
-      .uri("/cas1/external/cases/$crn/applications/current")
-      .header("Authorization", "Bearer $clientCredentialsJwt")
-      .exchange()
-      .expectStatus()
-      .isOk
-      .expectBody(Cas1ExternalApplicationDto::class.java)
-      .returnResult()
-      .responseBody!!
-  }
-
-  @Nested
-  inner class GetCurrentResidence {
-
-    @Test
-    fun `Get current residence without JWT returns 401`() {
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/residence")
-        .exchange()
-        .expectStatus()
-        .isUnauthorized
-    }
-
-    @Test
-    fun `Get current residence without correct JWT authority returns 403`() {
-      val (_, jwt) = givenAUser()
-
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/residence")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isForbidden
-    }
-
-    @Test
-    fun `Get current residence when no current space booking exists returns 204`() {
-      webTestClient.get()
-        .uri("/cas1/external/cases/$crn/residence")
-        .header("Authorization", "Bearer $clientCredentialsJwt")
-        .exchange()
-        .expectStatus()
-        .isNoContent
-    }
-
-    @Test
-    fun `Get current residence returns current arrived space booking`() {
       givenACas1SpaceBooking(
         crn = crn,
+        application = application,
         actualArrivalDate = LocalDate.of(2026, 6, 1),
         actualDepartureDate = LocalDate.of(2026, 7, 1),
       )
 
       givenACas1SpaceBooking(
         crn = crn,
+        application = application,
         actualArrivalDate = LocalDate.of(2027, 1, 1),
         actualDepartureDate = null,
       )
 
       val result = webTestClient.get()
-        .uri("/cas1/external/cases/$crn/residence")
+        .uri("/cas1/external/cases/$crn/summary")
         .header("Authorization", "Bearer $clientCredentialsJwt")
         .exchange()
         .expectStatus()
         .isOk
-        .expectBody<Cas1ExternalPlacementV2Dto>()
+        .expectBody<Cas1ExternalCaseSummaryDto>()
         .returnResult()
         .responseBody!!
 
-      assertThat(result.actualArrivalDate).isEqualTo(LocalDate.of(2027, 1, 1))
+      assertThat(result.residence!!.actualArrivalDate).isEqualTo(LocalDate.of(2027, 1, 1))
     }
   }
 
@@ -289,7 +138,7 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `Get case summary returns outcomes from both current and non-current applications`() {
+    fun `Get case summary returns outcomes from both applications for a CRN`() {
       val (user, _) = givenAUser()
       val (_, currentApplication) = givenAnAssessmentForApprovedPremises(
         allocatedToUser = null,
@@ -351,17 +200,6 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
         expectedDepartureDate = today.plusDays(52),
       )
 
-      val current = webTestClient.get()
-        .uri("/cas1/external/cases/$crn/applications/current")
-        .header("Authorization", "Bearer $clientCredentialsJwt")
-        .exchange()
-        .expectStatus()
-        .isOk
-        .expectBody<Cas1ExternalApplicationDto>()
-        .returnResult()
-        .responseBody!!
-      assertThat(current.id).isEqualTo(currentApplication.id)
-
       val summary = webTestClient.get()
         .uri("/cas1/external/cases/$crn/summary")
         .header("Authorization", "Bearer $clientCredentialsJwt")
@@ -372,6 +210,7 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
         .returnResult()
         .responseBody!!
 
+      assertThat(summary.applications.map { it.id }).containsExactlyInAnyOrder(currentApplication.id, otherApplication.id)
       assertThat(summary.requestForPlacements).hasSize(2)
       val currentOutcome = summary.requestForPlacements.single { it.applicationId == currentApplication.id }
       assertThat(currentOutcome.requestForPlacement.expectedArrivalDate).isEqualTo(today.plusDays(10))
@@ -500,10 +339,6 @@ class Cas1ExternalApplicationsTest : IntegrationTestBase() {
         .responseBody!!
 
       assertThat(result.applications.map { it.id }).containsExactlyInAnyOrder(application.id, newerApplication.id)
-
-      val submitted = result.applications.single { it.id == application.id }.submittedApplication!!
-      assertThat(submitted.upcomingRequestForPlacement).isNull()
-      assertThat(submitted.requestForPlacementHistory).isEmpty()
 
       val applicationOutcomes = result.requestForPlacements.filter { it.applicationId == application.id }
       val newerApplicationOutcomes = result.requestForPlacements.filter { it.applicationId == newerApplication.id }
