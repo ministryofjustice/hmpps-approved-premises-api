@@ -23,6 +23,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremi
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LockablePlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationPlaceholderRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementApplicationWithdrawalReason
@@ -153,7 +154,7 @@ class Cas1PlacementApplicationService(
     placementApplicationPlaceholderRepository.save(placementApplicationPlaceholder)
 
     val placementApplication = placementApplicationRepository.save(
-      createAutomaticPlacementApplicationOnApproval(
+      buildAutomaticPlacementApplicationOnApproval(
         id = placementApplicationPlaceholder.id,
         application = application,
         assessment = assessment,
@@ -180,7 +181,7 @@ class Cas1PlacementApplicationService(
     return placementApplication
   }
 
-  private fun createAutomaticPlacementApplicationOnApproval(
+  private fun buildAutomaticPlacementApplicationOnApproval(
     id: UUID,
     application: ApprovedPremisesApplicationEntity,
     assessment: ApprovedPremisesAssessmentEntity,
@@ -212,6 +213,66 @@ class Cas1PlacementApplicationService(
     sentenceType = application.sentenceType,
     situation = application.situation,
   )
+
+  /**
+   * Represents a request for placement included in an application that has not been
+   * approved (e.g. pending assessment, rejected)
+   *
+   * The response should be treated as a transient entity. This service exposes
+   * this entity to allow [Cas1RequestForPlacementService] to be able to collate
+   * _all_ requests for placements made in CAS1, regardless of state, in a consistent
+   * way (i.e. as a [PlacementApplicationEntity])
+   */
+  fun getTransientAutomaticPlacementApplicationPendingApproval(
+    application: ApprovedPremisesApplicationEntity,
+  ): PlacementApplicationEntity? {
+    val placeholder = placementApplicationPlaceholderRepository.findByApplicationAndArchivedIsFalse(application)
+    return placeholder?.let {
+      buildAutomaticPlacementApplicationPendingApproval(placeholder, application)
+    }
+  }
+
+  private fun buildAutomaticPlacementApplicationPendingApproval(
+    placeholder: PlacementApplicationPlaceholderEntity,
+    application: ApprovedPremisesApplicationEntity,
+  ): PlacementApplicationEntity {
+    val assessment = application.getLatestAssessment()!!
+    return PlacementApplicationEntity(
+      id = placeholder.id,
+      application = application,
+      createdByUser = application.createdByUser,
+      createdAt = application.createdAt,
+      expectedArrival = application.expectedArrivalDate!!,
+      requestedDuration = application.requestedPlacementDuration,
+      authorisedDuration = null,
+      submittedAt = application.submittedAt!!,
+      decision = when (assessment.decision) {
+        AssessmentDecision.ACCEPTED -> error("Placeholder shouldn't exist if assessment is accepted")
+        AssessmentDecision.REJECTED -> JpaPlacementApplicationDecision.REJECTED
+        null -> null
+      },
+      decisionMadeAt = assessment.decisionMadeAt(),
+      placementType = PlacementType.AUTOMATIC,
+      automatic = true,
+      placementRequest = null,
+      submissionGroupId = UUID.randomUUID(),
+      isWithdrawn = application.isWithdrawn,
+      withdrawalReason = if (application.isWithdrawn) {
+        PlacementApplicationWithdrawalReason.RELATED_APPLICATION_WITHDRAWN
+      } else {
+        null
+      },
+      data = null,
+      document = null,
+      allocatedToUser = assessment.allocatedToUser,
+      allocatedAt = assessment.allocatedAt,
+      reallocatedAt = null,
+      dueAt = null,
+      releaseType = application.releaseType,
+      sentenceType = application.sentenceType,
+      situation = application.situation,
+    )
+  }
 
   fun getPlacementApplication(id: UUID): CasResult<PlacementApplicationEntity> {
     val placementApplication =

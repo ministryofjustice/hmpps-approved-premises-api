@@ -55,9 +55,22 @@ class Cas1RequestForPlacementService(
     )
   }
 
-  fun getRequestsForPlacementByApplication(applicationId: UUID, requestingUser: UserEntity?): CasResult<List<RequestForPlacement>> {
-    applicationService.getApplication(applicationId) ?: return CasResult.NotFound("Application", applicationId.toString())
-    val placementApplications = cas1PlacementApplicationService.getAllSubmittedNonReallocated(applicationId)
+  fun getRequestsForPlacementByApplication(
+    applicationId: UUID,
+    requestingUser: UserEntity?,
+    includeAutomaticRequestPendingApproval: Boolean = true,
+  ): CasResult<List<RequestForPlacement>> {
+    val application = applicationService.getApplication(applicationId) ?: return CasResult.NotFound("Application", applicationId.toString())
+
+    val placementApplications = buildList {
+      addAll(cas1PlacementApplicationService.getAllSubmittedNonReallocated(applicationId))
+
+      if (includeAutomaticRequestPendingApproval) {
+        cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)?.let {
+          add(it)
+        }
+      }
+    }
 
     return CasResult.Success(
       placementApplications

@@ -110,7 +110,7 @@ class Cas1RequestForPlacementOutcomeServiceTest {
       every { cas1ExternalApplicationTransformer.transformToCas1PlacementPair(requestForPlacement3) } returns toPlacementPair(requestForPlacement3)
       every { cas1ExternalApplicationTransformer.transformToCas1PlacementPair(requestForPlacement4) } returns toPlacementPair(requestForPlacement4)
 
-      every { cas1RequestForPlacementService.getRequestsForPlacementByApplication(awaitingPlacementApplication.id, null) } returns CasResult.Success(
+      every { cas1RequestForPlacementService.getRequestsForPlacementByApplication(awaitingPlacementApplication.id, null, includeAutomaticRequestPendingApproval = false) } returns CasResult.Success(
         listOf(
           requestForPlacement1,
           requestForPlacement2,
@@ -235,7 +235,7 @@ class Cas1RequestForPlacementOutcomeServiceTest {
         .withWithdrawalDate(withdrawalDate.atStartOfDay().atOffset(ZoneOffset.UTC))
         .produce()
 
-      every { cas1RequestForPlacementService.getRequestsForPlacementByApplication(awaitingPlacementApplication.id, null) } returns CasResult.Success(
+      every { cas1RequestForPlacementService.getRequestsForPlacementByApplication(awaitingPlacementApplication.id, null, includeAutomaticRequestPendingApproval = false) } returns CasResult.Success(
         listOf(
           requestForPlacement1,
           requestForPlacement2,

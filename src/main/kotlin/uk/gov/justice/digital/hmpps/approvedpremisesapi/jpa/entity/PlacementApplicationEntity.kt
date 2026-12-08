@@ -206,7 +206,7 @@ data class PlacementApplicationEntity(
 
   fun isActive() = !isReallocated() && !isWithdrawn
 
-  fun isInWithdrawableState() = isSubmitted() && isActive()
+  fun isInWithdrawableState() = isSubmitted() && isActive() && !isAutomaticPendingApproval()
 
   fun isSubmitted() = submittedAt != null
 
@@ -220,6 +220,13 @@ data class PlacementApplicationEntity(
   } else {
     null
   }
+
+  /**
+   * These are 'special' instances that are never persisted
+   *
+   * See [uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
+   */
+  fun isAutomaticPendingApproval() = automatic && decision != PlacementApplicationDecision.ACCEPTED
 
   fun getStatus(): StatusAndWhen = when {
     isWithdrawn -> StatusAndWhen(

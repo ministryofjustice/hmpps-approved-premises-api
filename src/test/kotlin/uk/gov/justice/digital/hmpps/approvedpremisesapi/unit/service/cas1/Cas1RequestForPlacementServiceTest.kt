@@ -25,6 +25,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFa
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementApplicationEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.RequestForPlacementFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService
@@ -129,6 +130,10 @@ class Cas1RequestForPlacementServiceTest {
         cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
       } returns placementApplications
 
+      every {
+        cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)
+      } returns null
+
       val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
 
       assertThatCasResult(result).isSuccess().with {
@@ -137,6 +142,122 @@ class Cas1RequestForPlacementServiceTest {
 
       placementApplications.forEach {
         verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, user) }
+      }
+    }
+
+    @Test
+    fun `Includes the automatic placement application pending approval if one exists`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(user)
+        .produce()
+
+      val placementApplications = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .produceMany()
+        .take(2)
+        .toList()
+
+      val pendingApprovalPlacementApplication = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .withAutomatic(true)
+        .produce()
+
+      every { applicationService.getApplication(application.id) } returns application
+
+      every {
+        cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
+      } returns placementApplications
+
+      every {
+        cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)
+      } returns pendingApprovalPlacementApplication
+
+      val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
+
+      assertThatCasResult(result).isSuccess().with {
+        assertThat(it).hasSize(3)
+      }
+
+      (placementApplications + pendingApprovalPlacementApplication).forEach {
+        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, user) }
+      }
+    }
+
+    @Test
+    fun `Excludes the automatic placement application pending approval if includeAutomaticRequestPendingApproval is false`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(user)
+        .produce()
+
+      val placementApplications = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .produceMany()
+        .take(2)
+        .toList()
+
+      every { applicationService.getApplication(application.id) } returns application
+
+      every {
+        cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
+      } returns placementApplications
+
+      val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(
+        applicationId = application.id,
+        requestingUser = user,
+        includeAutomaticRequestPendingApproval = false,
+      )
+
+      assertThatCasResult(result).isSuccess().with {
+        assertThat(it).hasSize(2)
+      }
+
+      placementApplications.forEach {
+        verify(exactly = 1) { requestForPlacementTransformer.transformPlacementApplicationEntityToApi(it, user) }
+      }
+      verify(exactly = 0) { cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(any()) }
+    }
+
+    @Test
+    fun `Returns results sorted by submittedAt descending`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(user)
+        .produce()
+
+      val submittedPlacementApplication = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .produce()
+
+      val pendingApprovalPlacementApplication = PlacementApplicationEntityFactory()
+        .withDefaults()
+        .withApplication(application)
+        .withAutomatic(true)
+        .produce()
+
+      val olderRfp = RequestForPlacementFactory().withSubmittedAt(Instant.parse("2026-01-01T10:00:00Z")).produce()
+      val newerRfp = RequestForPlacementFactory().withSubmittedAt(Instant.parse("2026-02-01T10:00:00Z")).produce()
+
+      every { applicationService.getApplication(application.id) } returns application
+      every {
+        cas1PlacementApplicationService.getAllSubmittedNonReallocated(application.id)
+      } returns listOf(submittedPlacementApplication)
+      every {
+        cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval(application)
+      } returns pendingApprovalPlacementApplication
+      every {
+        requestForPlacementTransformer.transformPlacementApplicationEntityToApi(submittedPlacementApplication, user)
+      } returns olderRfp
+      every {
+        requestForPlacementTransformer.transformPlacementApplicationEntityToApi(pendingApprovalPlacementApplication, user)
+      } returns newerRfp
+
+      val result = cas1RequestForPlacementService.getRequestsForPlacementByApplication(application.id, user)
+
+      assertThatCasResult(result).isSuccess().with {
+        assertThat(it).containsExactly(newerRfp, olderRfp)
       }
     }
   }
