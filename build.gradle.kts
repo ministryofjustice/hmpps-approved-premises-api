@@ -41,7 +41,7 @@ dependencies {
   implementation("com.google.guava:guava:33.7.2-jre")
   dependencies {
     implementation("org.javers:javers-core:7.13.1")
-    runtimeOnly("io.github.classgraph:classgraph:4.8.201")
+    runtimeOnly("io.github.classgraph:classgraph:6.0.3")
   }
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
   constraints {
