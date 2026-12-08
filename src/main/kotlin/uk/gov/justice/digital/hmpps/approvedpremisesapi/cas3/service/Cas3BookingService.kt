@@ -324,7 +324,7 @@ class Cas3BookingService(
     moveOnCategoryId: UUID,
     notes: String?,
     user: UserEntity,
-  ) = validatedCasResult<Cas3DepartureEntity> {
+  ): CasResult<Cas3DepartureEntity> = validatedCasResult {
     if (booking.arrivalDate.toLocalDateTime().isAfter(dateTime)) {
       "$.dateTime" hasValidationError "beforeBookingArrivalDate"
     }
@@ -380,9 +380,9 @@ class Cas3BookingService(
     dateTime: OffsetDateTime,
     notes: String?,
     user: UserEntity,
-  ) = validatedCasResult<Cas3ConfirmationEntity> {
+  ): CasResult<Cas3ConfirmationEntity> = validatedCasResult {
     if (booking.confirmation != null) {
-      return CasResult.GeneralValidationError<Cas3ConfirmationEntity>("This Booking already has a Confirmation set")
+      return CasResult.GeneralValidationError("This Booking already has a Confirmation set")
     }
 
     val cas3ConfirmationEntity = cas3ConfirmationRepository.save(
@@ -409,7 +409,7 @@ class Cas3BookingService(
     booking: Cas3BookingEntity,
     newDepartureDate: LocalDate,
     notes: String?,
-  ) = validatedCasResult<Cas3ExtensionEntity> {
+  ): CasResult<Cas3ExtensionEntity> = validatedCasResult {
     if (validBookingDates(newDepartureDate, booking)) return "$.newDepartureDate" hasSingleValidationError "beforeBookingArrivalDate"
 
     val extensionEntity = Cas3ExtensionEntity(
@@ -473,7 +473,7 @@ class Cas3BookingService(
   fun createTurnaround(
     booking: Cas3BookingEntity,
     workingDays: Int,
-  ) = validatedCasResult<Cas3TurnaroundEntity> {
+  ): CasResult<Cas3TurnaroundEntity> = validatedCasResult {
     if (workingDays < 0) {
       "$.workingDays" hasValidationError "isNotAPositiveInteger"
     }
