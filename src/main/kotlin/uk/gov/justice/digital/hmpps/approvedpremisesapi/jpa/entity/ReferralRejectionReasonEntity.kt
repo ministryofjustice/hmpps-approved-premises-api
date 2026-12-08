@@ -8,6 +8,9 @@ import org.hibernate.annotations.Immutable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -23,6 +26,18 @@ interface ReferralRejectionReasonRepository : JpaRepository<ReferralRejectionRea
   fun findAllActive(): List<ReferralRejectionReasonEntity>
 }
 
+/**
+ * Reasons for rejecting a CAS3 referral.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas3",
+  examples = ["Not enough time on their licence", "CAS2 alternative accommodation provided"],
+  getEndpoints = ["/reference-data/referral-rejection-reasons"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "referral_rejection_reasons")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)

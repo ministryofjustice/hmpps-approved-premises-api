@@ -8,6 +8,9 @@ import jakarta.persistence.Table
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -21,6 +24,18 @@ interface Cas1OutOfServiceBedReasonRepository : JpaRepository<Cas1OutOfServiceBe
   fun findActive(): List<Cas1OutOfServiceBedReasonEntity>
 }
 
+/**
+ * Reasons for taking a CAS1 bed out of service.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas1",
+  examples = ["Planned FM works required", "Flood / Fire requiring FM repair"],
+  getEndpoints = ["/cas1/reference-data/out-of-service-bed-reasons"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "cas1_out_of_service_bed_reasons")
 data class Cas1OutOfServiceBedReasonEntity(

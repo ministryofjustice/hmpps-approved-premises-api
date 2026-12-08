@@ -12,6 +12,9 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.WithdrawPlacementRequestReason
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -31,6 +34,21 @@ interface DepartureReasonRepository : JpaRepository<DepartureReasonEntity, UUID>
   fun findActive(): List<DepartureReasonEntity>
 }
 
+/**
+ * Reasons why a resident departed their accommodation.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS, aligned with NDelius Codes",
+  usedBy = "cas1, cas3",
+  examples = ["Curfew", "Bed Withdrawn – Person on probation no longer in property"],
+  getEndpoints = [
+    "/reference-data/departure-reasons",
+    "/cas1/reference-data/departure-reasons",
+  ],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "departure_reasons")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
@@ -41,11 +59,17 @@ data class DepartureReasonEntity(
   val name: String,
   val isActive: Boolean,
   /**
-   * Use of wildcard should be considered deprecated as blocks the ability to disable a reason
-   * for one service but no the other. Wildcard is no longer used by CAS1
+   * Either 'approved-premises', 'temporary-accommodation' or '*' (both). Use of '*' is deprecated and
+   * only supported by CAS3
    */
   val serviceScope: String,
+  /**
+   * Code used when recording this departure in NDelius
+   */
   val legacyDeliusReasonCode: String?,
+  /**
+   * If defined, this a child of a parent reason
+   */
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "parent_reason_id")
   val parentReasonId: DepartureReasonEntity?,

@@ -1,7 +1,26 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model
 
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
+/**
+ * Defines all assessment statuses that can be set by assessors for a CAS2 application
+ *
+ * These are mastered 'in memory'. The IDs defined in this structure are then persisted in [Cas2StatusUpdateEntity]
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.IN_CODE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas2, cas2-hdc",
+  examples = ["More information requested", "Awaiting decision"],
+  getEndpoints = [
+    "/cas2/reference-data/application-status",
+    "/cas2-hdc/reference-data/application-status",
+  ],
+)
 enum class Cas2AssessmentStatus(
   val id: UUID,
   val label: String,

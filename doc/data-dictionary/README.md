@@ -16,6 +16,8 @@ in `src/main/resources/db/migration/all/`.
 | CAS3 | Temporary Accommodation | [cas3.csv](cas3.csv) | [cas3.md](cas3.md) |
 | Shared | Common tables used across services | [shared.csv](shared.csv) | [shared.md](shared.md) |
 
+See also [reference-data.md](reference-data.md) for reference data stored in the database, defined in code or fetched from upstream APIs.
+
 ## CSV columns
 
 Each `*.csv` file has one row per column with the following fields:

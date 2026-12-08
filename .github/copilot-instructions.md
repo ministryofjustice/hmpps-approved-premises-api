@@ -55,6 +55,20 @@ prefer updating this file so the next change benefits.
   `add-a-feature-flag.md`, `modifying_domain_event_schemas.md`). Specialised
   sub-agents live in `.github/agents/**`.
 
+### Reference-data documentation
+
+When adding, changing, renaming or removing a class, enum, function or property
+annotated with `@ReferenceDataDocumentation`, invoke the
+`reference-data-documentation` skill
+([instructions](skills/reference-data-documentation/SKILL.md)) before finishing.
+This includes changes to the annotation, the declaration's KDoc or implementation,
+and related endpoints, population mechanisms or consumers that affect the
+documented reference data. Update affected metadata/KDoc and regenerate
+`doc/data-dictionary/reference-data.md` in the same change; remove stale entries
+when annotations are removed. Also invoke the skill when changing the annotation
+definition or explicitly asked to refresh the reference-data document.
+If skill invocation is unavailable, read and follow its `SKILL.md` directly.
+
 ### Common commands
 
 ```bash

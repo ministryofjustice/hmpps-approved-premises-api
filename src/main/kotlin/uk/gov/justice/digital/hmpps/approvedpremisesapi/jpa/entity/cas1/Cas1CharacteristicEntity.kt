@@ -7,6 +7,9 @@ import org.hibernate.annotations.CacheConcurrencyStrategy
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -69,14 +72,33 @@ interface Cas1CharacteristicRepository : JpaRepository<Cas1CharacteristicEntity,
   fun findAllForRoomId(roomId: UUID): List<Cas1CharacteristicEntity>
 }
 
+/**
+ * Describes a feature that a CAS1 premises or room may have. Used when determining
+ * availability when creating a space booking.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS1 Business Unit (via Site Surveys)",
+  usedBy = "cas1",
+  examples = ["hasLift", "hasSmokeDetector"],
+  getEndpoints = ["/reference-data/characteristics"],
+  populatedBy = ["Flyway", "Seed job: characteristics"],
+)
 @Entity
 @Table(name = "cas1_characteristics")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
 data class Cas1CharacteristicEntity(
   @Id
   var id: UUID,
+  /**
+   * Short code e.g. 'hasLift'
+   */
   var propertyName: String?,
   var name: String,
+  /**
+   * premises, room or '*' (both). '*' should be considered deprecated
+   */
   var modelScope: String,
   var isActive: Boolean,
 ) {
