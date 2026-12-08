@@ -85,16 +85,16 @@ class Cas1ExternalCaseServiceTest {
       every { cas1ExternalApplicationV2Service.getApplicationsByCrn(crn) } returns listOf(application1, application2)
       every { cas1ExternalApplicationV2Service.getCurrentResidentPlacement(crn) } returns null
       every { requestForPlacementOutcomeV2Service.getOutcomes(crn) } returns listOf(requestForPlacementOutcome)
-      every { transformer.transformToApplicationV2(application1, null, emptyList()) } returns applicationDto1
-      every { transformer.transformToApplicationV2(application2, null, emptyList()) } returns applicationDto2
+      every { transformer.transformToApplicationV2(application1) } returns applicationDto1
+      every { transformer.transformToApplicationV2(application2) } returns applicationDto2
 
       val result = service.getCaseSummary(crn)!!
 
       assertThat(result.applications).containsExactly(applicationDto1, applicationDto2)
       assertThat(result.requestForPlacements).containsExactly(requestForPlacementOutcome)
       assertThat(result.residence).isNull()
-      verify(exactly = 1) { transformer.transformToApplicationV2(application1, null, emptyList()) }
-      verify(exactly = 1) { transformer.transformToApplicationV2(application2, null, emptyList()) }
+      verify(exactly = 1) { transformer.transformToApplicationV2(application1) }
+      verify(exactly = 1) { transformer.transformToApplicationV2(application2) }
     }
 
     @Test

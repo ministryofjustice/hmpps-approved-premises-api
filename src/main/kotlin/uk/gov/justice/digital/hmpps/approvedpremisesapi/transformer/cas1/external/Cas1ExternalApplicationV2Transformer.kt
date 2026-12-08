@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalAssessmentDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalRequestForPlacementOutcomeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalSubmittedApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
@@ -19,8 +18,6 @@ class Cas1ExternalApplicationV2Transformer(
 
   fun transformToApplicationV2(
     application: ApprovedPremisesApplicationEntity,
-    upcomingRequestForPlacement: Cas1ExternalRequestForPlacementOutcomeDto?,
-    requestForPlacementHistory: List<Cas1ExternalRequestForPlacementOutcomeDto>,
   ) = Cas1ExternalApplicationDto(
     uiUrl = cas1ApplicationUrlTemplate.replace("#id", application.id.toString()),
     id = application.id,
@@ -37,8 +34,6 @@ class Cas1ExternalApplicationV2Transformer(
             rejectionRationale = it.rejectionRationale,
           )
         },
-        upcomingRequestForPlacement = upcomingRequestForPlacement,
-        requestForPlacementHistory = requestForPlacementHistory,
       )
     },
   )
