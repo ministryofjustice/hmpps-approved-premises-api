@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.integration
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.hmppstier.Tier
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseEntityFactory
@@ -16,7 +17,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.ap
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextMockSuccessfulCaseDetailCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.hmppsTierMockSuccessfulTierCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRole
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -98,9 +98,10 @@ class Cas3PeopleTest : IntegrationTestBase() {
         .responseBody
         .blockFirst()!!
 
+      assertThat(personRisks.crn).isEqualTo(crn)
       assertThat(personRisks.tier.value!!.level).isEqualTo("A")
       assertThat(personRisks.roshRisks.value!!.overallRisk).isEqualTo("Low")
-      assertThat(personRisks.mappa.value!!.level).isEqualTo("CAT CAT2/LEVEL Level1 MAPPA")
+      assertThat(personRisks.mappa!!.value!!.level).isEqualTo("CAT CAT2/LEVEL Level1 MAPPA")
       assertThat(personRisks.flags.value!!).containsExactly("Arson", "Weapon")
     }
   }
