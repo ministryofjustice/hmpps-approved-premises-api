@@ -13,10 +13,13 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ProbationRegio
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.controller.Cas1PersonalTimeline
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationTimeline
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CsraHistoryEntryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventAssociatedUrl
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventUrlType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistoryRecord
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Address
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Name
@@ -56,6 +59,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.ap
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextMockSuccessfulCaseDetailCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextMockUnsuccesfullCaseDetailCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextUserAccessAddCase
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.csraApiMockNotFoundCsraHistoryCall
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.csraApiMockSuccessfulCsraHistoryCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockForbiddenDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockNotFoundDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockSuccessfulDietAndAllergyCall
@@ -71,6 +76,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.SentryService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.PersonTransformer
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.bodyAsListOfObjects
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.bodyAsObject
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.roundNanosToMillisToAccountForLossOfPrecisionInPostgres
 import java.time.LocalDate
@@ -687,7 +693,7 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
     }
 
     @Test
-    fun `Getting CSRA summaries for a CRN where the Offender is LAO, and the user does have LAO qualification returns OK with correct body`() {
+    fun `Getting CSRA summaries for a CRN where the Offender is LAO, and the user is LAO qualified with Delius restriction returns OK with correct body`() {
       val csraSummaries = listOf(
         CsraSummary(
           bookingId = 123,
@@ -714,7 +720,7 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
       val caseAccess = CaseAccessFactory()
         .withCrn(crn)
         .withUserExcluded(false)
-        .withUserRestricted(false)
+        .withUserRestricted(true)
         .produce()
 
       apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
@@ -783,6 +789,182 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
 
         webTestClient.get()
           .uri("/cas1/people/${offenderDetails.otherIds.crn}/csra-summaries")
+          .header("Authorization", "Bearer $jwt")
+          .exchange()
+          .expectStatus()
+          .isNotFound
+      }
+    }
+  }
+
+  @Nested
+  inner class GetCsraHistory {
+    @Test
+    fun `Getting CSRA history for a CRN without a JWT returns 401`() {
+      webTestClient.get()
+        .uri("/cas1/people/CRN/csra-history")
+        .exchange()
+        .expectStatus()
+        .isUnauthorized
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN without the required role returns 403`() {
+      val (_, jwt) = givenAUser()
+      webTestClient.get()
+        .uri("/cas1/people/CRN/csra-history")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isForbidden
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN returns OK with mapped body`() {
+      val upstreamPage = 0
+      val upstreamSize = 10
+      val csraHistory = CsraHistory(
+        content = listOf(
+          CsraHistoryRecord(
+            finalRating = "STANDARD",
+            provisionalRating = "HIGH_GENERAL",
+            finalReviewComment = "Final comment",
+            finalRecordedDate = LocalDate.now(),
+            provisionalReviewComment = "Provisional comment",
+            provisionalRecordedDate = LocalDate.now().minusDays(1),
+          ),
+          CsraHistoryRecord(
+            finalRating = null,
+            provisionalRating = "HIGH_SPECIFIC",
+            finalReviewComment = null,
+            finalRecordedDate = null,
+            provisionalReviewComment = "Provisional only comment",
+            provisionalRecordedDate = LocalDate.now().minusDays(2),
+          ),
+        ),
+        page = upstreamPage,
+        size = upstreamSize,
+        totalElements = 12L,
+        totalPages = 1,
+      )
+
+      val expected = listOf(
+        Cas1CsraHistoryEntryDto(
+          assessmentDate = csraHistory.content[0].finalRecordedDate,
+          classificationCode = "STANDARD",
+          assessmentComment = "Final comment",
+        ),
+        Cas1CsraHistoryEntryDto(
+          assessmentDate = csraHistory.content[1].provisionalRecordedDate,
+          classificationCode = "HIGH_SPECIFIC",
+          assessmentComment = csraHistory.content[1].provisionalReviewComment,
+        ),
+      )
+
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      givenAnOffender { offenderDetails, _ ->
+        csraApiMockSuccessfulCsraHistoryCall(offenderDetails.otherIds.nomsNumber!!, upstreamPage, upstreamSize, csraHistory)
+
+        val result = webTestClient.get()
+          .uri("/cas1/people/${offenderDetails.otherIds.crn}/csra-history")
+          .header("Authorization", "Bearer $jwt")
+          .exchange()
+          .expectStatus()
+          .isOk
+          .bodyAsListOfObjects<Cas1CsraHistoryEntryDto>()
+
+        assertThat(result).isEqualTo(expected)
+      }
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN where the Offender is LAO, and the user is LAO qualified with Delius restriction returns OK`() {
+      val upstreamPage = 0
+      val upstreamSize = 10
+      val csraHistory = CsraHistory(content = emptyList(), page = upstreamPage, size = upstreamSize, totalElements = 0L, totalPages = 0)
+
+      val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER), qualifications = listOf(UserQualification.LAO))
+      val crn = "LAO_CRN"
+      val nomsNumber = "LAO_NOMS"
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .withCurrentRestriction(true)
+        .produce()
+
+      val caseAccess = CaseAccessFactory()
+        .withCrn(crn)
+        .withUserExcluded(false)
+        .withUserRestricted(true)
+        .produce()
+
+      apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
+      apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
+      csraApiMockSuccessfulCsraHistoryCall(nomsNumber, upstreamPage, upstreamSize, csraHistory)
+
+      webTestClient.get()
+        .uri("/cas1/people/$crn/csra-history")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isOk
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN where the Offender is LAO, but the user does not have LAO qualification returns 403`() {
+      val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      val crn = "LAO_CRN"
+      val nomsNumber = "LAO_NOMS"
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .withCurrentRestriction(true)
+        .produce()
+
+      val caseAccess = CaseAccessFactory()
+        .withCrn(crn)
+        .withUserExcluded(false)
+        .withUserRestricted(true)
+        .produce()
+
+      apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
+      apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
+
+      webTestClient.get()
+        .uri("/cas1/people/$crn/csra-history")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isForbidden
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN that does not exist returns 404`() {
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      val crn = "NOT_FOUND_CRN"
+
+      apDeliusContextCaseSummariesEmptyResponseForCrn(crn)
+
+      webTestClient.get()
+        .uri("/cas1/people/$crn/csra-history")
+        .header("Authorization", "Bearer $jwt")
+        .exchange()
+        .expectStatus()
+        .isNotFound
+    }
+
+    @Test
+    fun `Getting CSRA history for a CRN where CSRA API returns 404 returns 404`() {
+      val upstreamPage = 0
+      val upstreamSize = 10
+      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
+      givenAnOffender { offenderDetails, _ ->
+        csraApiMockNotFoundCsraHistoryCall(offenderDetails.otherIds.nomsNumber!!, upstreamPage, upstreamSize)
+
+        webTestClient.get()
+          .uri("/cas1/people/${offenderDetails.otherIds.crn}/csra-history")
           .header("Authorization", "Bearer $jwt")
           .exchange()
           .expectStatus()

@@ -13,14 +13,18 @@ import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CsraHistoryEntryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult.Failure.StatusCode
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.CsraApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerAlertsApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonerSearchClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.PrisonsApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.csraapi.CsraHistoryRecord
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
@@ -49,6 +53,7 @@ import java.time.LocalDate
 
 class OffenderServiceTest {
   private val mockPrisonsApiClient = mockk<PrisonsApiClient>()
+  private val mockCsraApiClient = mockk<CsraApiClient>()
   private val mockInmateDetailService = mockk<InmateDetailService>()
   private val mockPrisonerAlertsApiClient = mockk<PrisonerAlertsApiClient>()
   private val mockPrisonerSearchClient = mockk<PrisonerSearchClient>()
@@ -64,11 +69,13 @@ class OffenderServiceTest {
 
   private val offenderService = OffenderService(
     mockPrisonsApiClient,
+    mockCsraApiClient,
     mockInmateDetailService,
     mockPrisonerAlertsApiClient,
     mockPrisonerSearchClient,
     mockApDeliusContextApiClient,
     adjudicationsConfigBindingModel,
+    10,
     mockOffenderRiskNoteParser,
     mockCaseService,
     mockTierService,
@@ -934,6 +941,210 @@ class OffenderServiceTest {
         offenderService.getCsraSummariesForOffender(crn, laoStrategy)
       }.isInstanceOf(RuntimeException::class.java)
         .hasMessage("Unable to complete GET request to /api/offender-assessments/csra/NOMS456: 500 INTERNAL_SERVER_ERROR")
+    }
+  }
+
+  @Nested
+  inner class GetCsraHistoryForOffender {
+    private val crn = "CRN123"
+    private val nomsNumber = "NOMS456"
+    private val laoStrategy = mockk<LaoStrategy>()
+    private val page = 0
+    private val perPage = 10
+
+    @Test
+    fun `returns Success when Offender can be viewed and CSRA API returns success`() {
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .produce()
+
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(listOf(caseSummary)),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(listOf(caseSummary), laoStrategy) } returns mapOf(crn to true)
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+
+      val csraHistory = CsraHistory(
+        content = listOf(
+          CsraHistoryRecord(
+            finalRating = "STANDARD",
+            provisionalRating = "HIGH_GENERAL",
+            finalReviewComment = "final comment",
+            finalRecordedDate = LocalDate.now(),
+            provisionalReviewComment = "provisional comment",
+            provisionalRecordedDate = LocalDate.now().minusDays(1),
+          ),
+          CsraHistoryRecord(
+            finalRating = null,
+            provisionalRating = "HIGH_SPECIFIC",
+            finalReviewComment = null,
+            finalRecordedDate = null,
+            provisionalReviewComment = "provisional-only comment",
+            provisionalRecordedDate = LocalDate.now().minusDays(2),
+          ),
+        ),
+        page = page,
+        size = perPage,
+        totalElements = 2,
+        totalPages = 1,
+      )
+
+      every { mockCsraApiClient.getCsraHistory(nomsNumber, page, perPage) } returns ClientResult.Success(
+        HttpStatus.OK,
+        csraHistory,
+      )
+
+      val result = offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+
+      assertThat(result).isEqualTo(
+        CasResult.Success(
+          listOf(
+            Cas1CsraHistoryEntryDto(
+              assessmentDate = csraHistory.content[0].finalRecordedDate,
+              classificationCode = "STANDARD",
+              assessmentComment = "final comment",
+            ),
+            Cas1CsraHistoryEntryDto(
+              assessmentDate = csraHistory.content[1].provisionalRecordedDate,
+              classificationCode = "HIGH_SPECIFIC",
+              assessmentComment = csraHistory.content[1].provisionalReviewComment,
+            ),
+          ),
+        ),
+      )
+      verify(exactly = 0) { mockTierService.getTiers(any()) }
+    }
+
+    @Test
+    fun `returns Unauthorised when getPersonSummaryInfoResult returns restricted due to LAO restrictions`() {
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .produce()
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(listOf(caseSummary)),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(listOf(caseSummary), laoStrategy) } returns mapOf(crn to false)
+
+      val result = offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+
+      assertThat(result is CasResult.Unauthorised).isTrue
+    }
+
+    @Test
+    fun `returns NotFound when getPersonSummaryInfoResult fails because Person is not found`() {
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(emptyList()),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(emptyList(), laoStrategy) } returns emptyMap()
+
+      val result = offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+
+      assertThat(result is CasResult.NotFound).isTrue
+      val notFoundResult = result as CasResult.NotFound
+      assertThat(notFoundResult.entityType).isEqualTo("Person")
+      assertThat(notFoundResult.id).isEqualTo(crn)
+    }
+
+    @Test
+    fun `returns NotFound when getPersonSummaryInfoResult fails because NOMS number is null`() {
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(null)
+        .produce()
+
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(listOf(caseSummary)),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(listOf(caseSummary), laoStrategy) } returns mapOf(crn to true)
+
+      val result = offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+
+      assertThat(result is CasResult.NotFound).isTrue
+      val notFoundResult = result as CasResult.NotFound
+      assertThat(notFoundResult.entityType).isEqualTo("Noms Number")
+      assertThat(notFoundResult.id).isEqualTo(crn)
+    }
+
+    @Test
+    fun `returns NotFound when CSRA API returns 404`() {
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .produce()
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(listOf(caseSummary)),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(listOf(caseSummary), laoStrategy) } returns mapOf(crn to true)
+      every { mockCsraApiClient.getCsraHistory(nomsNumber, page, perPage) } returns StatusCode(
+        HttpMethod.GET,
+        "/csra-review/prisoner/$nomsNumber/history?page=0&size=$perPage",
+        HttpStatus.NOT_FOUND,
+        null,
+      )
+
+      val result = offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+
+      assertThat(result is CasResult.NotFound).isTrue
+    }
+
+    @Test
+    fun `throws exception when CSRA API returns 500`() {
+      every { mockTierService.getTiers(setOf(crn)) } returns emptyMap()
+
+      val caseSummary = CaseSummaryFactory()
+        .withCrn(crn)
+        .withNomsId(nomsNumber)
+        .produce()
+      every {
+        mockApDeliusContextApiClient.getCaseSummaries(listOf(crn))
+      } returns ClientResult.Success(
+        HttpStatus.OK,
+        CaseSummaries(
+          listOf(caseSummary),
+        ),
+      )
+
+      every { mockLaoService.isVisibleForCaseSummaries(listOf(caseSummary), laoStrategy) } returns mapOf(crn to true)
+      every { mockCsraApiClient.getCsraHistory(nomsNumber, page, perPage) } returns StatusCode(
+        HttpMethod.GET,
+        "/csra-review/prisoner/$nomsNumber/history?page=0&size=$perPage",
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+      )
+
+      assertThatThrownBy {
+        offenderService.getCsraHistoryForOffender(crn, laoStrategy)
+      }.isInstanceOf(RuntimeException::class.java)
+        .hasMessage("Unable to complete GET request to /csra-review/prisoner/NOMS456/history?page=0&size=10: 500 INTERNAL_SERVER_ERROR")
     }
   }
 

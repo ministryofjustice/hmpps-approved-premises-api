@@ -53,6 +53,12 @@ spring:
             client-secret: clientsecret
             client-authentication-method: client_secret_basic
             authorization-grant-type: client_credentials
+          cell-sharing-risk-assessment-api:
+            provider: hmpps-auth
+            client-id: approved-premises-api
+            client-secret: clientsecret
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: client_credentials
           cvl:
             provider: hmpps-auth
             client-id: approved-premises-api
@@ -131,6 +137,8 @@ services:
   hmpps-tier:
     base-url: http://localhost:#WIREMOCK_PORT
   prisons-api:
+    base-url: http://localhost:#WIREMOCK_PORT
+  cell-sharing-risk-assessment-api:
     base-url: http://localhost:#WIREMOCK_PORT
   prison-register:
     base-url: http://localhost:#WIREMOCK_PORT

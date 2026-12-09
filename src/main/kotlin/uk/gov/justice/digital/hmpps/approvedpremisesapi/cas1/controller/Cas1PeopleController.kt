@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.Person
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationTimeline
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CsraHistoryEntryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatusDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAllergyResponse
@@ -20,7 +21,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserPermissio
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonRisks
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.HealthAndMedicationService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoStrategy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LicenceService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderDetailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderRisksService
@@ -96,11 +96,21 @@ class Cas1PeopleController(
   @GetMapping("/people/{crn}/csra-summaries")
   fun getCsraSummaries(@PathVariable crn: String): ResponseEntity<List<CsraSummary>> {
     userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
-    val laoStrategy = LaoStrategy.checkUserAccess(userService.getDeliusUserNameForRequest())
+    val laoStrategy = userService.getUserForRequest().cas1LaoStrategy()
 
     val csraSummaries = offenderService.getCsraSummariesForOffender(crn, laoStrategy)
 
     return ResponseEntity.ok(extractEntityFromCasResult(csraSummaries))
+  }
+
+  @Operation(summary = "Returns CSRA history for a Person.")
+  @GetMapping("/people/{crn}/csra-history")
+  fun getCsraHistory(@PathVariable crn: String): ResponseEntity<List<Cas1CsraHistoryEntryDto>> {
+    userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
+    val laoStrategy = userService.getUserForRequest().cas1LaoStrategy()
+
+    val csraHistory = extractEntityFromCasResult(offenderService.getCsraHistoryForOffender(crn, laoStrategy))
+    return ResponseEntity.ok(csraHistory)
   }
 
   @Operation(summary = "Returns smoker status for a Person.")
