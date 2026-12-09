@@ -7,19 +7,23 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.EnumSource
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesAssessmentEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.AssessmentClarificationNoteEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.Cas1SpaceBookingEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.PlacementRequestEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.UserEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationStatusService
 import java.time.LocalDate
@@ -33,8 +37,16 @@ class Cas1ApplicationStatusServiceTest {
   @MockK
   private lateinit var cas1SpaceBookingRepository: Cas1SpaceBookingRepository
 
+  @MockK
+  private lateinit var placementRequestRepository: PlacementRequestRepository
+
   @InjectMockKs
   private lateinit var service: Cas1ApplicationStatusService
+
+  @BeforeEach
+  fun setUp() {
+    every { applicationRepository.save(any()) } answers { firstArg() }
+  }
 
   @Nested
   inner class UnsubmittedApplicationUpdated {
@@ -428,6 +440,91 @@ class Cas1ApplicationStatusServiceTest {
       service.assessmentClarificationNoteUpdated(clarificationNote)
 
       assertThat(application.status).isEqualTo(ApprovedPremisesApplicationStatus.REQUESTED_FURTHER_INFORMATION)
+    }
+  }
+
+  @Nested
+  inner class PlacementRequestWithdrawn {
+    @Test
+    fun `sets pending placement request when the last request is withdrawn`() {
+      val application = ApprovedPremisesApplicationEntityFactory().withDefaults()
+        .withStatus(ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT).produce()
+      val request = PlacementRequestEntityFactory().withDefaults().withApplication(application).withIsWithdrawn(true).produce()
+
+      every { placementRequestRepository.findByApplication(application) } returns listOf(request)
+      every { applicationRepository.save(any()) } returns application
+
+      service.placementRequestWithdrawn(request, true)
+
+      assertThat(application.status).isEqualTo(ApprovedPremisesApplicationStatus.PENDING_PLACEMENT_REQUEST)
+      verify { applicationRepository.save(application) }
+    }
+
+    @Test
+    fun `does not change status when another request is active`() {
+      val application = ApprovedPremisesApplicationEntityFactory().withDefaults()
+        .withStatus(ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT).produce()
+      val request = PlacementRequestEntityFactory().withDefaults().withApplication(application).withIsWithdrawn(true).produce()
+      val activeRequest = PlacementRequestEntityFactory().withDefaults().withApplication(application).produce()
+
+      every { placementRequestRepository.findByApplication(application) } returns listOf(request, activeRequest)
+
+      service.placementRequestWithdrawn(request, true)
+
+      assertThat(application.status).isEqualTo(ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT)
+      verify { applicationRepository wasNot Called }
+    }
+
+    @Test
+    fun `does not change status for an indirect withdrawal`() {
+      val application = ApprovedPremisesApplicationEntityFactory().withDefaults()
+        .withStatus(ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT).produce()
+      val request = PlacementRequestEntityFactory().withDefaults().withApplication(application).withIsWithdrawn(true).produce()
+
+      service.placementRequestWithdrawn(request, false)
+
+      assertThat(application.status).isEqualTo(ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT)
+      verify { placementRequestRepository wasNot Called }
+      verify { applicationRepository wasNot Called }
+    }
+
+    @Nested
+    inner class TerminalStatuses {
+      @ParameterizedTest
+      @EnumSource(value = ApprovedPremisesApplicationStatus::class, names = ["EXPIRED", "WITHDRAWN"])
+      fun `all status transitions preserve terminal application status`(status: ApprovedPremisesApplicationStatus) {
+        val application = ApprovedPremisesApplicationEntityFactory().withDefaults().withStatus(status).produce()
+        val assessment = ApprovedPremisesAssessmentEntityFactory().withDefaults().withApplication(application)
+          .withDecision(AssessmentDecision.ACCEPTED).produce()
+        val unansweredNote = AssessmentClarificationNoteEntityFactory().withAssessment(assessment)
+          .withCreatedBy(UserEntityFactory().withDefaults().produce()).withResponse(null).produce()
+        val answeredNote = AssessmentClarificationNoteEntityFactory().withAssessment(assessment)
+          .withCreatedBy(UserEntityFactory().withDefaults().produce()).withResponse("Response").produce()
+        val booking = Cas1SpaceBookingEntityFactory().withApplication(application)
+          .withCancellationOccurredAt(LocalDate.now()).produce()
+        val request = PlacementRequestEntityFactory().withDefaults().withApplication(application).withIsWithdrawn(true).produce()
+
+        every { cas1SpaceBookingRepository.findAllByApplication(application) } returns listOf(booking)
+        every { placementRequestRepository.findByApplication(application) } returns listOf(request)
+
+        val transitions = listOf<() -> Unit>(
+          { service.unsubmittedApplicationUpdated(application) },
+          { service.applicationWithdrawn(application) },
+          { service.assessmentCreated(assessment) },
+          { service.assessmentUpdated(assessment) },
+          { service.assessmentClarificationNoteCreated(unansweredNote) },
+          { service.assessmentClarificationNoteUpdated(answeredNote) },
+          { service.spaceBookingMade(booking) },
+          { service.spaceBookingCancelled(booking) },
+          { service.placementRequestWithdrawn(request, true) },
+        )
+
+        transitions.forEach { transition ->
+          transition()
+          assertThat(application.status).isEqualTo(status)
+        }
+        verify { applicationRepository wasNot Called }
+      }
     }
   }
 }
