@@ -1,0 +1,1 @@
+DROP TABLE cas1_key_worker_staff_code_lookup;
