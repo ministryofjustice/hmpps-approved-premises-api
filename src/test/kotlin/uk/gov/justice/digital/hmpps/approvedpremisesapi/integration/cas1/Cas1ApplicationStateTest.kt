@@ -26,6 +26,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1AssessmentAcceptance
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1AssessmentRejection
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1AssessmentRejectionReasonDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExpireApplicationReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1NewSpaceBooking
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1NewSpaceBookingCancellation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBooking
@@ -151,6 +152,26 @@ class Cas1ApplicationStateTest : InitialiseDatabasePerClassTestBase() {
 
     createSpaceBooking()
     assertApplicationStatus(ApprovedPremisesApplicationStatus.PLACEMENT_ALLOCATED)
+  }
+
+  @Test
+  fun `booking and cancellation do not change an expired application status`() {
+    submitApplication()
+    allocateAndUpdateAssessment()
+    approveAssessment()
+
+    webTestClient.post()
+      .uri("/cas1/applications/$applicationId/expire")
+      .headers { it.setBearerAuth(jwt) }
+      .bodyValue(Cas1ExpireApplicationReason(reason = "Superseded"))
+      .exchange()
+      .expectStatus()
+      .isOk
+
+    createSpaceBooking()
+    assertApplicationStatus(ApprovedPremisesApplicationStatus.EXPIRED)
+    cancelSpaceBooking()
+    assertApplicationStatus(ApprovedPremisesApplicationStatus.EXPIRED)
   }
 
   @Test

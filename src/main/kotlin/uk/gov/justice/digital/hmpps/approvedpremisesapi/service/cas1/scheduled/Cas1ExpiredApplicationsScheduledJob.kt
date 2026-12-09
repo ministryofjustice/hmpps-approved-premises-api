@@ -11,7 +11,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApplicationRe
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.TriggerSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationStatusService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1DomainEventService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.SaveCas1DomainEventWithPayload
 import java.time.Instant
@@ -21,6 +21,7 @@ import java.util.UUID
 class Cas1ExpiredApplicationsScheduledJob(
   private val domainEventService: Cas1DomainEventService,
   private val applicationRepository: ApplicationRepository,
+  private val applicationStatusService: Cas1ApplicationStatusService,
   private val transactionTemplate: TransactionTemplate,
 ) {
 
@@ -48,8 +49,10 @@ class Cas1ExpiredApplicationsScheduledJob(
   ) {
     val applicationId = application.id
     val previousStatus = application.status.name
-    application.status = ApprovedPremisesApplicationStatus.EXPIRED
-    applicationRepository.save(application)
+    if (!applicationStatusService.applicationExpired(application)) {
+      log.info("Skipping application $applicationId with terminal status $previousStatus.")
+      return
+    }
 
     log.info("Status changed from $previousStatus to ${application.status} for application $applicationId.")
 

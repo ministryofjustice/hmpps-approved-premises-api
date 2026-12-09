@@ -49,10 +49,6 @@ interface ApplicationRepository : JpaRepository<ApplicationEntity, UUID> {
     const val APPLICATION_EXPIRY_DAYS = 365
   }
 
-  @Modifying
-  @Query("UPDATE ApprovedPremisesApplicationEntity ap set ap.status = :status where ap.id = :applicationId")
-  fun updateStatus(applicationId: UUID, status: ApprovedPremisesApplicationStatus)
-
   @Query(
     """
 SELECT
@@ -249,7 +245,7 @@ WHERE a.created_by_user_id = :userId and a.deleted_at IS NULL
       WHERE
         de.type = 'APPROVED_PREMISES_APPLICATION_ASSESSED'
         AND de.data -> 'eventDetails' ->> 'decision' = 'ACCEPTED'
-        AND apa.status <> 'EXPIRED'
+        AND apa.status NOT IN ('EXPIRED', 'WITHDRAWN')
         AND de.occurred_at < current_date - :expiryDays
     """,
     nativeQuery = true,
@@ -477,6 +473,8 @@ class ApprovedPremisesApplicationEntity(
 
   fun hasInitialRequestForPlacement() = expectedArrivalDate != null
   override fun getLatestAssessment(): ApprovedPremisesAssessmentEntity? = this.assessments.maxByOrNull { it.createdAt } as ApprovedPremisesAssessmentEntity?
+
+  fun isExpired() = status == ApprovedPremisesApplicationStatus.EXPIRED
 }
 
 @Repository

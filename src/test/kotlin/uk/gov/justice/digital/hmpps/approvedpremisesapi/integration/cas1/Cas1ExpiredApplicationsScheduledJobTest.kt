@@ -3,6 +3,8 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.cas1
 import com.fasterxml.jackson.core.type.TypeReference
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.test.web.reactive.server.returnResult
@@ -151,6 +153,24 @@ class Cas1ExpiredApplicationsScheduledJobTest : IntegrationTestBase() {
         assertThat(responseBody.last().type).isEqualTo(Cas1TimelineEventType.applicationExpired)
       }
     }
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = ApprovedPremisesApplicationStatus::class, names = ["EXPIRED", "WITHDRAWN"])
+  fun `terminal applications are not expired again or given an expiry event`(status: ApprovedPremisesApplicationStatus) {
+    val (user) = givenAUser()
+    val application = createApplications(user, OffsetDateTime.now().minusDays(400), "ACCEPTED", 1).single()
+    application.status = status
+    applicationRepository.saveAndFlush(application)
+
+    assertThat(applicationRepository.findAllExpiredApplications(ApplicationRepository.APPLICATION_EXPIRY_DAYS))
+      .doesNotContain(application.id)
+
+    cas1ExpiredApplicationsScheduledJob.expireApplication(application)
+
+    val persisted = applicationRepository.findByIdOrNull(application.id) as ApprovedPremisesApplicationEntity
+    assertThat(persisted.status).isEqualTo(status)
+    domainEventAsserter.assertDomainEventStoreCount(application.id, 1)
   }
 
   private fun createApplications(user: UserEntity, occurredAt: OffsetDateTime, status: String, number: Int): MutableList<ApprovedPremisesApplicationEntity> {

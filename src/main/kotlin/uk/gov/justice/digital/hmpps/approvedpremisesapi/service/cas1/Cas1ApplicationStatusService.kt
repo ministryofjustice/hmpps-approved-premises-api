@@ -8,36 +8,49 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentCla
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AssessmentDecision
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1SpaceBookingRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
 
 @Service
 class Cas1ApplicationStatusService(
   val applicationRepository: ApplicationRepository,
   val cas1SpaceBookingRepository: Cas1SpaceBookingRepository,
+  val placementRequestRepository: PlacementRequestRepository,
 ) {
 
   fun unsubmittedApplicationUpdated(application: ApprovedPremisesApplicationEntity) {
-    application.status = if (application.isInapplicable == true) {
+    val status = if (application.isInapplicable == true) {
       ApprovedPremisesApplicationStatus.INAPPLICABLE
     } else {
       ApprovedPremisesApplicationStatus.STARTED
     }
-    applicationRepository.save(application)
+    if (updateStatus(application, status)) {
+      applicationRepository.save(application)
+    }
   }
 
   fun applicationWithdrawn(application: ApprovedPremisesApplicationEntity) {
-    application.status = ApprovedPremisesApplicationStatus.WITHDRAWN
+    if (updateStatus(application, ApprovedPremisesApplicationStatus.WITHDRAWN)) {
+      applicationRepository.save(application)
+    }
+  }
+
+  fun applicationExpired(application: ApprovedPremisesApplicationEntity): Boolean {
+    if (!updateStatus(application, ApprovedPremisesApplicationStatus.EXPIRED)) {
+      return false
+    }
     applicationRepository.save(application)
+    return true
   }
 
   fun assessmentCreated(assessment: ApprovedPremisesAssessmentEntity) {
-    if (assessment.allocatedToUser == null) {
-      (assessment.application as ApprovedPremisesApplicationEntity).status =
-        ApprovedPremisesApplicationStatus.UNALLOCATED_ASSESSMENT
+    val status = if (assessment.allocatedToUser == null) {
+      ApprovedPremisesApplicationStatus.UNALLOCATED_ASSESSMENT
     } else {
-      (assessment.application as ApprovedPremisesApplicationEntity).status =
-        ApprovedPremisesApplicationStatus.AWAITING_ASSESSMENT
+      ApprovedPremisesApplicationStatus.AWAITING_ASSESSMENT
     }
+    updateStatus(assessment.application as ApprovedPremisesApplicationEntity, status)
   }
 
   fun assessmentUpdated(assessment: ApprovedPremisesAssessmentEntity) {
@@ -48,11 +61,11 @@ class Cas1ApplicationStatusService(
     } else if (assessment.isWithdrawn) {
       return
     } else if (assessment.decision == null && assessment.data != null) {
-      application.status = ApprovedPremisesApplicationStatus.ASSESSMENT_IN_PROGRESS
+      updateStatus(application, ApprovedPremisesApplicationStatus.ASSESSMENT_IN_PROGRESS)
     } else if (assessment.decision == AssessmentDecision.ACCEPTED) {
-      application.status = applicationGetStatusFromArrivalDate(application)
+      updateStatus(application, applicationGetStatusFromArrivalDate(application))
     } else if (assessment.decision == AssessmentDecision.REJECTED) {
-      application.status = ApprovedPremisesApplicationStatus.REJECTED
+      updateStatus(application, ApprovedPremisesApplicationStatus.REJECTED)
     }
   }
 
@@ -84,23 +97,52 @@ class Cas1ApplicationStatusService(
 
   fun assessmentClarificationNoteCreated(clarificationNote: AssessmentClarificationNoteEntity) {
     if (clarificationNote.response == null && clarificationNote.assessment.application is ApprovedPremisesApplicationEntity) {
-      (clarificationNote.assessment.application as ApprovedPremisesApplicationEntity).status = ApprovedPremisesApplicationStatus.REQUESTED_FURTHER_INFORMATION
+      updateStatus(clarificationNote.assessment.application as ApprovedPremisesApplicationEntity, ApprovedPremisesApplicationStatus.REQUESTED_FURTHER_INFORMATION)
     }
   }
 
   fun assessmentClarificationNoteUpdated(clarificationNote: AssessmentClarificationNoteEntity) {
     if (clarificationNote.response != null && clarificationNote.assessment.application is ApprovedPremisesApplicationEntity) {
-      (clarificationNote.assessment.application as ApprovedPremisesApplicationEntity).status = ApprovedPremisesApplicationStatus.ASSESSMENT_IN_PROGRESS
+      updateStatus(clarificationNote.assessment.application as ApprovedPremisesApplicationEntity, ApprovedPremisesApplicationStatus.ASSESSMENT_IN_PROGRESS)
     }
   }
 
   private fun lastBookingCancelled(application: ApprovedPremisesApplicationEntity) {
-    application.status = ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT
-    applicationRepository.save(application)
+    if (updateStatus(application, ApprovedPremisesApplicationStatus.AWAITING_PLACEMENT)) {
+      applicationRepository.save(application)
+    }
   }
 
   private fun bookingMade(application: ApprovedPremisesApplicationEntity) {
-    application.status = ApprovedPremisesApplicationStatus.PLACEMENT_ALLOCATED
-    applicationRepository.save(application)
+    if (updateStatus(application, ApprovedPremisesApplicationStatus.PLACEMENT_ALLOCATED)) {
+      applicationRepository.save(application)
+    }
+  }
+
+  fun placementRequestWithdrawn(
+    placementRequest: PlacementRequestEntity,
+    isUserRequestedWithdrawal: Boolean,
+  ) {
+    if (!isUserRequestedWithdrawal) {
+      return
+    }
+
+    val application = placementRequest.application
+    val placementRequests = placementRequestRepository.findByApplication(application)
+    val anyActivePlacementRequests = placementRequests.any { it.isActive() }
+    if (!anyActivePlacementRequests) {
+      if (!updateStatus(application, ApprovedPremisesApplicationStatus.PENDING_PLACEMENT_REQUEST)) {
+        return
+      }
+      applicationRepository.save(application)
+    }
+  }
+
+  private fun updateStatus(application: ApprovedPremisesApplicationEntity, status: ApprovedPremisesApplicationStatus): Boolean {
+    if (application.status.isTerminalState()) {
+      return false
+    }
+    application.status = status
+    return true
   }
 }
