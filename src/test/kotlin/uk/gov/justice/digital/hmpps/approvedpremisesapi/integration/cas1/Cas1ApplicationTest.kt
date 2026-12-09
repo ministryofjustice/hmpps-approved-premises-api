@@ -2995,6 +2995,30 @@ class Cas1ApplicationTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `withdrawing an expired application returns 400 without changing the application`() {
+      val (user, jwt) = givenAUser()
+      val application = approvedPremisesApplicationEntityFactory.produceAndPersist {
+        withCreatedByUser(user)
+        withStatus(ApprovedPremisesApplicationStatus.EXPIRED)
+        withIsWithdrawn(false)
+      }
+
+      webTestClient.post()
+        .uri("/cas1/applications/${application.id}/withdrawal")
+        .headers { it.setBearerAuth(jwt) }
+        .bodyValue(NewWithdrawal(reason = WithdrawalReason.duplicateApplication))
+        .exchange()
+        .expectStatus()
+        .isBadRequest
+
+      val updatedApplication = approvedPremisesApplicationRepository.findByIdOrNull(application.id)!!
+      assertThat(updatedApplication.status).isEqualTo(ApprovedPremisesApplicationStatus.EXPIRED)
+      assertThat(updatedApplication.isWithdrawn).isFalse()
+      assertThat(domainEventRepository.findAll().filter { it.applicationId == application.id }).isEmpty()
+      emailAsserter.assertEmailsRequestedCount(0)
+    }
+
+    @Test
     fun `Withdraw Application 200 withdraws application and sends an email to application creator`() {
       givenAUser { user, jwt ->
         val application = produceAndPersistBasicApplication(

@@ -34,10 +34,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequ
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestWithdrawalReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequirementsRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus.PENDING_PLACEMENT_REQUEST
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.FeatureFlagService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationStatusService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestDomainEventService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestEmailService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementRequestService
@@ -60,7 +59,7 @@ class Cas1PlacementRequestServiceTest {
   private val bookingNotMadeRepository = mockk<BookingNotMadeRepository>()
   private val placementRequirementsRepository = mockk<PlacementRequirementsRepository>()
   private val userAccessService = mockk<Cas1UserAccessService>()
-  private val applicationService = mockk<ApplicationService>()
+  private val applicationStatusService = mockk<Cas1ApplicationStatusService>(relaxed = true)
   private val cas1PlacementRequestEmailService = mockk<Cas1PlacementRequestEmailService>()
   private val cas1PlacementRequestDomainEventService = mockk<Cas1PlacementRequestDomainEventService>()
   private val cas1BookingDomainEventService = mockk<Cas1SpaceBookingDomainEventService>()
@@ -72,7 +71,7 @@ class Cas1PlacementRequestServiceTest {
     bookingNotMadeRepository,
     placementRequirementsRepository,
     userAccessService,
-    applicationService,
+    applicationStatusService,
     cas1PlacementRequestEmailService,
     cas1PlacementRequestDomainEventService,
     cas1BookingDomainEventService,
@@ -314,12 +313,8 @@ class Cas1PlacementRequestServiceTest {
       every { userAccessService.userMayWithdrawPlacementRequest(user, placementRequest) } returns true
       every { placementRequestRepository.findByIdForUpdate(placementRequestId) } returns placementRequest
       every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
-      every { placementRequestRepository.findByApplication(application) } returns listOf(placementRequest)
       every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
       every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
-      every {
-        applicationService.updateApprovedPremisesApplicationStatus(application.id, PENDING_PLACEMENT_REQUEST)
-      } returns Unit
 
       val withdrawalContext = WithdrawalContext(
         WithdrawalTriggeredByUser(user),
@@ -351,24 +346,12 @@ class Cas1PlacementRequestServiceTest {
     }
 
     @Test
-    fun `withdrawPlacementRequest updates application status to 'PENDING_PLACEMENT_REQUEST' if no other non-active placement requests`() {
+    fun `withdrawPlacementRequest notifies status service of directly requested withdrawal`() {
       every { userAccessService.userMayWithdrawPlacementRequest(user, placementRequest) } returns true
       every { placementRequestRepository.findByIdForUpdate(placementRequestId) } returns placementRequest
       every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
       every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
       every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
-
-      val withdrawnPlacementRequest = createValidPlacementRequest(application, user)
-      withdrawnPlacementRequest.isWithdrawn = true
-
-      every {
-        placementRequestRepository.findByApplication(application)
-      } returns listOf(
-        withdrawnPlacementRequest,
-      )
-      every {
-        applicationService.updateApprovedPremisesApplicationStatus(application.id, PENDING_PLACEMENT_REQUEST)
-      } returns Unit
 
       val result = placementRequestService.withdrawPlacementRequest(
         placementRequestId,
@@ -383,46 +366,8 @@ class Cas1PlacementRequestServiceTest {
       assertThat(result is CasResult.Success).isTrue
 
       verify {
-        applicationService.updateApprovedPremisesApplicationStatus(
-          application.id,
-          PENDING_PLACEMENT_REQUEST,
-        )
+        applicationStatusService.placementRequestWithdrawn(placementRequest, true)
       }
-    }
-
-    @Test
-    fun `withdrawPlacementRequest does not update application status to 'PENDING_PLACEMENT_REQUEST' if there are other active placement requests`() {
-      every { userAccessService.userMayWithdrawPlacementRequest(user, placementRequest) } returns true
-      every { placementRequestRepository.findByIdForUpdate(placementRequestId) } returns placementRequest
-      every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
-      every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
-      every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
-
-      val withdrawnPlacementRequest = createValidPlacementRequest(application, user)
-      withdrawnPlacementRequest.isWithdrawn = true
-
-      val activePlacementRequest = createValidPlacementRequest(application, user)
-
-      every {
-        placementRequestRepository.findByApplication(application)
-      } returns listOf(
-        withdrawnPlacementRequest,
-        activePlacementRequest,
-      )
-
-      val result = placementRequestService.withdrawPlacementRequest(
-        placementRequestId,
-        PlacementRequestWithdrawalReason.DUPLICATE_PLACEMENT_REQUEST,
-        WithdrawalContext(
-          WithdrawalTriggeredByUser(user),
-          WithdrawableEntityType.PlacementRequest,
-          placementRequestId,
-        ),
-      )
-
-      assertThat(result is CasResult.Success).isTrue
-
-      verify { applicationService wasNot Called }
     }
 
     @Test
@@ -432,15 +377,6 @@ class Cas1PlacementRequestServiceTest {
       every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
       every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
       every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
-
-      val withdrawnPlacementRequest = createValidPlacementRequest(application, user)
-      withdrawnPlacementRequest.isWithdrawn = true
-
-      every {
-        placementRequestRepository.findByApplication(application)
-      } returns listOf(
-        withdrawnPlacementRequest,
-      )
 
       val result = placementRequestService.withdrawPlacementRequest(
         placementRequestId,
@@ -454,7 +390,7 @@ class Cas1PlacementRequestServiceTest {
 
       assertThat(result is CasResult.Success).isTrue
 
-      verify { applicationService wasNot Called }
+      verify { applicationStatusService.placementRequestWithdrawn(placementRequest, false) }
     }
 
     @Test
@@ -464,15 +400,6 @@ class Cas1PlacementRequestServiceTest {
       every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
       every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
       every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
-
-      val withdrawnPlacementRequest = createValidPlacementRequest(application, user)
-      withdrawnPlacementRequest.isWithdrawn = true
-
-      every {
-        placementRequestRepository.findByApplication(application)
-      } returns listOf(
-        withdrawnPlacementRequest,
-      )
 
       val result = placementRequestService.withdrawPlacementRequest(
         placementRequestId,
@@ -486,7 +413,7 @@ class Cas1PlacementRequestServiceTest {
 
       assertThat(result is CasResult.Success).isTrue
 
-      verify { applicationService wasNot Called }
+      verify { applicationStatusService wasNot Called }
     }
 
     @ParameterizedTest
@@ -557,10 +484,6 @@ class Cas1PlacementRequestServiceTest {
       every { userAccessService.userMayWithdrawPlacementRequest(user, placementRequest) } returns true
       every { placementRequestRepository.findByIdForUpdate(placementRequestId) } returns placementRequest
       every { placementRequestRepository.save(any()) } answers { it.invocation.args[0] as PlacementRequestEntity }
-      every { placementRequestRepository.findByApplication(application) } returns listOf(placementRequest)
-      every {
-        applicationService.updateApprovedPremisesApplicationStatus(application.id, PENDING_PLACEMENT_REQUEST)
-      } returns Unit
       every { cas1PlacementRequestEmailService.placementRequestWithdrawn(any(), any()) } returns Unit
       every { cas1PlacementRequestDomainEventService.placementRequestWithdrawn(any(), any()) } returns Unit
 

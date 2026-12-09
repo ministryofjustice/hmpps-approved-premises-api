@@ -49,10 +49,6 @@ interface ApplicationRepository : JpaRepository<ApplicationEntity, UUID> {
     const val APPLICATION_EXPIRY_DAYS = 365
   }
 
-  @Modifying
-  @Query("UPDATE ApprovedPremisesApplicationEntity ap set ap.status = :status where ap.id = :applicationId")
-  fun updateStatus(applicationId: UUID, status: ApprovedPremisesApplicationStatus)
-
   @Query(
     """
 SELECT

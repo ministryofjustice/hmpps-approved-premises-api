@@ -206,7 +206,7 @@ class Cas1ApplicationService(
   }
 
   fun getWithdrawableState(application: ApprovedPremisesApplicationEntity, user: UserEntity): WithdrawableState = WithdrawableState(
-    withdrawable = !application.isWithdrawn,
+    withdrawable = !application.isWithdrawn && !application.status.isTerminalState(),
     withdrawn = application.isWithdrawn,
     userMayDirectlyWithdraw = cas1UserAccessService.userMayWithdrawApplication(user, application),
   )

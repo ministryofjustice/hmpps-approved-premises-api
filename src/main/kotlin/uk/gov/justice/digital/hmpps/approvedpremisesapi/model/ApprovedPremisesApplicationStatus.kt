@@ -64,6 +64,8 @@ enum class ApprovedPremisesApplicationStatus(val apiValue: ApiApprovedPremisesAp
     fun valueOf(apiValue: ApiApprovedPremisesApplicationStatus): ApprovedPremisesApplicationStatus = ApprovedPremisesApplicationStatus.entries.first { it.apiValue == apiValue }
   }
 
+  fun isTerminalState() = this == EXPIRED || this == WITHDRAWN
+
   fun toCas1Status(): Cas1ApplicationStatus = when (this) {
     EXPIRED -> Cas1ApplicationStatus.expired
     STARTED -> Cas1ApplicationStatus.started

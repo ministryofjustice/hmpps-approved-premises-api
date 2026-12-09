@@ -3,7 +3,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1
 import jakarta.transaction.Transactional
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Lazy
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementDates
@@ -24,8 +23,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequ
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequirementsRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.FeatureFlagService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1LaoStrategy
@@ -44,7 +41,7 @@ class Cas1PlacementRequestService(
   private val bookingNotMadeRepository: BookingNotMadeRepository,
   private val placementRequirementsRepository: PlacementRequirementsRepository,
   private val userAccessService: Cas1UserAccessService,
-  @Lazy private val applicationService: ApplicationService,
+  private val applicationStatusService: Cas1ApplicationStatusService,
   private val cas1PlacementRequestEmailService: Cas1PlacementRequestEmailService,
   private val cas1PlacementRequestDomainEventService: Cas1PlacementRequestDomainEventService,
   private val cas1BookingDomainEventService: Cas1SpaceBookingDomainEventService,
@@ -255,7 +252,7 @@ class Cas1PlacementRequestService(
 
     if (withdrawalContext.withdrawalTriggeredBy is WithdrawalTriggeredByUser) {
       val isUserRequestedWithdrawal = withdrawalContext.triggeringEntityType == WithdrawableEntityType.PlacementRequest
-      updateApplicationStatusOnWithdrawal(placementRequest, isUserRequestedWithdrawal)
+      applicationStatusService.placementRequestWithdrawn(placementRequest, isUserRequestedWithdrawal)
     }
 
     cas1PlacementRequestEmailService.placementRequestWithdrawn(placementRequest, withdrawalContext.withdrawalTriggeredBy)
@@ -281,25 +278,6 @@ class Cas1PlacementRequestService(
   @Deprecated("This function will only return an empty list in production", replaceWith = ReplaceWith("N/A"))
   fun getPlacementRequestForInitialApplicationDates(applicationId: UUID) = placementRequestRepository.findByApplicationId(applicationId)
     .filter { it.isForLegacyInitialRequestForPlacement() }
-
-  private fun updateApplicationStatusOnWithdrawal(
-    placementRequest: PlacementRequestEntity,
-    isUserRequestedWithdrawal: Boolean,
-  ) {
-    if (!isUserRequestedWithdrawal) {
-      return
-    }
-
-    val application = placementRequest.application
-    val placementRequests = placementRequestRepository.findByApplication(application)
-    val anyActivePlacementRequests = placementRequests.any { it.isActive() }
-    if (!anyActivePlacementRequests) {
-      applicationService.updateApprovedPremisesApplicationStatus(
-        application.id,
-        ApprovedPremisesApplicationStatus.PENDING_PLACEMENT_REQUEST,
-      )
-    }
-  }
 
   data class AllActiveSearchCriteria(
     val status: PlacementRequestStatus? = null,

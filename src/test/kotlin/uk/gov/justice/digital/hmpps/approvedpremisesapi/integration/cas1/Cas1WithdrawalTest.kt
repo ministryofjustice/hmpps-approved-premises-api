@@ -865,6 +865,29 @@ class Cas1WithdrawalTest : IntegrationTestBase() {
       }
     }
 
+    @Test
+    fun `withdrawing the last match request preserves an expired application status`() {
+      val (applicant, jwt) = givenAUser()
+      val (offenderDetails) = givenAnOffender()
+      val (application, assessment) = createApplicationAndAssessment(
+        applicant = applicant,
+        assignee = applicant,
+        offenderDetails = offenderDetails,
+        assessmentAllocatedTo = applicant,
+      )
+      val placementRequest = createPlacementRequest(application)
+      application.status = ApprovedPremisesApplicationStatus.EXPIRED
+      approvedPremisesApplicationRepository.saveAndFlush(application)
+
+      withdrawPlacementRequest(placementRequest, WithdrawPlacementRequestReason.duplicatePlacementRequest, jwt)
+
+      assertApplicationStatus(application, ApprovedPremisesApplicationStatus.EXPIRED)
+      assertApplicationNotWithdrawn(application)
+      assertAssessmentNotWithdrawn(assessment)
+      assertPlacementRequestWithdrawn(placementRequest, PlacementRequestWithdrawalReason.DUPLICATE_PLACEMENT_REQUEST)
+      emailAsserter.assertEmailsRequestedCount(2)
+    }
+
     /**
      * For this test the applicant is also the case manager
      *

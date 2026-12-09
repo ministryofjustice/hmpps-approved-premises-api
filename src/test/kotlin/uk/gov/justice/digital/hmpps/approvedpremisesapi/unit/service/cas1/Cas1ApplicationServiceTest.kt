@@ -543,6 +543,24 @@ class Cas1ApplicationServiceTest {
       .withUnitTestControlProbationRegion()
       .produce()
 
+    @ParameterizedTest
+    @EnumSource(value = ApprovedPremisesApplicationStatus::class, names = ["EXPIRED", "WITHDRAWN"])
+    fun `terminal application status is not withdrawable`(status: ApprovedPremisesApplicationStatus) {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withCreatedByUser(user)
+        .withIsWithdrawn(false)
+        .withStatus(status)
+        .produce()
+
+      every { cas1UserAccessService.userMayWithdrawApplication(user, application) } returns true
+
+      val result = service.getWithdrawableState(application, user)
+
+      assertThat(result.withdrawable).isFalse()
+      assertThat(result.withdrawn).isFalse()
+      assertThat(result.userMayDirectlyWithdraw).isTrue()
+    }
+
     @Test
     fun `getWithdrawableState withdrawable if application not withdrawn`() {
       val application = ApprovedPremisesApplicationEntityFactory()
