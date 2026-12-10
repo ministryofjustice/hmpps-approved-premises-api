@@ -39,8 +39,17 @@ data class Cas2StatusUpdateEntity(
   @Id
   val id: UUID,
 
+  /**
+   * Defined by Cas2AssessmentStatus
+   */
   val statusId: UUID,
+  /**
+   * Defined by Cas2AssessmentStatus
+   */
   val description: String,
+  /**
+   * Defined by Cas2AssessmentStatus
+   */
   val label: String,
 
   @ManyToOne

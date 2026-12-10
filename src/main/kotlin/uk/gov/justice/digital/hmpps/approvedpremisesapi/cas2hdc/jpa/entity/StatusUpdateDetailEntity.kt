@@ -24,8 +24,13 @@ interface Cas2StatusUpdateDetailRepository : JpaRepository<Cas2StatusUpdateDetai
 data class Cas2StatusUpdateDetailEntity(
   @Id
   val id: UUID,
+  /**
+   * Defined by Cas2AssessmentStatusDetail
+   */
   val statusDetailId: UUID,
-
+  /**
+   * Defined by Cas2AssessmentStatusDetail
+   */
   val label: String,
 
   @ManyToOne

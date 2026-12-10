@@ -9,6 +9,9 @@ import org.hibernate.annotations.CacheConcurrencyStrategy
 import org.hibernate.annotations.Immutable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1PremisesBaseEntity
 import java.util.UUID
 
@@ -17,6 +20,18 @@ interface ProbationRegionRepository : JpaRepository<ProbationRegionEntity, UUID>
   fun findByName(name: String): ProbationRegionEntity?
 }
 
+/**
+ * Probation regions used to group staff, referrals and premises (e.g. North East, South West South Central).
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas1, cas3",
+  examples = ["North West -> N51"],
+  getEndpoints = ["/reference-data/probation-regions"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "probation_regions")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)

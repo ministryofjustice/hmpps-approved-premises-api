@@ -10,6 +10,9 @@ import org.hibernate.annotations.CacheConcurrencyStrategy
 import org.hibernate.annotations.Immutable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -18,8 +21,28 @@ interface ApAreaRepository : JpaRepository<ApAreaEntity, UUID> {
 }
 
 /**
- * Used to geographically group premises
+ * Geographic groupings for CAS1.
+ *
+ * Every CAS1 user ([UserEntity]) is automatically assigned an AP area based on
+ * their geographical region (see `Cas1ApAreaMappingService`).
  */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas1",
+  examples = [
+    "London (identifier: LON)",
+    "Midlands (identifier: Mids)",
+    "North East (identifier: NE)",
+    "North West (identifier: NW)",
+    "South East & Eastern (identifier: SEE)",
+    "South West & South Central (identifier: SWSC)",
+    "Wales (identifier: Wales)",
+  ],
+  getEndpoints = ["/reference-data/ap-areas"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "ap_areas")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
@@ -27,7 +50,13 @@ interface ApAreaRepository : JpaRepository<ApAreaEntity, UUID> {
 data class ApAreaEntity(
   @Id
   val id: UUID,
+  /**
+   * Human readable name
+   */
   val name: String,
+  /**
+   * Used internally (see [Cas1ApAreaMappingService])
+   */
   val identifier: String,
   /**
    * Used to determine a user's [Cas1CruManagementAreaEntity] if no override is specified

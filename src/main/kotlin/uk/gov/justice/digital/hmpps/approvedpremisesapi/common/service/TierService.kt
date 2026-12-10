@@ -10,6 +10,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.CaseReposi
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.Tier
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.TierV3Score
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.TierVersion
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.transformer.toDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.FeatureFlagService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.FeatureFlagService.Companion.FEATURE_FLAG_USE_TIER_V3
@@ -33,6 +36,21 @@ class TierService(
 
   fun getAvailableTiersV2(): List<AvailableTierDto> = TIERS_V2
 
+  /**
+   * All available v3 tier values. Used for filters on the CAS1 CRU dashboard
+   */
+  /**
+   * Available v3 tier values used to filter the CAS1 CRU dashboard.
+   */
+  @ReferenceDataDocumentation(
+    sourceType = ReferenceDataSourceType.IN_CODE,
+    usage = ReferenceDataUsage.API,
+    masteredBy = "Tier Service",
+    usedBy = "cas1",
+    examples = ["A", "B", "MISSING"],
+    getEndpoints = ["/reference-data/tiers"],
+    populatedBy = ["TierV3Score"],
+  )
   fun getAvailableTiersV3(): List<AvailableTierDto> = TierV3Score.entries.map { AvailableTierDto(it.name) }
 
   fun useTierV2() = !useTierV3()

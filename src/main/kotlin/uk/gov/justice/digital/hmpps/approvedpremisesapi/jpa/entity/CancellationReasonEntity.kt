@@ -8,6 +8,9 @@ import org.hibernate.annotations.Immutable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -27,6 +30,20 @@ interface CancellationReasonRepository : JpaRepository<CancellationReasonEntity,
   fun findAllByServiceScopeIsActive(serviceName: String): List<CancellationReasonEntity>
 }
 
+/**
+ * Reasons for cancelling CAS1 space bookings and CAS3 bookings.
+ *
+ * Ideally, CAS1 and CAS3 would have separate reasons.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas1, cas3",
+  examples = ["AP has appealed placement", "Other alternative accommodation provided (e.g. friends or family)"],
+  getEndpoints = ["/reference-data/cancellation-reasons"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "cancellation_reasons")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
@@ -36,7 +53,13 @@ data class CancellationReasonEntity(
   val id: UUID,
   val name: String,
   val isActive: Boolean,
+  /**
+   * 'approved-premises' (cas1) or 'temporary-accommodation' (cas3)
+   */
   val serviceScope: String,
+  /**
+   * Order to shown when presenting on the UI
+   */
   val sortOrder: Int,
 ) {
   override fun toString() = "CancellationReasonEntity:$id"

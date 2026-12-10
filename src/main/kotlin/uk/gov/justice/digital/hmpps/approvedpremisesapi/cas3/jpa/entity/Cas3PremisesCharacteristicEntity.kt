@@ -11,6 +11,9 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.Cas3PremisesCharacteristic
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.ReferenceData
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -36,6 +39,18 @@ interface Cas3PremisesCharacteristicRepository :
   fun findByName(name: String): Cas3PremisesCharacteristicEntity?
 }
 
+/**
+ * Features of CAS3 properties used in management and search.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  usage = ReferenceDataUsage.API,
+  masteredBy = "CAS",
+  usedBy = "cas3",
+  examples = ["isSchoolNearBy", "hasSharedEntrance"],
+  getEndpoints = ["/cas3/reference-data?type=PREMISES_CHARACTERISTICS"],
+  populatedBy = ["Flyway"],
+)
 @Entity
 @Table(name = "cas3_premises_characteristics")
 @Cache(usage = CacheConcurrencyStrategy.READ_ONLY)
