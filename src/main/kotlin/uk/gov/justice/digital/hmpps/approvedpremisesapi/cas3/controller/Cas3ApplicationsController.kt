@@ -105,6 +105,7 @@ class Cas3ApplicationsController(
       createWithRisks,
       personInfo,
       body.referredBy,
+      body.referralContext,
     )
 
     val application = extractEntityFromCasResult(applicationResult)

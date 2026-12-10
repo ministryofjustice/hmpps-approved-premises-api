@@ -24,4 +24,6 @@ data class Cas3NewApplication(
   @get:JsonProperty("offenceId") val offenceId: String? = null,
 
   val referredBy: String? = null,
+
+  val referralContext: String? = null,
 )
