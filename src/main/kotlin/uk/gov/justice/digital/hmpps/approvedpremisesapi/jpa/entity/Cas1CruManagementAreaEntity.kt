@@ -61,15 +61,6 @@ data class Cas1CruManagementAreaEntity(
    * auto allocation on a given day. If a day isn't defined,
    * an assessment cannot be auto allocated
    */
-  @ReferenceDataDocumentation(
-    sourceType = ReferenceDataSourceType.DATABASE,
-    usage = ReferenceDataUsage.INTERNAL,
-    masteredBy = "CAS",
-    usedBy = "cas1",
-    examples = ["MONDAY -> USERNAME1", "TUESDAY -> USERNAME2"],
-    populatedBy = ["Seed job: approved_premises_cru_management_areas"],
-    consumers = ["EmergencyAndShortNoticeAssessmentRule"],
-  )
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(
     name = "cas1_cru_management_area_auto_allocations",
