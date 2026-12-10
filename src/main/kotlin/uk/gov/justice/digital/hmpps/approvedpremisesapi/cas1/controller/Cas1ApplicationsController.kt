@@ -218,6 +218,7 @@ class Cas1ApplicationsController(
         body.deliusEventNumber,
         body.offenceId,
         body.referredBy,
+        body.referralContext,
       ),
     )
 

@@ -72,6 +72,7 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
   private var licenseExpiryDate: Yielded<LocalDate?> = { null }
   private var expiredReason: Yielded<String?> = { null }
   private var referredBy: Yielded<String?> = { null }
+  private var referralContext: Yielded<String?> = { null }
 
   fun withDefaults() = apply {
     withCreatedByUser(UserEntityFactory().withDefaults().produce())
@@ -245,6 +246,10 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
     this.referredBy = { referredBy }
   }
 
+  fun withReferralContext(referralContext: String?) = apply {
+    this.referralContext = { referralContext }
+  }
+
   override fun produce(): ApprovedPremisesApplicationEntity = ApprovedPremisesApplicationEntity(
     id = this.id(),
     crn = this.crn(),
@@ -289,6 +294,7 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
     licenceExpiryDate = this.licenseExpiryDate(),
     expiredReason = this.expiredReason(),
     referredBy = this.referredBy(),
+    referralContext = this.referralContext(),
     isExceptional = null,
   )
 }

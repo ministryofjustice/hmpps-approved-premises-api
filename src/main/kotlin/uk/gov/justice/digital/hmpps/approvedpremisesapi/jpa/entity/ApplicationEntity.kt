@@ -436,6 +436,7 @@ class ApprovedPremisesApplicationEntity(
   var licenceExpiryDate: LocalDate?,
   var expiredReason: String?,
   var referredBy: String?,
+  var referralContext: String?,
   /**
    * An application is exceptional if the case does not meet the CAS1 eligibility criteria,
    * but a senior manager has agreed that the application can proceed
