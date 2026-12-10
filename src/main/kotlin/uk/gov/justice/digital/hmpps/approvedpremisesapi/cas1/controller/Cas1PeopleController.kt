@@ -107,9 +107,8 @@ class Cas1PeopleController(
   @GetMapping("/people/{crn}/csra-history")
   fun getCsraHistory(@PathVariable crn: String): ResponseEntity<List<Cas1CsraHistoryEntryDto>> {
     userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
-    val laoStrategy = userService.getUserForRequest().cas1LaoStrategy()
 
-    val csraHistory = extractEntityFromCasResult(offenderService.getCsraHistoryForOffender(crn, laoStrategy))
+    val csraHistory = extractEntityFromCasResult(offenderService.getCsraHistoryForOffender(crn))
     return ResponseEntity.ok(csraHistory)
   }
 

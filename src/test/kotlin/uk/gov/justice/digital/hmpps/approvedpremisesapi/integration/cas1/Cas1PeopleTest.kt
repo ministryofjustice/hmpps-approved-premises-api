@@ -708,8 +708,8 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
       )
 
       val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER), qualifications = listOf(UserQualification.LAO))
-      val crn = "LAO_CRN"
-      val nomsNumber = "LAO_NOMS"
+      val crn = "LAO_CRN_NON_QUALIFIED"
+      val nomsNumber = "LAO_NOMS_NON_QUALIFIED"
 
       val caseSummary = CaseSummaryFactory()
         .withCrn(crn)
@@ -863,6 +863,7 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
 
       val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
       givenAnOffender { offenderDetails, _ ->
+        createCaseForCrnAndNoms(offenderDetails.otherIds.crn, offenderDetails.otherIds.nomsNumber!!)
         csraApiMockSuccessfulCsraHistoryCall(offenderDetails.otherIds.nomsNumber!!, upstreamPage, upstreamSize, csraHistory)
 
         val result = webTestClient.get()
@@ -901,6 +902,7 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
 
       apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
       apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
+      createCaseForCrnAndNoms(crn, nomsNumber)
       csraApiMockSuccessfulCsraHistoryCall(nomsNumber, upstreamPage, upstreamSize, csraHistory)
 
       webTestClient.get()
@@ -912,7 +914,11 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
     }
 
     @Test
-    fun `Getting CSRA history for a CRN where the Offender is LAO, but the user does not have LAO qualification returns 403`() {
+    fun `Getting CSRA history for a CRN where the Offender is LAO and user is not LAO qualified returns OK`() {
+      val upstreamPage = 0
+      val upstreamSize = 10
+      val csraHistory = CsraHistory(content = emptyList(), page = upstreamPage, size = upstreamSize, totalElements = 0L, totalPages = 0)
+
       val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
       val crn = "LAO_CRN"
       val nomsNumber = "LAO_NOMS"
@@ -931,13 +937,15 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
 
       apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
       apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
+      createCaseForCrnAndNoms(crn, nomsNumber)
+      csraApiMockSuccessfulCsraHistoryCall(nomsNumber, upstreamPage, upstreamSize, csraHistory)
 
       webTestClient.get()
         .uri("/cas1/people/$crn/csra-history")
         .header("Authorization", "Bearer $jwt")
         .exchange()
         .expectStatus()
-        .isForbidden
+        .isOk
     }
 
     @Test
@@ -961,6 +969,7 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
       val upstreamSize = 10
       val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
       givenAnOffender { offenderDetails, _ ->
+        createCaseForCrnAndNoms(offenderDetails.otherIds.crn, offenderDetails.otherIds.nomsNumber!!)
         csraApiMockNotFoundCsraHistoryCall(offenderDetails.otherIds.nomsNumber!!, upstreamPage, upstreamSize)
 
         webTestClient.get()
@@ -971,6 +980,14 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
           .isNotFound
       }
     }
+
+    private fun createCaseForCrnAndNoms(crn: String, nomsNumber: String): CaseEntity = caseRepository.saveAndFlush(
+      CaseEntityFactory()
+        .withCrn(crn)
+        .withNomsNumber(nomsNumber)
+        .withName("name")
+        .produce(),
+    )
   }
 
   @Nested
@@ -1029,15 +1046,16 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
 
     private fun createCaseWithNomsNumber(): CaseEntity {
       val (offenderDetails, _) = givenAnOffender()
-
-      return caseRepository.saveAndFlush(
-        CaseEntityFactory()
-          .withCrn(offenderDetails.otherIds.crn)
-          .withNomsNumber(offenderDetails.otherIds.nomsNumber)
-          .withName("name")
-          .produce(),
-      )
+      return createCaseForCrnAndNoms(offenderDetails.otherIds.crn, offenderDetails.otherIds.nomsNumber!!)
     }
+
+    private fun createCaseForCrnAndNoms(crn: String, nomsNumber: String): CaseEntity = caseRepository.saveAndFlush(
+      CaseEntityFactory()
+        .withCrn(crn)
+        .withNomsNumber(nomsNumber)
+        .withName("name")
+        .produce(),
+    )
   }
 
   @Nested
