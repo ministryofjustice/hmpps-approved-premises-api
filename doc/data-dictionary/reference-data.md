@@ -36,7 +36,6 @@ Database tables are maintained by the mechanisms listed for each source below. T
 | [db table: ap_areas](#ap_areas) | API | cas1 |
 | [db table: cancellation_reasons](#cancellation_reasons) | API | cas1, cas3 |
 | [db table: cas1_characteristics](#cas1_characteristics) | API | cas1 |
-| [db table: cas1_cru_management_area_auto_allocations](#cas1_cru_management_area_auto_allocations) | Internal | cas1 |
 | [db table: cas1_cru_management_areas](#cas1_cru_management_areas) | API | cas1 |
 | [db table: cas1_out_of_service_bed_reasons](#cas1_out_of_service_bed_reasons) | API | cas1 |
 | [db table: cas3_bedspace_characteristics](#cas3_bedspace_characteristics) | API | cas3 |
@@ -125,25 +124,6 @@ Describes a feature that a CAS1 premises or room may have. Used when determining
 **Mastered by:** CAS1 Business Unit (via Site Surveys).
 **Populated by:** Flyway; Seed job: characteristics.
 **Examples:** `hasLift`; `hasSmokeDetector`.
-
-### cas1_cru_management_area_auto_allocations
-
-**Used by:**
-- ✓ cas1
-- ✗ cas2
-- ✗ cas2-hdc
-- ✗ cas3
-
-**Entity:** [`Cas1CruManagementAreaEntity.assessmentAutoAllocations (element collection)`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/Cas1CruManagementAreaEntity.kt).
-
-The delius username that should be used for assessment auto allocation on a given day. If a day isn't defined, an assessment cannot be auto allocated
-
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
-
-**Mastered by:** CAS.
-**Populated by:** Seed job: approved_premises_cru_management_areas.
-**Examples:** `MONDAY -> USERNAME1`; `TUESDAY -> USERNAME2`.
-**Internal consumers:** `EmergencyAndShortNoticeAssessmentRule`.
 
 ### cas1_cru_management_areas
 
