@@ -7,8 +7,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseSummary
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseAccessFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseSummaryFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.IntegrationTestBase
@@ -20,9 +18,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.ap
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextUserAccessSingleCase
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextVerifyCaseSummariesCalls
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.apDeliusContextVerifyUserAccessCalls
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockNotFoundCsraSummariesCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulCsraSummariesCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIVerifyCsraSummariesCalls
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
@@ -31,7 +26,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoStrategy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1LaoStrategy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.randomStringUpperCase
-import java.time.LocalDate
 
 /**
  * These tests validate the LaoStrategies used by CAS1 by calling OffenderServices directly
@@ -48,8 +42,6 @@ class Cas1LaoIntegrationTest : IntegrationTestBase() {
   lateinit var offenderService: OffenderService
 
   enum class ExpectedResult { FULL, RESTRICTED }
-
-  enum class ExpectedCsraResult { SUCCESS, UNAUTHORISED }
 
   @Nested
   inner class NeverRestrictedStrategy {
@@ -257,93 +249,6 @@ class Cas1LaoIntegrationTest : IntegrationTestBase() {
         apDeliusContextVerifyUserAccessCalls(times = expectedUserAccessCalls)
       }
     }
-
-    @Nested
-    inner class GetCsraSummariesForOffender {
-
-      @ParameterizedTest(name = "currentExclusion={0}, currentRestriction={1} -> {2}")
-      @CsvSource(
-        // currentExclusion, currentRestriction, expectedResult
-        value = [
-          "false,            false,              SUCCESS",
-          "false,            true,               SUCCESS",
-          "true,             false,              SUCCESS",
-          "true,             true,               SUCCESS",
-        ],
-      )
-      fun `fetch the delius case summary for NOMs and ignores LAO status`(
-        currentExclusion: Boolean,
-        currentRestriction: Boolean,
-        expectedResult: ExpectedCsraResult,
-      ) {
-        val user = givenAUserWithNeverRestrictedStrategy()
-        val caseSummary = CaseSummaryFactory()
-          .withCurrentExclusion(currentExclusion)
-          .withCurrentRestriction(currentRestriction)
-          .produce()
-        apDeliusContextCaseSummariesSingleCase(caseSummary)
-        val csraSummaries = givenCsraSummaries(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertCsraResult(result, expectedResult, csraSummaries)
-        prisonAPIVerifyCsraSummariesCalls(caseSummary.nomsId!!, times = 1)
-        apDeliusContextVerifyUserAccessCalls(times = 0)
-      }
-
-      @Test
-      fun `when the local case has no noms number, falls back to the delius case summary`() {
-        val user = givenAUserWithNeverRestrictedStrategy()
-        val caseSummary = CaseSummaryFactory().withCurrentRestriction(true).produce()
-        caseEntityFactory.produceAndPersist {
-          withCrn(caseSummary.crn)
-          withNomsNumber(null)
-        }
-        apDeliusContextCaseSummariesSingleCase(caseSummary)
-        val csraSummaries = givenCsraSummaries(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertCsraResult(result, ExpectedCsraResult.SUCCESS, csraSummaries)
-        apDeliusContextVerifyUserAccessCalls(times = 0)
-      }
-
-      @Test
-      fun `returns NotFound for the noms number when the delius case summary has no noms number`() {
-        val user = givenAUserWithNeverRestrictedStrategy()
-        val caseSummary = CaseSummaryFactory().withNomsId(null).withCurrentRestriction(true).produce()
-        apDeliusContextCaseSummariesSingleCase(caseSummary)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("Noms Number", caseSummary.crn))
-      }
-
-      @Test
-      fun `returns NotFound for the person when the CRN is not held locally or in delius`() {
-        val user = givenAUserWithNeverRestrictedStrategy()
-        val crn = randomStringUpperCase(8)
-        apDeliusContextCaseSummariesEmptyResponseForCrn(crn)
-
-        val result = offenderService.getCsraSummariesForOffender(crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("Person", crn))
-      }
-
-      @Test
-      fun `returns NotFound for the CSRA summary when the prison API has no record`() {
-        val user = givenAUserWithNeverRestrictedStrategy()
-        val caseSummary = CaseSummaryFactory().withCurrentRestriction(false).withCurrentExclusion(false).produce()
-        apDeliusContextCaseSummariesSingleCase(caseSummary)
-        givenALocalCase(caseSummary)
-
-        prisonAPIMockNotFoundCsraSummariesCall(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("CsraSummary", caseSummary.crn))
-      }
-    }
   }
 
   @Nested
@@ -539,141 +444,6 @@ class Cas1LaoIntegrationTest : IntegrationTestBase() {
         apDeliusContextVerifyUserAccessCalls(times = expectedUserAccessCalls, username = user.deliusUsername)
       }
     }
-
-    @Nested
-    inner class GetCsraSummariesForOffender {
-
-      @ParameterizedTest(
-        name = "currentExclusion={0}, currentRestriction={1}, userExcluded={2}, userRestricted={3} -> {4} (access checked={5})",
-      )
-      @CsvSource(
-        // currentExclusion, currentRestriction, userExcluded, userRestricted, expectedResult, userAccessChecked
-        value = [
-          "false,            false,              false,        false,          SUCCESS,        false",
-          "false,            true,               false,        false,          SUCCESS,        true",
-          "false,            true,               false,        true,           UNAUTHORISED,   true",
-          "true,             false,              false,        false,          SUCCESS,        true",
-          "true,             false,              true,         false,          UNAUTHORISED,   true",
-          "true,             true,               false,        false,          SUCCESS,        true",
-          "true,             true,               false,        true,           UNAUTHORISED,   true",
-          "true,             true,               true,         false,          UNAUTHORISED,   true",
-          "true,             true,               true,         true,           UNAUTHORISED,   true",
-        ],
-      )
-      @SuppressWarnings("LongParameterList")
-      fun `returns the expected result for each combination of offender LAO status and user access`(
-        currentExclusion: Boolean,
-        currentRestriction: Boolean,
-        userExcluded: Boolean,
-        userRestricted: Boolean,
-        expectedResult: ExpectedCsraResult,
-        userAccessChecked: Boolean,
-      ) {
-        val user = givenAUserWithCheckUserAccessStrategy()
-        val caseSummary = givenAnOffenderWithAccess(user, currentExclusion, currentRestriction, userExcluded, userRestricted)
-        val csraSummaries = givenCsraSummaries(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertCsraResult(result, expectedResult, csraSummaries)
-
-        val expectedPrisonApiCalls = if (expectedResult == ExpectedCsraResult.SUCCESS) 1 else 0
-        val expectedUserAccessCalls = if (userAccessChecked) 1 else 0
-        prisonAPIVerifyCsraSummariesCalls(caseSummary.nomsId!!, times = expectedPrisonApiCalls)
-        apDeliusContextVerifyUserAccessCalls(times = expectedUserAccessCalls, username = user.deliusUsername)
-      }
-
-      @Test
-      fun `ignores any locally held case and still checks user access`() {
-        val user = givenAUserWithCheckUserAccessStrategy()
-        val caseSummary = givenAnOffenderWithAccess(
-          user,
-          currentExclusion = true,
-          currentRestriction = false,
-          userExcluded = true,
-          userRestricted = false,
-        )
-        givenALocalCase(caseSummary)
-        givenCsraSummaries(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertCsraResult(result, ExpectedCsraResult.UNAUTHORISED)
-        prisonAPIVerifyCsraSummariesCalls(caseSummary.nomsId!!, times = 0)
-        apDeliusContextVerifyUserAccessCalls(times = 1, username = user.deliusUsername)
-      }
-
-      @Test
-      fun `returns NotFound for the noms number when the offender has no noms number`() {
-        val user = givenAUserWithCheckUserAccessStrategy()
-        val caseSummary = CaseSummaryFactory().withNomsId(null).produce()
-        apDeliusContextCaseSummariesSingleCase(caseSummary)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("Noms Number", caseSummary.crn))
-      }
-
-      @Test
-      fun `returns NotFound for the person when the CRN does not exist and does not check user access`() {
-        val user = givenAUserWithCheckUserAccessStrategy()
-        val crn = randomStringUpperCase(8)
-        apDeliusContextCaseSummariesEmptyResponseForCrn(crn)
-
-        val result = offenderService.getCsraSummariesForOffender(crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("Person", crn))
-        apDeliusContextVerifyUserAccessCalls(times = 0)
-      }
-
-      @Test
-      fun `returns NotFound for the CSRA summary when the prison API has no record`() {
-        val user = givenAUserWithCheckUserAccessStrategy()
-        val caseSummary = givenAnOffenderWithAccess(
-          user,
-          currentExclusion = false,
-          currentRestriction = false,
-          userExcluded = false,
-          userRestricted = false,
-        )
-        prisonAPIMockNotFoundCsraSummariesCall(caseSummary.nomsId!!)
-
-        val result = offenderService.getCsraSummariesForOffender(caseSummary.crn, user.cas1LaoStrategy())
-
-        assertThat(result).isEqualTo(CasResult.NotFound<List<CsraSummary>>("CsraSummary", caseSummary.crn))
-      }
-    }
-  }
-
-  private fun givenALocalCase(caseSummary: CaseSummary) = caseEntityFactory.produceAndPersist {
-    withCrn(caseSummary.crn)
-    withNomsNumber(caseSummary.nomsId)
-  }
-
-  private fun givenCsraSummaries(nomsNumber: String): List<CsraSummary> {
-    val csraSummaries = listOf(
-      CsraSummary(
-        bookingId = 123,
-        classificationCode = null,
-        assessmentCode = "CSR",
-        assessmentSeq = 1,
-        assessmentDate = LocalDate.now(),
-        assessmentAgencyId = null,
-        assessmentComment = "comment",
-        cellSharingAlertFlag = true,
-      ),
-    )
-    prisonAPIMockSuccessfulCsraSummariesCall(nomsNumber, csraSummaries)
-    return csraSummaries
-  }
-
-  private fun assertCsraResult(
-    result: CasResult<List<CsraSummary>>,
-    expectedResult: ExpectedCsraResult,
-    csraSummaries: List<CsraSummary> = emptyList(),
-  ) = when (expectedResult) {
-    ExpectedCsraResult.SUCCESS -> assertThat(result).isEqualTo(CasResult.Success(csraSummaries))
-    ExpectedCsraResult.UNAUTHORISED -> assertThat(result).isInstanceOf(CasResult.Unauthorised::class.java)
   }
 
   @SuppressWarnings("LongParameterList")

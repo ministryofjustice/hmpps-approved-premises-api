@@ -3,7 +3,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks
 import com.github.tomakehurst.wiremock.client.WireMock
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisoneralertsapi.AlertsPage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AdjudicationsPage
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.PrisonerInPrisonSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.IntegrationTestBase
@@ -48,27 +47,7 @@ fun IntegrationTestBase.prisonAPIMockSuccessfulAdjudicationsCall(nomsNumber: Str
   responseBody = response,
 )
 
-fun IntegrationTestBase.prisonAPIMockSuccessfulCsraSummariesCall(nomsNumber: String, summaries: List<CsraSummary>) = mockSuccessfulGetCallWithJsonResponse(
-  url = "/api/offender-assessments/csra/$nomsNumber",
-  responseBody = summaries,
-)
-
 fun IntegrationTestBase.prisonAPIVerifyInmateDetailsCalls(nomsNumber: String, times: Int) = wiremockServer.verify(
   WireMock.exactly(times),
   WireMock.getRequestedFor(WireMock.urlPathEqualTo("/api/offenders/$nomsNumber")),
-)
-
-fun IntegrationTestBase.prisonAPIVerifyCsraSummariesCalls(nomsNumber: String, times: Int) = wiremockServer.verify(
-  WireMock.exactly(times),
-  WireMock.getRequestedFor(WireMock.urlPathEqualTo("/api/offender-assessments/csra/$nomsNumber")),
-)
-
-fun IntegrationTestBase.prisonAPIMockNotFoundCsraSummariesCall(nomsNumber: String) = mockUnsuccessfulGetCall(
-  url = "/api/offender-assessments/csra/$nomsNumber",
-  responseStatus = 404,
-)
-
-fun IntegrationTestBase.prisonAPIMockServerErrorCsraSummariesCall(nomsNumber: String) = mockUnsuccessfulGetCall(
-  url = "/api/offender-assessments/csra/$nomsNumber",
-  responseStatus = 500,
 )

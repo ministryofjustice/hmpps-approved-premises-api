@@ -12,7 +12,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SmokerStatu
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAllergyResponse
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.Licence
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.NotFoundProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.CaseService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
@@ -90,17 +89,6 @@ class Cas1PeopleController(
 
     val licence = licenceService.getLicence(crn)
     return ResponseEntity.ok(extractEntityFromCasResult(licence))
-  }
-
-  @Operation(summary = "Returns a list of CSRA summaries for a Person.")
-  @GetMapping("/people/{crn}/csra-summaries")
-  fun getCsraSummaries(@PathVariable crn: String): ResponseEntity<List<CsraSummary>> {
-    userAccessService.ensureCurrentUserHasPermission(UserPermission.CAS1_AP_RESIDENT_PROFILE)
-    val laoStrategy = userService.getUserForRequest().cas1LaoStrategy()
-
-    val csraSummaries = offenderService.getCsraSummariesForOffender(crn, laoStrategy)
-
-    return ResponseEntity.ok(extractEntityFromCasResult(csraSummaries))
   }
 
   @Operation(summary = "Returns CSRA history for a Person.")
