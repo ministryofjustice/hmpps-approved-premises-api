@@ -544,6 +544,7 @@ class TemporaryAccommodationApplicationEntity(
   @JoinColumn(name = "previous_referral_probation_delivery_unit_id")
   var previousReferralProbationDeliveryUnit: ProbationDeliveryUnitEntity?,
   var referredBy: String?,
+  var referralContext: String?,
 ) : ApplicationEntity(
   id,
   crn,

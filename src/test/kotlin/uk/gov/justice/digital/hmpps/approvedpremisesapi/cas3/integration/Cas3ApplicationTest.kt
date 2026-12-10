@@ -781,6 +781,7 @@ class Cas3ApplicationTest : InitialiseDatabasePerClassTestBase() {
         temporaryAccommodationApplicationRepository.findByIdOrNull(blockFirst.id)
       assertThat(persistedApplication).isNotNull
       assertThat(persistedApplication!!.referredBy).isEqualTo("SAS")
+      assertThat(persistedApplication.referralContext).isEqualTo("some referral context")
 
       if (agencyName != null) {
         val accommodationApplicationEntity =
@@ -801,6 +802,7 @@ class Cas3ApplicationTest : InitialiseDatabasePerClassTestBase() {
           deliusEventNumber = "1",
           offenceId = offenceId,
           referredBy = "SAS",
+          referralContext = "some referral context",
         ),
       )
       .exchange()

@@ -120,6 +120,7 @@ class Cas3ApplicationService(
     createWithRisks: Boolean? = true,
     personInfo: PersonInfoResult.Success.Full,
     referredBy: String? = null,
+    referralContext: String? = null,
   ): CasResult<TemporaryAccommodationApplicationEntity> {
     if (!user.hasRole(UserRole.CAS3_REFERRER)) {
       return CasResult.Unauthorised()
@@ -174,6 +175,7 @@ class Cas3ApplicationService(
           caseSummary,
           prisonName,
           referredBy,
+          referralContext,
         ),
       )
 
@@ -322,6 +324,7 @@ class Cas3ApplicationService(
     caseSummary: CaseSummary,
     prisonName: String?,
     referredBy: String? = null,
+    referralContext: String? = null,
   ): TemporaryAccommodationApplicationEntity = TemporaryAccommodationApplicationEntity(
     id = UUID.randomUUID(),
     crn = crn,
@@ -359,6 +362,7 @@ class Cas3ApplicationService(
     previousReferralProbationRegion = null,
     previousReferralProbationDeliveryUnit = null,
     referredBy = referredBy,
+    referralContext = referralContext,
   )
 
   private fun getPrisonName(personInfo: PersonInfoResult.Success.Full): String? {

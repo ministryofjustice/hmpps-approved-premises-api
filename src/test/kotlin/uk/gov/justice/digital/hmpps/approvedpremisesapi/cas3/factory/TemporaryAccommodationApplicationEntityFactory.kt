@@ -58,6 +58,7 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
   private var previousReferralProbationRegion: Yielded<ProbationRegionEntity?> = { null }
   private var previousReferralProbationDeliveryUnit: Yielded<ProbationDeliveryUnitEntity?> = { null }
   private var referredBy: Yielded<String?> = { null }
+  private var referralContext: Yielded<String?> = { null }
 
   fun withId(id: UUID) = apply {
     this.id = { id }
@@ -219,6 +220,10 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
     this.referredBy = { referredBy }
   }
 
+  fun withReferralContext(referralContext: String?) = apply {
+    this.referralContext = { referralContext }
+  }
+
   override fun produce(): TemporaryAccommodationApplicationEntity = TemporaryAccommodationApplicationEntity(
     id = this.id(),
     crn = this.crn(),
@@ -256,6 +261,7 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
     previousReferralProbationRegion = this.previousReferralProbationRegion(),
     previousReferralProbationDeliveryUnit = this.previousReferralProbationDeliveryUnit(),
     referredBy = this.referredBy(),
+    referralContext = this.referralContext(),
   )
 
   fun withDefaults() = TemporaryAccommodationApplicationEntityFactory()
