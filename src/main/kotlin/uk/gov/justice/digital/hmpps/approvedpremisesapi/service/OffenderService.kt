@@ -279,30 +279,21 @@ class OffenderService(
 
   fun getCsraHistoryForOffender(
     crn: String,
-    laoStrategy: LaoStrategy,
-  ): CasResult<List<Cas1CsraHistoryEntryDto>> = getPersonSummaryInfoResult(crn, laoStrategy, includeTier = false).toCsraHistory(crn)
+  ): CasResult<List<Cas1CsraHistoryEntryDto>> {
+    val nomsId = caseService.getCase(crn)?.nomsNumber
+      ?: return CasResult.NotFound("Offender", crn)
+
+    return when (val history = getAllCsraHistory(nomsId, defaultPageSize, crn)) {
+      is CasResult.Success -> CasResult.Success(history.value.flatMap { pageResult -> pageResult.content.map { it.toCas1CsraHistoryEntry() } })
+      is CasResult.Error -> history.reviseType()
+    }
+  }
 
   private fun PersonSummaryInfoResult.toCsraSummaries(crn: String): CasResult<List<CsraSummary>> = when (this) {
     is PersonSummaryInfoResult.Success.Full -> {
       this.summary.nomsId?.let { nomsNumber ->
         prisonsApiClient.getCsraSummariesForOffender(nomsNumber)
           .toCasResult(entityType = "CsraSummary", id = crn)
-      } ?: CasResult.NotFound("Noms Number", crn)
-    }
-
-    is PersonSummaryInfoResult.Success.Restricted -> CasResult.Unauthorised()
-    is PersonSummaryInfoResult.NotFound -> CasResult.NotFound("Person", crn)
-  }
-
-  private fun PersonSummaryInfoResult.toCsraHistory(crn: String): CasResult<List<Cas1CsraHistoryEntryDto>> = when (this) {
-    is PersonSummaryInfoResult.Success.Full -> {
-      this.summary.nomsId?.let { nomsNumber ->
-        when (val history = getAllCsraHistory(nomsNumber, defaultPageSize, crn)) {
-          is CasResult.Success -> CasResult.Success(
-            history.value.flatMap { pageResult -> pageResult.content.map { it.toCas1CsraHistoryEntry() } },
-          )
-          is CasResult.Error -> history.reviseType()
-        }
       } ?: CasResult.NotFound("Noms Number", crn)
     }
 
