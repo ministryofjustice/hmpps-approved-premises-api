@@ -898,6 +898,22 @@ class Cas1AssessmentServiceTest {
     }
 
     @Test
+    fun `general validation error when accepting a withdrawn assessment`() {
+      val assessment = assessmentFactory.withIsWithdrawn(true).produce()
+
+      every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessmentId) } returns LockableAssessmentEntity(assessmentId)
+      every { approvedPremisesAssessmentRepositoryMock.findByIdOrNull(assessmentId) } returns assessment
+      every { userAccessServiceMock.userCanViewAssessment(assessment) } returns true
+      every { offenderServiceMock.getPersonSummaryInfoResult(assessment.application.crn, user.cas1LaoStrategy()) } returns
+        PersonSummaryInfoResult.Success.Full(assessment.application.crn, CaseSummaryFactory().produce(), tier = null)
+
+      val result = cas1AssessmentService.acceptAssessment(user, assessmentId, "{}", placementRequirements, null, null)
+
+      assertThatCasResult(result).isGeneralValidationError("The assessment has been withdrawn.")
+      verify(exactly = 0) { approvedPremisesAssessmentRepositoryMock.save(any()) }
+    }
+
+    @Test
     fun `CAS1 unauthorised when no user is allocated to the assessment`() {
       val assessment = assessmentFactory
         .withAllocatedToUser(null)
@@ -1413,6 +1429,26 @@ class Cas1AssessmentServiceTest {
       val result = cas1AssessmentService.rejectAssessment(user, assessment.id, "{}", "reasoning")
 
       assertThatCasResult(result).isUnauthorised("The assessment can only be updated by the allocated user")
+    }
+
+    @Test
+    fun `general validation error when rejecting a withdrawn assessment`() {
+      val assessment = ApprovedPremisesAssessmentEntityFactory()
+        .withApplication(application)
+        .withAllocatedToUser(user)
+        .withIsWithdrawn(true)
+        .produce()
+
+      every { lockableAssessmentRepositoryMock.acquirePessimisticLock(assessment.id) } returns LockableAssessmentEntity(assessment.id)
+      every { approvedPremisesAssessmentRepositoryMock.findByIdOrNull(assessment.id) } returns assessment
+      every { userAccessServiceMock.userCanViewAssessment(assessment) } returns true
+      every { offenderServiceMock.getPersonSummaryInfoResult(assessment.application.crn, user.cas1LaoStrategy()) } returns
+        PersonSummaryInfoResult.Success.Full(assessment.application.crn, CaseSummaryFactory().produce(), tier = null)
+
+      val result = cas1AssessmentService.rejectAssessment(user, assessment.id, "{}", "reasoning")
+
+      assertThatCasResult(result).isGeneralValidationError("The assessment has been withdrawn.")
+      verify(exactly = 0) { approvedPremisesAssessmentRepositoryMock.save(any()) }
     }
 
     @Test

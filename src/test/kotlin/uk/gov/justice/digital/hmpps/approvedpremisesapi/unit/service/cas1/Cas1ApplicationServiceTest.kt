@@ -35,6 +35,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.UserAccessService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationDomainEventService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationEmailService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationExpiryService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationStatusService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1AssessmentService
@@ -63,6 +64,9 @@ class Cas1ApplicationServiceTest {
 
   @MockK
   private lateinit var cas1ApplicationEmailService: Cas1ApplicationEmailService
+
+  @MockK
+  private lateinit var cas1ApplicationExpiryService: Cas1ApplicationExpiryService
 
   @MockK
   private lateinit var cas1AssessmentService: Cas1AssessmentService
@@ -513,6 +517,7 @@ class Cas1ApplicationServiceTest {
       every { approvedPremisesApplicationRepository.findByIdOrNull(application.id) } returns application
       every { approvedPremisesApplicationRepository.save(any()) } answers { it.invocation.args[0] as ApprovedPremisesApplicationEntity }
       every { cas1ApplicationDomainEventService.applicationExpiredManually(any(), user, "Expired reason.") } just Runs
+      every { cas1ApplicationExpiryService.applicationExpired(application) } just Runs
 
       val result = service.expireApprovedPremisesApplication(
         application.id,
@@ -534,6 +539,7 @@ class Cas1ApplicationServiceTest {
       }
 
       verify { cas1ApplicationDomainEventService.applicationExpiredManually(application, user, "Expired reason.") }
+      verify(exactly = 1) { cas1ApplicationExpiryService.applicationExpired(application) }
     }
   }
 

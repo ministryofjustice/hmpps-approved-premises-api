@@ -56,7 +56,19 @@ class Cas1ExpireUnsubmittedApplicationsScheduledJobTest : IntegrationTestBase() 
           },
         )
 
+        val pendingAssessment = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+          withApplication(unsubmittedApplicationsOlderThan6Months.first())
+          withAllocatedToUser(user)
+        }
+        val unaffectedAssessment = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+          withApplication(unsubmittedApplicationsNewerThan6Months.first())
+          withAllocatedToUser(user)
+        }
+
         cas1ExpireUnsubmittedApplicationsScheduledJob.expireApplicationsOlderThanSixMonths()
+
+        assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(pendingAssessment.id)!!.isWithdrawn).isTrue()
+        assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(unaffectedAssessment.id)!!.isWithdrawn).isFalse()
 
         applicationsWithOtherStatus.forEach {
           assertThat(approvedPremisesApplicationRepository.findByIdOrNull(it.id)!!.status)

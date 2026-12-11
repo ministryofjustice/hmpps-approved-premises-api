@@ -60,7 +60,19 @@ class Cas1ExpiredApplicationsScheduledJobTest : IntegrationTestBase() {
         unexpiredApplications.addAll(createApplications(user, expiredOccurredAt, rejectedDecisionStatus, 2))
         val expiredApplications = createApplications(user, expiredOccurredAt, acceptedDecisionStatus, 2)
 
+        val pendingAssessment = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+          withApplication(expiredApplications.first())
+          withAllocatedToUser(user)
+        }
+        val unaffectedAssessment = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+          withApplication(unexpiredApplications.first())
+          withAllocatedToUser(user)
+        }
+
         cas1ExpiredApplicationsScheduledJob.expireApplications()
+
+        assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(pendingAssessment.id)!!.isWithdrawn).isTrue()
+        assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(unaffectedAssessment.id)!!.isWithdrawn).isFalse()
 
         expiredApplications.forEach {
           assertThat((applicationRepository.findByIdOrNull(it.id)!! as ApprovedPremisesApplicationEntity).status.name).isEqualTo(
