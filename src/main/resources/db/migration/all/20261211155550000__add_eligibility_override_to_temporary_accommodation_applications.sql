@@ -1,0 +1,3 @@
+ALTER TABLE temporary_accommodation_applications ADD COLUMN eligibility_override_reason text NULL;
+ALTER TABLE temporary_accommodation_applications ADD COLUMN eligibility_override_supporting_information text NULL;
+ALTER TABLE temporary_accommodation_applications ADD COLUMN eligibility_override_approving_manager_name text NULL;

@@ -284,6 +284,9 @@ class Cas3ApplicationService(
         null -> probationDeliveryUnitRepository.findByIdOrNull(submitApplication.probationDeliveryUnitId)
         else -> probationDeliveryUnitRepository.findByIdOrNull(submitApplication.outOfRegionPduId)
       }
+      eligibilityOverrideReason = submitApplication.eligibilityOverride?.reason
+      eligibilityOverrideSupportingInformation = submitApplication.eligibilityOverride?.supportingInformation
+      eligibilityOverrideApprovingManagerName = submitApplication.eligibilityOverride?.approvingManagerName
       previousReferralProbationRegion = submitApplication.outOfRegionProbationRegionId?.let { user.probationRegion }
       previousReferralProbationDeliveryUnit = submitApplication.outOfRegionPduId?.let { probationDeliveryUnitRepository.findByIdOrNull(submitApplication.probationDeliveryUnitId)!! }
     }
