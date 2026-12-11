@@ -68,6 +68,7 @@ class Cas1ApplicationCreationService(
     deliusEventNumber: String,
     offenceId: String,
     referredBy: String? = null,
+    referralContext: String? = null,
   ): CasResult<Cas1CreateApplicationOutcome> {
     val case = caseService.ensureCaseExists(crn)
     case.tier ?: throw InternalServerErrorProblem("Could not find risk tier for offender with CRN $crn")
@@ -85,6 +86,7 @@ class Cas1ApplicationCreationService(
         case.nomsNumber,
         case.name?.uppercase() ?: error("name is null"),
         referredBy,
+        referralContext,
       ),
     ).id
 
@@ -106,6 +108,7 @@ class Cas1ApplicationCreationService(
     nomsNumber: String?,
     name: String,
     referredBy: String? = null,
+    referralContext: String? = null,
   ): ApprovedPremisesApplicationEntity = ApprovedPremisesApplicationEntity(
     id = UUID.randomUUID(),
     crn = crn,
@@ -149,6 +152,7 @@ class Cas1ApplicationCreationService(
     licenceExpiryDate = null,
     expiredReason = null,
     referredBy = referredBy,
+    referralContext = referralContext,
     isExceptional = null,
   )
 

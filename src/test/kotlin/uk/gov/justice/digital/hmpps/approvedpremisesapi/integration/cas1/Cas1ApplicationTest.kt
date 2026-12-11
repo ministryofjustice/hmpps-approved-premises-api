@@ -1958,6 +1958,7 @@ class Cas1ApplicationTest : IntegrationTestBase() {
                 deliusEventNumber = "1",
                 offenceId = "789",
                 referredBy = "SAS",
+                referralContext = "some referral context",
               ),
             )
             .exchange()
@@ -1976,6 +1977,7 @@ class Cas1ApplicationTest : IntegrationTestBase() {
           val persistedApplication = approvedPremisesApplicationRepository.findByIdOrNull(result.applicationId)
           assertThat(persistedApplication).isNotNull
           assertThat(persistedApplication!!.referredBy).isEqualTo("SAS")
+          assertThat(persistedApplication.referralContext).isEqualTo("some referral context")
         }
       }
     }

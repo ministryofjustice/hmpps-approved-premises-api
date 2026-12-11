@@ -15,4 +15,6 @@ data class Cas1NewApplication(
   val offenceId: String,
 
   val referredBy: String? = null,
+
+  val referralContext: String? = null,
 )
