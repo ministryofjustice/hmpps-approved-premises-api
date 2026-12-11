@@ -40,6 +40,7 @@ class Cas1ApplicationService(
   private val cas1ApplicationStatusService: Cas1ApplicationStatusService,
   private val cas1ApplicationDomainEventService: Cas1ApplicationDomainEventService,
   private val cas1ApplicationEmailService: Cas1ApplicationEmailService,
+  private val cas1ApplicationExpiryService: Cas1ApplicationExpiryService,
   private val cas1AssessmentService: Cas1AssessmentService,
   private val cas1UserAccessService: Cas1UserAccessService,
   private val userAccessService: UserAccessService,
@@ -200,6 +201,7 @@ class Cas1ApplicationService(
 
     approvedPremisesApplicationRepository.save(updatedApplication)
 
+    cas1ApplicationExpiryService.applicationExpired(updatedApplication)
     cas1ApplicationDomainEventService.applicationExpiredManually(application, user, expiredReason)
 
     return CasResult.Success(Unit)

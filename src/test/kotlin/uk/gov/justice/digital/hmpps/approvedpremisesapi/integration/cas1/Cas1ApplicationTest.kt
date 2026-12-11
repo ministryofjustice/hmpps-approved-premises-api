@@ -3144,6 +3144,54 @@ class Cas1ApplicationTest : IntegrationTestBase() {
         DomainEventType.APPROVED_PREMISES_APPLICATION_EXPIRED_MANUALLY,
       )
     }
+
+    @Test
+    fun `expiring an application withdraws only its pending assessments`() {
+      val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_CRU_MEMBER))
+      val application = givenACas1Application()
+      val anotherApplication = givenACas1Application()
+      val pending = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(application)
+        withAllocatedToUser(user)
+      }
+      val anotherPending = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(application)
+        withAllocatedToUser(user)
+      }
+      val submitted = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(application)
+        withSubmittedAt(OffsetDateTime.now())
+      }
+      val reallocated = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(application)
+        withReallocatedAt(OffsetDateTime.now())
+      }
+      val withdrawn = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(application)
+        withIsWithdrawn(true)
+      }
+      val otherPending = approvedPremisesAssessmentEntityFactory.produceAndPersist {
+        withApplication(anotherApplication)
+      }
+
+      webTestClient.post()
+        .uri("/cas1/applications/${application.id}/expire")
+        .headers { it.setBearerAuth(jwt) }
+        .bodyValue(Cas1ExpireApplicationReason(reason = "Superseded by another application."))
+        .exchange()
+        .expectStatus()
+        .isOk
+
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(pending.id)!!.isWithdrawn).isTrue()
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(anotherPending.id)!!.isWithdrawn).isTrue()
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(submitted.id)!!.isWithdrawn).isFalse()
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(reallocated.id)!!.isWithdrawn).isFalse()
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(withdrawn.id)!!.isWithdrawn).isTrue()
+      assertThat(approvedPremisesAssessmentRepository.findByIdOrNull(otherPending.id)!!.isWithdrawn).isFalse()
+      val updatedApplication = approvedPremisesApplicationRepository.findByIdOrNull(application.id)!!
+      assertThat(updatedApplication.status).isEqualTo(ApprovedPremisesApplicationStatus.EXPIRED)
+      assertThat(updatedApplication.expiredReason).isEqualTo("Superseded by another application.")
+    }
   }
 
   @Nested

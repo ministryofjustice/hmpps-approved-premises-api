@@ -444,6 +444,10 @@ class Cas1AssessmentService(
       return CasResult.Unauthorised("The assessment can only be updated by the allocated user")
     }
 
+    if (assessment.isWithdrawn) {
+      return CasResult.GeneralValidationError("The assessment has been withdrawn.")
+    }
+
     if (assessment.submittedAt != null) {
       return CasResult.GeneralValidationError("A decision has already been taken on this assessment")
     }

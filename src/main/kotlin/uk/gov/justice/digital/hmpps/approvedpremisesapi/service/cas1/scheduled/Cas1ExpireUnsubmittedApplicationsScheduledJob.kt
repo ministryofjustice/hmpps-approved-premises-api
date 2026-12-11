@@ -11,6 +11,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremi
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.TriggerSourceType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.ApprovedPremisesApplicationStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationExpiryService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1DomainEventService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.SaveCas1DomainEventWithPayload
 import java.time.Instant
@@ -19,6 +20,7 @@ import java.util.UUID
 @Service
 class Cas1ExpireUnsubmittedApplicationsScheduledJob(
   private val domainEventService: Cas1DomainEventService,
+  private val applicationExpiryService: Cas1ApplicationExpiryService,
   private val approvedPremisesApplicationRepository: ApprovedPremisesApplicationRepository,
   private val transactionTemplate: TransactionTemplate,
 ) {
@@ -50,6 +52,8 @@ class Cas1ExpireUnsubmittedApplicationsScheduledJob(
     }
 
     approvedPremisesApplicationRepository.saveAll(applications)
+
+    applications.forEach { applicationExpiryService.applicationExpired(it) }
 
     log.info("Successfully updated batch of ${applications.size} applications with EXPIRED status")
 

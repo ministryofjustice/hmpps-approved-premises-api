@@ -276,7 +276,20 @@ class LockableAssessmentEntity(
 )
 
 @Repository
-interface ApprovedPremisesAssessmentRepository : JpaRepository<ApprovedPremisesAssessmentEntity, UUID>
+interface ApprovedPremisesAssessmentRepository : JpaRepository<ApprovedPremisesAssessmentEntity, UUID> {
+  @Modifying
+  @Query(
+    """
+    UPDATE ApprovedPremisesAssessmentEntity a
+    SET a.isWithdrawn = true
+    WHERE a.application.id = :applicationId
+      AND a.submittedAt IS NULL
+      AND a.reallocatedAt IS NULL
+      AND a.isWithdrawn = false
+    """,
+  )
+  fun updatePendingAssessmentsSetWithdrawn(applicationId: UUID)
+}
 
 @Entity
 @DiscriminatorValue("approved-premises")

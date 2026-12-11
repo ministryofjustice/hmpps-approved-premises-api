@@ -1,0 +1,26 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.service.cas1
+
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.jupiter.api.Test
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApprovedPremisesApplicationEntityFactory
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesAssessmentRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1ApplicationExpiryService
+
+class Cas1ApplicationExpiryServiceTest {
+  private val assessmentRepository = mockk<ApprovedPremisesAssessmentRepository>()
+  private val service = Cas1ApplicationExpiryService(assessmentRepository)
+
+  @Test
+  fun `applicationExpired calls updatePendingAssessmentsSetWithdrawn for application id`() {
+    val application = ApprovedPremisesApplicationEntityFactory().withDefaults().produce()
+    every { assessmentRepository.updatePendingAssessmentsSetWithdrawn(application.id) } just Runs
+
+    service.applicationExpired(application)
+
+    verify(exactly = 1) { assessmentRepository.updatePendingAssessmentsSetWithdrawn(application.id) }
+  }
+}
