@@ -18,6 +18,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.factory.Cas3Premise
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.factory.TemporaryAccommodationApplicationEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.factory.TemporaryAccommodationAssessmentEntityFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.jpa.entity.Cas3BookingRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.Cas3EligibilityOverrideDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.Cas3ExternalCurrentApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.Cas3ExternalLatestBookingDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.Cas3ExternalLatestBookingPremisesDto
@@ -1208,6 +1209,9 @@ class Cas3ApplicationServiceTest {
           ZoneOffset.UTC,
         ),
       )
+      assertThat(persistedApplication.eligibilityOverrideReason).isNull()
+      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isNull()
+      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isNull()
 
       verify { mockApplicationRepository.save(any()) }
       verify(exactly = 1) {
@@ -1220,6 +1224,43 @@ class Cas3ApplicationServiceTest {
       verify(exactly = 1) {
         mockCas3DomainEventService.saveReferralSubmittedEvent(application)
       }
+    }
+
+    @Test
+    fun `submitApplication records eligibility override when supplied`() {
+      val application = TemporaryAccommodationApplicationEntityFactory()
+        .withId(applicationId)
+        .withCreatedByUser(user)
+        .withSubmittedAt(null)
+        .withProbationRegion(user.probationRegion)
+        .produce()
+
+      val submitWithOverride = submitApplication.copy(
+        eligibilityOverride = Cas3EligibilityOverrideDto(
+          reason = "the reason",
+          supportingInformation = "the supporting info",
+          approvingManagerName = "A Manager",
+        ),
+      )
+
+      every { mockUserService.getUserForRequest() } returns user
+      every { mockApplicationRepository.findByIdOrNull(applicationId) } returns application
+      every { mockApplicationRepository.save(any()) } answers { it.invocation.args[0] as ApplicationEntity }
+      every { mockProbationDeliveryUnitRepository.findByIdOrNull(any()) } returns null
+      every {
+        mockAssessmentService.createTemporaryAccommodationAssessment(application, submitWithOverride.summaryData)
+      } returns TemporaryAccommodationAssessmentEntityFactory()
+        .withApplication(application)
+        .withSummaryData("""{"num":50,"text":"Hello world!"}""")
+        .produce()
+      every { mockCas3DomainEventService.saveReferralSubmittedEvent(any()) } just Runs
+
+      val result = cas3ApplicationService.submitApplication(applicationId, submitWithOverride)
+
+      val persistedApplication = (result as CasResult.Success).value as TemporaryAccommodationApplicationEntity
+      assertThat(persistedApplication.eligibilityOverrideReason).isEqualTo("the reason")
+      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isEqualTo("the supporting info")
+      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isEqualTo("A Manager")
     }
 
     @Test

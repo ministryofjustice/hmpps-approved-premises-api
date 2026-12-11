@@ -59,6 +59,9 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
   private var previousReferralProbationDeliveryUnit: Yielded<ProbationDeliveryUnitEntity?> = { null }
   private var referredBy: Yielded<String?> = { null }
   private var referralContext: Yielded<String?> = { null }
+  private var eligibilityOverrideReason: Yielded<String?> = { null }
+  private var eligibilityOverrideSupportingInformation: Yielded<String?> = { null }
+  private var eligibilityOverrideApprovingManagerName: Yielded<String?> = { null }
 
   fun withId(id: UUID) = apply {
     this.id = { id }
@@ -224,6 +227,18 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
     this.referralContext = { referralContext }
   }
 
+  fun withEligibilityOverrideReason(eligibilityOverrideReason: String?) = apply {
+    this.eligibilityOverrideReason = { eligibilityOverrideReason }
+  }
+
+  fun withEligibilityOverrideSupportingInformation(eligibilityOverrideSupportingInformation: String?) = apply {
+    this.eligibilityOverrideSupportingInformation = { eligibilityOverrideSupportingInformation }
+  }
+
+  fun withEligibilityOverrideApprovingManagerName(eligibilityOverrideApprovingManagerName: String?) = apply {
+    this.eligibilityOverrideApprovingManagerName = { eligibilityOverrideApprovingManagerName }
+  }
+
   override fun produce(): TemporaryAccommodationApplicationEntity = TemporaryAccommodationApplicationEntity(
     id = this.id(),
     crn = this.crn(),
@@ -262,6 +277,9 @@ class TemporaryAccommodationApplicationEntityFactory : Factory<TemporaryAccommod
     previousReferralProbationDeliveryUnit = this.previousReferralProbationDeliveryUnit(),
     referredBy = this.referredBy(),
     referralContext = this.referralContext(),
+    eligibilityOverrideReason = this.eligibilityOverrideReason(),
+    eligibilityOverrideSupportingInformation = this.eligibilityOverrideSupportingInformation(),
+    eligibilityOverrideApprovingManagerName = this.eligibilityOverrideApprovingManagerName(),
   )
 
   fun withDefaults() = TemporaryAccommodationApplicationEntityFactory()
