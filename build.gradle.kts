@@ -6,7 +6,7 @@ plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.3"
   kotlin("plugin.spring") version "2.5.0"
   kotlin("plugin.jpa") version "2.5.0"
-  id("dev.detekt") version "2.0.0-alpha.7"
+  id("dev.detekt") version "2.0.0-alpha.8"
 }
 
 kotlin {
@@ -40,7 +40,7 @@ dependencies {
   implementation("com.github.ben-manes.caffeine:caffeine")
   implementation("com.google.guava:guava:33.7.2-jre")
   dependencies {
-    implementation("org.javers:javers-core:7.13.1")
+    implementation("org.javers:javers-core:7.13.2")
     runtimeOnly("io.github.classgraph:classgraph:4.8.201")
   }
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
@@ -56,7 +56,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-security")
   implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
   implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
-  implementation("io.sentry:sentry-spring-boot-4:8.66.0")
+  implementation("io.sentry:sentry-spring-boot-4:8.67.0")
 
   runtimeOnly("org.postgresql:postgresql:42.7.15")
   runtimeOnly("org.ehcache:ehcache")
@@ -76,7 +76,7 @@ dependencies {
   implementation("io.arrow-kt:arrow-core:2.3.0.1")
 
   implementation("com.opencsv:opencsv:5.12.0")
-  implementation("software.amazon.awssdk:s3:2.59.10")
+  implementation("software.amazon.awssdk:s3:2.60.2")
 
   val shedLockVersion = "7.12.0"
   implementation("net.javacrumbs.shedlock:shedlock-spring:$shedLockVersion")
@@ -88,11 +88,11 @@ dependencies {
   implementation("uk.gov.service.notify:notifications-java-client:6.2.1-RELEASE")
 
   testImplementation("io.github.bluegroundltd:kfactory:1.0.0")
-  testImplementation("io.mockk:mockk:1.14.12")
+  testImplementation("io.mockk:mockk:1.14.13")
   testImplementation("org.wiremock.integrations:wiremock-spring-boot:4.4.3")
 
   testImplementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter-test:$hmppsSpringBootStarterVersion")
-  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.10.0")
+  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.12.0")
   // Used directly in our tests for JSON response assertions.
   // Also aligned with the approach used in the SAR team's tests.
   testImplementation("net.javacrumbs.json-unit:json-unit-assertj:6.4.1")
@@ -105,7 +105,7 @@ dependencies {
     exclude(group = "io.swagger.core.v3")
   }
 
-  testImplementation("org.awaitility:awaitility:4.3.0")
+  testImplementation("org.awaitility:awaitility:4.4.0")
 }
 
 springBoot {
