@@ -28,7 +28,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.CodeDescri
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.DietAndAllergyResponse
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.health.ValueWithMetadata
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.hmppstier.Tier
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.CaseEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseAccessFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.CaseDetailFactory
@@ -65,8 +64,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.he
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockNotFoundDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.healthAndMedicationMockSuccessfulDietAndAllergyCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.hmppsTierMockSuccessfulTierCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockNotFoundCsraSummariesCall
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonAPIMockSuccessfulCsraSummariesCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockNotFoundPrisonerCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIMockSuccessfulPrisonerCall
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.prisonerSearchAPIVerifyPrisonerCalls
@@ -636,163 +633,6 @@ class Cas1PeopleTest : InitialiseDatabasePerClassTestBase() {
         assertThat(personRisks.mappa.value!!.level).isEqualTo("CAT CAT2/LEVEL Level1 MAPPA")
         assertThat(personRisks.flags.value!![0]).isEqualTo("Arson")
         assertThat(personRisks.flags.value[1]).isEqualTo("Weapon")
-      }
-    }
-  }
-
-  @Nested
-  inner class GetCsraSummaries {
-    @Test
-    fun `Getting CSRA summaries for a CRN without a JWT returns 401`() {
-      webTestClient.get()
-        .uri("/cas1/people/CRN/csra-summaries")
-        .exchange()
-        .expectStatus()
-        .isUnauthorized
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN without the required role returns 403`() {
-      val (_, jwt) = givenAUser()
-      webTestClient.get()
-        .uri("/cas1/people/CRN/csra-summaries")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isForbidden
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN returns OK with correct body`() {
-      val csraSummaries = listOf(
-        CsraSummary(
-          bookingId = 123,
-          classificationCode = null,
-          assessmentCode = "CSR",
-          assessmentSeq = 1,
-          assessmentDate = LocalDate.now(),
-          assessmentAgencyId = null,
-          assessmentComment = "comment",
-          cellSharingAlertFlag = true,
-        ),
-      )
-
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      givenAnOffender { offenderDetails, _ ->
-        prisonAPIMockSuccessfulCsraSummariesCall(offenderDetails.otherIds.nomsNumber!!, csraSummaries)
-
-        webTestClient.get()
-          .uri("/cas1/people/${offenderDetails.otherIds.crn}/csra-summaries")
-          .header("Authorization", "Bearer $jwt")
-          .exchange()
-          .expectStatus()
-          .isOk
-          .expectBody()
-          .json(jsonMapper.writeValueAsString(csraSummaries))
-      }
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN where the Offender is LAO, and the user is LAO qualified with Delius restriction returns OK with correct body`() {
-      val csraSummaries = listOf(
-        CsraSummary(
-          bookingId = 123,
-          classificationCode = "HI",
-          assessmentCode = "STANDARD",
-          assessmentSeq = 1,
-          assessmentDate = LocalDate.now(),
-          assessmentAgencyId = "MDI",
-          assessmentComment = "comment",
-          cellSharingAlertFlag = true,
-        ),
-      )
-
-      val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER), qualifications = listOf(UserQualification.LAO))
-      val crn = "LAO_CRN_NON_QUALIFIED"
-      val nomsNumber = "LAO_NOMS_NON_QUALIFIED"
-
-      val caseSummary = CaseSummaryFactory()
-        .withCrn(crn)
-        .withNomsId(nomsNumber)
-        .withCurrentRestriction(true)
-        .produce()
-
-      val caseAccess = CaseAccessFactory()
-        .withCrn(crn)
-        .withUserExcluded(false)
-        .withUserRestricted(true)
-        .produce()
-
-      apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
-      apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
-      prisonAPIMockSuccessfulCsraSummariesCall(nomsNumber, csraSummaries)
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/csra-summaries")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isOk
-        .expectBody()
-        .json(jsonMapper.writeValueAsString(csraSummaries))
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN where the Offender is LAO, but the user does not have LAO qualification returns 403`() {
-      val (user, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      val crn = "LAO_CRN"
-      val nomsNumber = "LAO_NOMS"
-
-      val caseSummary = CaseSummaryFactory()
-        .withCrn(crn)
-        .withNomsId(nomsNumber)
-        .withCurrentRestriction(true)
-        .produce()
-
-      val caseAccess = CaseAccessFactory()
-        .withCrn(crn)
-        .withUserExcluded(false)
-        .withUserRestricted(true)
-        .produce()
-
-      apDeliusContextCaseSummariesMultipleCases(listOf(caseSummary))
-      apDeliusContextUserAccessAddCase(listOf(caseAccess), user.deliusUsername)
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/csra-summaries")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isForbidden
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN that does not exist returns 404`() {
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      val crn = "NOT_FOUND_CRN"
-
-      apDeliusContextCaseSummariesEmptyResponseForCrn(crn)
-
-      webTestClient.get()
-        .uri("/cas1/people/$crn/csra-summaries")
-        .header("Authorization", "Bearer $jwt")
-        .exchange()
-        .expectStatus()
-        .isNotFound
-    }
-
-    @Test
-    fun `Getting CSRA summaries for a CRN where Prison API returns 404 returns 404`() {
-      val (_, jwt) = givenAUser(roles = listOf(UserRole.CAS1_FUTURE_MANAGER))
-      givenAnOffender { offenderDetails, _ ->
-        prisonAPIMockNotFoundCsraSummariesCall(offenderDetails.otherIds.nomsNumber!!)
-
-        webTestClient.get()
-          .uri("/cas1/people/${offenderDetails.otherIds.crn}/csra-summaries")
-          .header("Authorization", "Bearer $jwt")
-          .exchange()
-          .expectStatus()
-          .isNotFound
       }
     }
   }

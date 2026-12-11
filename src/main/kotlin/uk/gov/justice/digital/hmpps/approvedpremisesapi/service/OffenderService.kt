@@ -22,7 +22,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.Cas
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Adjudication
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.AdjudicationsPage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.Agency
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.CsraSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.InternalServerErrorProblem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.AuthorisableActionResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
@@ -272,11 +271,6 @@ class OffenderService(
     return CasResult.Success(offenderRiskNoteParser.withParsedRiskNotes(caseDetail))
   }
 
-  fun getCsraSummariesForOffender(
-    crn: String,
-    laoStrategy: LaoStrategy,
-  ) = getPersonSummaryInfoResult(crn, laoStrategy).toCsraSummaries(crn)
-
   fun getCsraHistoryForOffender(
     crn: String,
   ): CasResult<List<Cas1CsraHistoryEntryDto>> {
@@ -287,18 +281,6 @@ class OffenderService(
       is CasResult.Success -> CasResult.Success(history.value.flatMap { pageResult -> pageResult.content.map { it.toCas1CsraHistoryEntry() } })
       is CasResult.Error -> history.reviseType()
     }
-  }
-
-  private fun PersonSummaryInfoResult.toCsraSummaries(crn: String): CasResult<List<CsraSummary>> = when (this) {
-    is PersonSummaryInfoResult.Success.Full -> {
-      this.summary.nomsId?.let { nomsNumber ->
-        prisonsApiClient.getCsraSummariesForOffender(nomsNumber)
-          .toCasResult(entityType = "CsraSummary", id = crn)
-      } ?: CasResult.NotFound("Noms Number", crn)
-    }
-
-    is PersonSummaryInfoResult.Success.Restricted -> CasResult.Unauthorised()
-    is PersonSummaryInfoResult.NotFound -> CasResult.NotFound("Person", crn)
   }
 
   private fun getAllCsraHistory(nomsNumber: String, perPage: Int, crn: String): CasResult<List<CsraHistory>> {
