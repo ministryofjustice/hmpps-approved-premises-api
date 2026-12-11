@@ -3,7 +3,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.3"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.4"
   kotlin("plugin.spring") version "2.5.0"
   kotlin("plugin.jpa") version "2.5.0"
   id("dev.detekt") version "2.0.0-alpha.7"
