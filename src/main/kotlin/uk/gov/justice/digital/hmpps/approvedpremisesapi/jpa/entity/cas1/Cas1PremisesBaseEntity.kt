@@ -23,6 +23,8 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PropertyStatus
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1CruManagementAreaEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LocalAuthorityAreaEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ProbationRegionEntity
@@ -158,6 +160,37 @@ abstract class Cas1PremisesBaseEntity(
   var createdAt: OffsetDateTime = OffsetDateTime.now(),
 )
 
+/**
+ * Provides information about a CAS1 Premises and it's rooms
+ *
+ * Both the premises and rooms have characteristics that are used when
+ * creating space bookings to ensure there is availability for the booking's
+ * requirements
+ *
+ * The data in this table is mastered by the Approved Premises Site Surveys,
+ * which can be loaded into the tables using the following seed jobs:
+ *
+ * * Cas1SeedPremisesFromSiteSurveyXlsxJob
+ * * Cas1SeedRoomsFromSiteSurveyXlsxJob
+ *
+ * For historic reasons some information is provided via the base table 'cas1_premises_base',
+ * ideally we'd merge these two tables into one
+ *
+ * Note that CAS3 premises data isn't considered reference data as it
+ * is actively managed by users via the API. We don't maintain any CAS2
+ * premises data.
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  masteredBy = "Approved Premises Team (Site Surveys)",
+  usedBy = "cas1",
+  examples = [],
+  getEndpoints = ["/cas1/premises/{premisesId}", "/cas1/premises/summary"],
+  populatedBy = [
+    "Seed job: cas1_import_site_survey_premises",
+    "Seed job: cas1_import_site_survey_rooms",
+  ],
+)
 @SuppressWarnings("LongParameterList")
 @Entity
 @DiscriminatorValue("approved-premises")
