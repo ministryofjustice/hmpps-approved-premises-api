@@ -28,6 +28,9 @@ Reference data used or provided by the CAS API. Source values identify database 
 - **Internal only**: `Yes` means not directly exposed by a reference-data endpoint, even if derived values reach other API responses; `No` means returned by one or more reference-data endpoints. This follows `internalOnly`, which defaults to `false`.
 - **Used by**: CAS UIs that actively use the data, directly or indirectly as described in each section
 
+Upstream descriptions use `upstreamApiName` and `upstreamApiPath` to show
+which API and path CAS calls. These paths are not CAS reference-data endpoints.
+
 Database tables are maintained by the mechanisms listed for each source below. These tables are not written by the CAS API.
 
 | Source | Internal only | Used by |
@@ -513,12 +516,13 @@ Available v3 tier values used to filter the CAS1 CRU dashboard.
 
 **Client method:** [`GovUKBankHolidaysApiClient.getUKBankHolidays`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/client/GovUKBankHolidaysApiClient.kt).
 
-Fetches UK bank holiday dates used for CAS1 and CAS3 working-day calculations.
+Fetches UK bank holiday dates from the GOV.UK Bank Holidays API at
+`/bank-holidays.json` for CAS1 and CAS3 working-day calculations.
 
 **Endpoints:** Internal use; not returned by a reference-data endpoint.
 
 **Mastered by:** Gov UK Bank Holiday.
-**Upstream API:** GOV.UK Bank Holidays. **Request path:** `/bank-holidays.json`. **Cache:** `ukBankHolidaysCache`.
+**Cache:** `ukBankHolidaysCache`.
 **Internal consumers:** `WorkingDayService`.
 
 ### Prison Register
@@ -531,10 +535,11 @@ Fetches UK bank holiday dates used for CAS1 and CAS3 working-day calculations.
 
 **Client method:** [`PrisonRegisterClient.getPrisonById`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/client/PrisonRegisterClient.kt).
 
-Fetches prison details used by CAS2 HDC to resolve prison names.
+Fetches prison details from the Prison Register API at `/prisons/id/{prisonId}`
+so CAS2 HDC can resolve prison names.
 
 **Endpoints:** Internal use; not returned by a reference-data endpoint.
 
 **Mastered by:** Prison Register API.
-**Upstream API:** Prison Register. **Request path:** `/prisons/id/{prisonId}`. **Cache:** `prisonsCache`.
+**Cache:** `prisonsCache`.
 **Internal consumers:** `PrisonNameService`.

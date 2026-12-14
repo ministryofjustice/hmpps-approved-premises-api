@@ -25,8 +25,8 @@ class GovUKBankHolidaysApiClient(
     masteredBy = "Gov UK Bank Holiday",
     usedBy = "cas1, cas3",
     examples = [],
-    apiName = "GOV.UK Bank Holidays",
-    apiPath = "/bank-holidays.json",
+    upstreamApiName = "GOV.UK Bank Holidays",
+    upstreamApiPath = "/bank-holidays.json",
     cacheName = "ukBankHolidaysCache",
     consumers = ["WorkingDayService"],
   )

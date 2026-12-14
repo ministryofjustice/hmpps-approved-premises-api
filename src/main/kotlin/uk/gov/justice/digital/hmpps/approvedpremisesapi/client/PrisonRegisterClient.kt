@@ -26,8 +26,8 @@ class PrisonRegisterClient(
     masteredBy = "Prison Register API",
     usedBy = "cas2-hdc",
     examples = [],
-    apiName = "Prison Register",
-    apiPath = "/prisons/id/{prisonId}",
+    upstreamApiName = "Prison Register",
+    upstreamApiPath = "/prisons/id/{prisonId}",
     cacheName = "prisonsCache",
     consumers = ["PrisonNameService"],
   )

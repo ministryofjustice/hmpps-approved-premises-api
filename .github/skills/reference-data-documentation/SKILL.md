@@ -51,10 +51,10 @@ Use only `Source`, `Internal only` and `Used by` columns. Derive source labels f
 | --- | --- | --- |
 | DATABASE | db table: table_name | table_name |
 | IN_CODE | in code: ClassName or ClassName#memberName | ClassName or ClassName#memberName |
-| UPSTREAM_API | upstream api: API display name | apiName |
+| UPSTREAM_API | upstream api: API display name | upstreamApiName |
 
 Derive database names from the declaration's `@Table` or `@CollectionTable`, code
-names from the declaration and its owner, and upstream names from `apiName`.
+names from the declaration and its owner, and upstream names from `upstreamApiName`.
 Do not infer source type from `masteredBy`.
 
 Link every Source cell to its detail heading. Use plain-text link labels and
@@ -88,6 +88,10 @@ For each `###` source heading include:
 - The declaration's KDoc description, preserving meaning and paragraph/list
   structure. Convert KDoc symbol references to working Markdown links where
   resolvable; flag unresolved references rather than inventing targets.
+  For upstream sources, include `upstreamApiName` and `upstreamApiPath` in the
+  description itself, with the path in inline code. Make clear this is the path
+  CAS calls on the upstream API, not a CAS GET endpoint. Do not repeat the name
+  and path as separate detail fields.
 - **GET endpoint(s):** every value of `getEndpoints`, with paths in inline code.
   Keep deprecated-alias labels outside the path's code span. For internal-only sources
   without GET endpoints, state that they are not returned by a reference-data endpoint.
@@ -95,8 +99,8 @@ For each `###` source heading include:
   `masteredBy`, `populatedBy`, `examples` and `consumers`. Keep distinct population
   mechanisms and seed-job names. Show "Not documented" for missing descriptions
   or mastering; flag other missing required metadata. Omit empty optional fields.
-- For upstream sources, **Upstream API**, **Request path** and **Cache** from
-  `apiName`, `apiPath` and `cacheName`. Do not invent a cache if none is used.
+- For upstream sources, **Cache** from `cacheName` when present. Do not invent a
+  cache if none is used.
 - **Lifecycle:** Deprecated for deprecated sources.
 
 Prefer explicit metadata. If metadata is absent or contradicts implementation,
