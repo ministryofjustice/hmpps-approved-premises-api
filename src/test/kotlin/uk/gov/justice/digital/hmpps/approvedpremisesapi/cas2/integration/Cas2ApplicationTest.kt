@@ -1871,35 +1871,35 @@ class Cas2ApplicationTest : IntegrationTestBase() {
       val referredBy = "Court Referrer"
       val referralContext = "Urgent housing instability"
 
-      val [offenderDetails, _] = givenAnOffender(
+      val (offenderDetails, _) = givenAnOffender(
         offenderDetailsConfigBlock = {
           withCrn(crn)
           withNomsNumber(nomsNumber)
         },
       )
-        val requestBody = NewCas2Application(
-          crn = offenderDetails.otherIds.crn,
-          referredBy = referredBy,
-          referralContext = referralContext,
-        )
+      val requestBody = NewCas2Application(
+        crn = offenderDetails.otherIds.crn,
+        referredBy = referredBy,
+        referralContext = referralContext,
+      )
 
-        val result = webTestClient.post()
-          .uri("/cas2/applications")
-          .header("Authorization", "Bearer $jwt")
-          .header("X-Service-Name", ServiceName.cas2v2.value)
-          .bodyValue(requestBody)
-          .exchange()
-          .expectStatus()
-          .isCreated
-          .returnResult(Cas2Application::class.java)
+      val result = webTestClient.post()
+        .uri("/cas2/applications")
+        .header("Authorization", "Bearer $jwt")
+        .header("X-Service-Name", ServiceName.cas2v2.value)
+        .bodyValue(requestBody)
+        .exchange()
+        .expectStatus()
+        .isCreated
+        .returnResult(Cas2Application::class.java)
 
-        assertThat(result.responseHeaders["Location"]).anyMatch {
-          it.matches(Regex("/cas2/applications/.+"))
-        }
+      assertThat(result.responseHeaders["Location"]).anyMatch {
+        it.matches(Regex("/cas2/applications/.+"))
+      }
 
-        assertThat(result.responseBody.blockFirst()!!).matches {
-          it.person.crn == offenderDetails.otherIds.crn
-        }
+      assertThat(result.responseBody.blockFirst()!!).matches {
+        it.person.crn == offenderDetails.otherIds.crn
+      }
 
       return requestBody
     }
