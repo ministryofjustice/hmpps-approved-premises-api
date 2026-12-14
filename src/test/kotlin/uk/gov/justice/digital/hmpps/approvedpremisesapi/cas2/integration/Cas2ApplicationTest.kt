@@ -18,7 +18,6 @@ import org.springframework.test.web.reactive.server.returnResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApplicationOrigin
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApplicationStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NewApplication
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ServiceName
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.UpdateApplicationType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.integration.givens.givenASubmittedCas2Application
@@ -30,6 +29,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2CohortDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2PersonSummaryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ServiceOrigin
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StatusUpdate
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.NewCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.UpdateCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2Cohort
@@ -1841,7 +1841,14 @@ class Cas2ApplicationTest : IntegrationTestBase() {
           .produce(),
       )
       givenACas2v2NomisUser { _, jwt ->
-        createNewApplicationForCas2v2returns201(jwt)
+        val createRequest = createNewApplicationForCas2v2returns201(jwt)
+
+        val persistedApplication = cas2ApplicationRepository.findAll().single { application ->
+          application.crn == createRequest.crn && application.serviceOrigin == Cas2ServiceOrigin.BAIL
+        }
+
+        assertThat(persistedApplication.referredBy).isEqualTo(createRequest.referredBy)
+        assertThat(persistedApplication.referralContext).isEqualTo(createRequest.referralContext)
       }
     }
 
@@ -1860,23 +1867,27 @@ class Cas2ApplicationTest : IntegrationTestBase() {
       }
     }
 
-    private fun createNewApplicationForCas2v2returns201(jwt: String) {
-      givenAnOffender(
+    private fun createNewApplicationForCas2v2returns201(jwt: String): NewCas2Application {
+      val referredBy = "Court Referrer"
+      val referralContext = "Urgent housing instability"
+
+      val [offenderDetails, _] = givenAnOffender(
         offenderDetailsConfigBlock = {
           withCrn(crn)
           withNomsNumber(nomsNumber)
         },
-      ) { offenderDetails, _ ->
+      )
+        val requestBody = NewCas2Application(
+          crn = offenderDetails.otherIds.crn,
+          referredBy = referredBy,
+          referralContext = referralContext,
+        )
 
         val result = webTestClient.post()
           .uri("/cas2/applications")
           .header("Authorization", "Bearer $jwt")
           .header("X-Service-Name", ServiceName.cas2v2.value)
-          .bodyValue(
-            NewApplication(
-              crn = offenderDetails.otherIds.crn,
-            ),
-          )
+          .bodyValue(requestBody)
           .exchange()
           .expectStatus()
           .isCreated
@@ -1889,7 +1900,8 @@ class Cas2ApplicationTest : IntegrationTestBase() {
         assertThat(result.responseBody.blockFirst()!!).matches {
           it.person.crn == offenderDetails.otherIds.crn
         }
-      }
+
+      return requestBody
     }
 
     private fun createNewApplicationForCas2v2Returns404WhenAPersonIsNotFound(jwt: String) {
@@ -1899,7 +1911,7 @@ class Cas2ApplicationTest : IntegrationTestBase() {
         .uri("/cas2/applications")
         .header("Authorization", "Bearer $jwt")
         .bodyValue(
-          NewApplication(
+          NewCas2Application(
             crn = crn,
           ),
         )
