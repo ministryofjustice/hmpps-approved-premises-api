@@ -27,6 +27,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOptio
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SubmitApprovedPremisesApplication
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationTimelinessCategory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationUserDetails
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1EligibilityOverrideDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierVersionDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonsapi.InmateStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.dto.CaseDto
@@ -730,6 +731,12 @@ class Cas1ApplicationCreationServiceTest {
         calculatedPlacementDuration = 15,
         isExceptional = true,
         requestedPlacementPeriod = null,
+        eligibilityOverride = Cas1EligibilityOverrideDto(
+          reason = "the reason",
+          supportingInformation = "the supporting info",
+          approvingManagerName = "A Manager",
+          approvalDate = LocalDate.of(2026, 12, 1),
+        ),
       )
 
       val application = ApprovedPremisesApplicationEntityFactory()
@@ -782,6 +789,10 @@ class Cas1ApplicationCreationServiceTest {
         assertThat(it.licenceExpiryDate).isNull()
         assertThat(it.calculatedPlacementDuration).isEqualTo(15)
         assertThat(it.isExceptional).isTrue
+        assertThat(it.eligibilityOverrideReason).isEqualTo("the reason")
+        assertThat(it.eligibilityOverrideSupportingInformation).isEqualTo("the supporting info")
+        assertThat(it.eligibilityOverrideApprovingManagerName).isEqualTo("A Manager")
+        assertThat(it.eligibilityOverrideApprovalDate).isEqualTo(LocalDate.of(2026, 12, 1))
       }
 
       verify { mockApplicationRepository.save(any()) }
@@ -1115,6 +1126,31 @@ class Cas1ApplicationCreationServiceTest {
         assertThat(it.expectedArrivalDate).isNull()
       }
       verify(exactly = 0) { mockPlacementApplicationPlaceholderRepository.save(any()) }
+    }
+
+    @Test
+    fun `leaves eligibility override fields null when no override is submitted`() {
+      val application = ApprovedPremisesApplicationEntityFactory()
+        .withId(applicationId)
+        .withCreatedByUser(user)
+        .produce()
+      val submission = defaultSubmitApprovedPremisesApplication.copy(eligibilityOverride = null)
+      setupMocksForSuccess(application, submission)
+      every { mockCas1ApplicationUserDetailsRepository.save(any()) } returnsArgument 0
+
+      val result = applicationService.submitApplication(
+        applicationId,
+        submission,
+        user,
+        apAreaId = apArea.id,
+      )
+
+      assertThatCasResult(result).isSuccess().with {
+        assertThat(it.eligibilityOverrideReason).isNull()
+        assertThat(it.eligibilityOverrideSupportingInformation).isNull()
+        assertThat(it.eligibilityOverrideApprovingManagerName).isNull()
+        assertThat(it.eligibilityOverrideApprovalDate).isNull()
+      }
     }
 
     private fun setupMocksForSuccess(

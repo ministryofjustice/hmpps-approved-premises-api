@@ -448,6 +448,10 @@ class ApprovedPremisesApplicationEntity(
    * The requested arrival date if a placement was requested in the original application.
    */
   var expectedArrivalDate: LocalDate? = null,
+  var eligibilityOverrideReason: String? = null,
+  var eligibilityOverrideSupportingInformation: String? = null,
+  var eligibilityOverrideApprovingManagerName: String? = null,
+  var eligibilityOverrideApprovalDate: LocalDate? = null,
 ) : ApplicationEntity(
   id,
   crn,

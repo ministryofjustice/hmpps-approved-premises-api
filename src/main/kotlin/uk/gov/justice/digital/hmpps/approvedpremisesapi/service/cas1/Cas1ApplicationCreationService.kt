@@ -219,6 +219,10 @@ class Cas1ApplicationCreationService(
       this.noticeType = submitApplication.noticeType
       this.licenceExpiryDate = submitApplication.licenseExpiryDate
       isExceptional = submitApplication.isExceptional
+      eligibilityOverrideReason = submitApplication.eligibilityOverride?.reason
+      eligibilityOverrideSupportingInformation = submitApplication.eligibilityOverride?.supportingInformation
+      eligibilityOverrideApprovingManagerName = submitApplication.eligibilityOverride?.approvingManagerName
+      eligibilityOverrideApprovalDate = submitApplication.eligibilityOverride?.approvalDate
     }
 
     cas1ApplicationDomainEventService.applicationSubmitted(application, submitApplication, user.deliusUsername)

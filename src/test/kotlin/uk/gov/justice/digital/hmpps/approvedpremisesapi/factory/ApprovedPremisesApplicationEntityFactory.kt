@@ -73,6 +73,10 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
   private var expiredReason: Yielded<String?> = { null }
   private var referredBy: Yielded<String?> = { null }
   private var referralContext: Yielded<String?> = { null }
+  private var eligibilityOverrideReason: Yielded<String?> = { null }
+  private var eligibilityOverrideSupportingInformation: Yielded<String?> = { null }
+  private var eligibilityOverrideApprovingManagerName: Yielded<String?> = { null }
+  private var eligibilityOverrideApprovalDate: Yielded<LocalDate?> = { null }
 
   fun withDefaults() = apply {
     withCreatedByUser(UserEntityFactory().withDefaults().produce())
@@ -250,6 +254,22 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
     this.referralContext = { referralContext }
   }
 
+  fun withEligibilityOverrideReason(eligibilityOverrideReason: String?) = apply {
+    this.eligibilityOverrideReason = { eligibilityOverrideReason }
+  }
+
+  fun withEligibilityOverrideSupportingInformation(eligibilityOverrideSupportingInformation: String?) = apply {
+    this.eligibilityOverrideSupportingInformation = { eligibilityOverrideSupportingInformation }
+  }
+
+  fun withEligibilityOverrideApprovingManagerName(eligibilityOverrideApprovingManagerName: String?) = apply {
+    this.eligibilityOverrideApprovingManagerName = { eligibilityOverrideApprovingManagerName }
+  }
+
+  fun withEligibilityOverrideApprovalDate(eligibilityOverrideApprovalDate: LocalDate?) = apply {
+    this.eligibilityOverrideApprovalDate = { eligibilityOverrideApprovalDate }
+  }
+
   override fun produce(): ApprovedPremisesApplicationEntity = ApprovedPremisesApplicationEntity(
     id = this.id(),
     crn = this.crn(),
@@ -296,5 +316,9 @@ class ApprovedPremisesApplicationEntityFactory : Factory<ApprovedPremisesApplica
     referredBy = this.referredBy(),
     referralContext = this.referralContext(),
     isExceptional = null,
+    eligibilityOverrideReason = this.eligibilityOverrideReason(),
+    eligibilityOverrideSupportingInformation = this.eligibilityOverrideSupportingInformation(),
+    eligibilityOverrideApprovingManagerName = this.eligibilityOverrideApprovingManagerName(),
+    eligibilityOverrideApprovalDate = this.eligibilityOverrideApprovalDate(),
   )
 }
