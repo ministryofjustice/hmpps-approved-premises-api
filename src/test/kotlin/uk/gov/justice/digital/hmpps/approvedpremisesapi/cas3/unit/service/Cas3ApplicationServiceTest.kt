@@ -1070,6 +1070,11 @@ class Cas3ApplicationServiceTest {
         "ECSL",
         "PSS",
       ),
+      eligibilityOverride = Cas3EligibilityOverrideDto(
+        reason = "the reason",
+        supportingInformation = "the supporting info",
+        approvingManagerName = "A Manager",
+      ),
     )
 
     @BeforeEach
@@ -1227,43 +1232,6 @@ class Cas3ApplicationServiceTest {
     }
 
     @Test
-    fun `submitApplication records eligibility override when supplied`() {
-      val application = TemporaryAccommodationApplicationEntityFactory()
-        .withId(applicationId)
-        .withCreatedByUser(user)
-        .withSubmittedAt(null)
-        .withProbationRegion(user.probationRegion)
-        .produce()
-
-      val submitWithOverride = submitApplication.copy(
-        eligibilityOverride = Cas3EligibilityOverrideDto(
-          reason = "the reason",
-          supportingInformation = "the supporting info",
-          approvingManagerName = "A Manager",
-        ),
-      )
-
-      every { mockUserService.getUserForRequest() } returns user
-      every { mockApplicationRepository.findByIdOrNull(applicationId) } returns application
-      every { mockApplicationRepository.save(any()) } answers { it.invocation.args[0] as ApplicationEntity }
-      every { mockProbationDeliveryUnitRepository.findByIdOrNull(any()) } returns null
-      every {
-        mockAssessmentService.createTemporaryAccommodationAssessment(application, submitWithOverride.summaryData)
-      } returns TemporaryAccommodationAssessmentEntityFactory()
-        .withApplication(application)
-        .withSummaryData("""{"num":50,"text":"Hello world!"}""")
-        .produce()
-      every { mockCas3DomainEventService.saveReferralSubmittedEvent(any()) } just Runs
-
-      val result = cas3ApplicationService.submitApplication(applicationId, submitWithOverride)
-
-      val persistedApplication = (result as CasResult.Success).value as TemporaryAccommodationApplicationEntity
-      assertThat(persistedApplication.eligibilityOverrideReason).isEqualTo("the reason")
-      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isEqualTo("the supporting info")
-      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isEqualTo("A Manager")
-    }
-
-    @Test
     fun `submitApplication records MI reporting data when supplied`() {
       val application = TemporaryAccommodationApplicationEntityFactory()
         .withId(applicationId)
@@ -1321,6 +1289,9 @@ class Cas3ApplicationServiceTest {
       assertThat(persistedApplication.isConcerningArsonBehaviour).isEqualTo(true)
       assertThat(persistedApplication.dutyToReferOutcome).isEqualTo("Accepted – Prevention/ Relief Duty")
       assertThat(persistedApplication.prisonReleaseTypes).isEqualTo("Standard recall,ECSL,PSS")
+      assertThat(persistedApplication.eligibilityOverrideReason).isEqualTo("the reason")
+      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isEqualTo("the supporting info")
+      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isEqualTo("A Manager")
 
       verify { mockApplicationRepository.save(any()) }
       verify(exactly = 1) {
