@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model
 
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 /**
@@ -12,7 +11,6 @@ import java.util.UUID
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.IN_CODE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "CAS",
   usedBy = "cas2, cas2-hdc",
   examples = ["More information requested", "Awaiting decision"],
