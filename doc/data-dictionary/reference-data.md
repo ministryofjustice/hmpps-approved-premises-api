@@ -25,44 +25,43 @@ check; the skill includes coverage, metadata and link checks.
 
 Reference data used or provided by the CAS API. Source values identify database tables (`db table: <table_name>`), code-defined data (`in code: <class>`), or upstream APIs (`upstream api: <API name>`).
 
-- **API**: returned by one or more reference-data endpoints
-- **Internal**: used within the CAS API but not exposed directly by a reference-data endpoint
+- **Internal only**: `Yes` means not directly exposed by a reference-data endpoint, even if derived values reach other API responses; `No` means returned by one or more reference-data endpoints. This follows `internalOnly`, which defaults to `false`.
 - **Used by**: CAS UIs that actively use the data, directly or indirectly as described in each section
 
 Database tables are maintained by the mechanisms listed for each source below. These tables are not written by the CAS API.
 
-| Source | Usage | Used by |
+| Source | Internal only | Used by |
 | --- | --- | --- |
-| [db table: ap_areas](#ap_areas) | API | cas1 |
-| [db table: approved_premises](#approved_premises) | API | cas1 |
-| [db table: cancellation_reasons](#cancellation_reasons) | API | cas1, cas3 |
-| [db table: cas1_characteristics](#cas1_characteristics) | API | cas1 |
-| [db table: cas1_cru_management_areas](#cas1_cru_management_areas) | API | cas1 |
-| [db table: cas1_out_of_service_bed_reasons](#cas1_out_of_service_bed_reasons) | API | cas1 |
-| [db table: cas3_bedspace_characteristics](#cas3_bedspace_characteristics) | API | cas3 |
-| [db table: cas3_premises_characteristics](#cas3_premises_characteristics) | API | cas3 |
-| [db table: cas3_void_bedspace_reasons](#cas3_void_bedspace_reasons) | API | cas3 |
-| [db table: departure_reasons](#departure_reasons) | API | cas1, cas3 |
-| [db table: local_authority_areas](#local_authority_areas) | API | cas3 |
-| [db table: move_on_categories](#move_on_categories) | API | cas1, cas3 |
-| [db table: non_arrival_reasons](#non_arrival_reasons) | API | cas1 |
-| [db table: offender_management_units](#offender_management_units) | Internal | cas2-hdc |
-| [db table: postcode_districts](#postcode_districts) | Internal | cas1 |
-| [db table: probation_area_probation_region_mappings](#probation_area_probation_region_mappings) | Internal | cas1, cas3 |
-| [db table: probation_delivery_units](#probation_delivery_units) | API | cas3 |
-| [db table: probation_regions](#probation_regions) | API | cas1, cas3 |
-| [db table: referral_rejection_reasons](#referral_rejection_reasons) | API | cas3 |
-| [in code: Cas2AssessmentStatus](#cas2assessmentstatus) | API | cas2, cas2-hdc |
-| [in code: Cas2AssessmentStatusDetail](#cas2assessmentstatusdetail) | API | cas2, cas2-hdc |
-| [in code: TierService#getAvailableTiersV3](#tierservicegetavailabletiersv3) | API | cas1 |
-| [upstream api: GOV.UK Bank Holidays](#govuk-bank-holidays) | Internal | cas1, cas3 |
-| [upstream api: Prison Register](#prison-register) | Internal | cas2-hdc |
+| [db table: ap_areas](#ap_areas) | No | cas1 |
+| [db table: approved_premises](#approved_premises) | No | cas1 |
+| [db table: cancellation_reasons](#cancellation_reasons) | No | cas1, cas3 |
+| [db table: cas1_characteristics](#cas1_characteristics) | No | cas1 |
+| [db table: cas1_cru_management_areas](#cas1_cru_management_areas) | No | cas1 |
+| [db table: cas1_out_of_service_bed_reasons](#cas1_out_of_service_bed_reasons) | No | cas1 |
+| [db table: cas3_bedspace_characteristics](#cas3_bedspace_characteristics) | No | cas3 |
+| [db table: cas3_premises_characteristics](#cas3_premises_characteristics) | No | cas3 |
+| [db table: cas3_void_bedspace_reasons](#cas3_void_bedspace_reasons) | No | cas3 |
+| [db table: departure_reasons](#departure_reasons) | No | cas1, cas3 |
+| [db table: local_authority_areas](#local_authority_areas) | No | cas3 |
+| [db table: move_on_categories](#move_on_categories) | No | cas1, cas3 |
+| [db table: non_arrival_reasons](#non_arrival_reasons) | No | cas1 |
+| [db table: offender_management_units](#offender_management_units) | Yes | cas2-hdc |
+| [db table: postcode_districts](#postcode_districts) | Yes | cas1 |
+| [db table: probation_area_probation_region_mappings](#probation_area_probation_region_mappings) | Yes | cas1, cas3 |
+| [db table: probation_delivery_units](#probation_delivery_units) | No | cas3 |
+| [db table: probation_regions](#probation_regions) | No | cas1, cas3 |
+| [db table: referral_rejection_reasons](#referral_rejection_reasons) | No | cas3 |
+| [in code: Cas2AssessmentStatus](#cas2assessmentstatus) | No | cas2, cas2-hdc |
+| [in code: Cas2AssessmentStatusDetail](#cas2assessmentstatusdetail) | No | cas2, cas2-hdc |
+| [in code: TierService#getAvailableTiersV3](#tierservicegetavailabletiersv3) | No | cas1 |
+| [upstream api: GOV.UK Bank Holidays](#govuk-bank-holidays) | Yes | cas1, cas3 |
+| [upstream api: Prison Register](#prison-register) | Yes | cas2-hdc |
 
 ## Deprecated reference data
 
-| Source | Usage | Used by |
+| Source | Internal only | Used by |
 | --- | --- | --- |
-| [db table: destination_providers](#destination_providers) | API | - |
+| [db table: destination_providers](#destination_providers) | No | - |
 
 ## Reference data details
 

@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.ReferenceData
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -26,7 +25,6 @@ interface Cas3VoidBedspaceReasonRepository : JpaRepository<Cas3VoidBedspaceReaso
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "CAS",
   usedBy = "cas3",
   examples = ["Needle sweep", "Deep clean"],

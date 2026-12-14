@@ -10,7 +10,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -25,7 +24,7 @@ interface PostcodeDistrictRepository : JpaRepository<PostCodeDistrictEntity, UUI
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.INTERNAL,
+  internalOnly = true,
   masteredBy = "TBD",
   usedBy = "cas1",
   examples = [],

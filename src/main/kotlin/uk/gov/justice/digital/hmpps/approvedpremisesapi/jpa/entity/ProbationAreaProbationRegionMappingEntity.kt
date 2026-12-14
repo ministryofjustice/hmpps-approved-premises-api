@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -25,7 +24,7 @@ interface ProbationAreaProbationRegionMappingRepository : JpaRepository<Probatio
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.INTERNAL,
+  internalOnly = true,
   masteredBy = "CAS, but aligned with NDelius probationa reas",
   usedBy = "cas1, cas3",
   examples = ["N53 -> 0544d95a-f6bb-43f8-9be7-aae66e3bf244"],

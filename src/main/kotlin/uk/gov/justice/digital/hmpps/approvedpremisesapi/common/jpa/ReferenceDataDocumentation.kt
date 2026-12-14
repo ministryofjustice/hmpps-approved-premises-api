@@ -8,7 +8,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa
 @MustBeDocumented
 annotation class ReferenceDataDocumentation(
   val sourceType: ReferenceDataSourceType,
-  val usage: ReferenceDataUsage,
+  val internalOnly: Boolean = false,
   val masteredBy: String,
   val usedBy: String,
   val examples: Array<String>,
@@ -24,11 +24,6 @@ enum class ReferenceDataSourceType {
   DATABASE,
   IN_CODE,
   UPSTREAM_API,
-}
-
-enum class ReferenceDataUsage {
-  API,
-  INTERNAL,
 }
 
 enum class ReferenceDataLifecycle {

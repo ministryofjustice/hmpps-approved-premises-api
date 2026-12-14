@@ -25,7 +25,6 @@ import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PropertyStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1CruManagementAreaEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.LocalAuthorityAreaEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ProbationRegionEntity
@@ -183,11 +182,10 @@ abstract class Cas1PremisesBaseEntity(
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "Approved Premises Team (Site Surveys)",
   usedBy = "cas1",
   examples = [],
-  getEndpoints = ["/cas1/premises/{premisesId}","/cas1/premises/summary"],
+  getEndpoints = ["/cas1/premises/{premisesId}", "/cas1/premises/summary"],
   populatedBy = [
     "Seed job: cas1_import_site_survey_premises",
     "Seed job: cas1_import_site_survey_rooms",

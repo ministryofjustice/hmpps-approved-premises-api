@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.prisonregister.PrisonDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.IS_NOT_SUCCESSFUL
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.config.WebClientConfig
 
@@ -23,7 +22,7 @@ class PrisonRegisterClient(
    */
   @ReferenceDataDocumentation(
     sourceType = ReferenceDataSourceType.UPSTREAM_API,
-    usage = ReferenceDataUsage.INTERNAL,
+    internalOnly = true,
     masteredBy = "Prison Register API",
     usedBy = "cas2-hdc",
     examples = [],

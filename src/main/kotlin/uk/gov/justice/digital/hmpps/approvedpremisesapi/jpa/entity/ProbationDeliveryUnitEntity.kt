@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -33,7 +32,6 @@ interface ProbationDeliveryUnitRepository : JpaRepository<ProbationDeliveryUnitE
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "CAS, aligned with NDelius Borough Codes",
   usedBy = "cas3",
   examples = ["Norfolk -> N56NOSU"],

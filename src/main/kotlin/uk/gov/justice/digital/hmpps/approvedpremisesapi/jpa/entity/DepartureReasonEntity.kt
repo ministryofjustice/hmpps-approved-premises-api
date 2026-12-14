@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.WithdrawPlacementRequestReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -39,7 +38,6 @@ interface DepartureReasonRepository : JpaRepository<DepartureReasonEntity, UUID>
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "CAS, aligned with NDelius Codes",
   usedBy = "cas1, cas3",
   examples = ["Curfew", "Bed Withdrawn – Person on probation no longer in property"],

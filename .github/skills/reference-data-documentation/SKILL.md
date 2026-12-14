@@ -39,12 +39,13 @@ Retain unchanged wording and formatting where it already follows these rules.
 
 ### Introduction and summary tables
 
-Explain that **API** means exposed by a reference-data endpoint and **Internal**
-means not directly exposed by such an endpoint, even if derived values reach other
-API responses. **Used by** includes both direct and indirect active UI consumption.
+Explain that **Internal only** means not directly exposed by a reference-data
+endpoint, even if derived values reach other API responses. The `internalOnly`
+annotation property defaults to `false`; set it explicitly to `true` only for
+internal-only sources. **Used by** includes both direct and indirect active UI consumption.
 Describe database population per source; do not assume all tables share a mechanism.
 
-Use only `Source`, `Usage` and `Used by` columns. Derive source labels from `sourceType`:
+Use only `Source`, `Internal only` and `Used by` columns. Derive source labels from `sourceType`:
 
 | sourceType | Source label | Detail heading |
 | --- | --- | --- |
@@ -60,7 +61,8 @@ Link every Source cell to its detail heading. Use plain-text link labels and
 headings, not inline-code formatting. Generate GitHub-compatible anchors, removing
 punctuation and handling duplicate headings, including other headings in the page.
 
-Render `usage = API` as `API` and `usage = INTERNAL` as `Internal`. Read `usedBy`
+Render `internalOnly = true` as `Yes` and `false` (including the default when
+omitted) as `No`. Read `usedBy`
 as a comma-separated list; display in order `cas1, cas2, cas2-hdc, cas3`, omitting
 absent UIs. An empty value or `none` displays as `-`; flag unknown UI names.
 
@@ -87,7 +89,7 @@ For each `###` source heading include:
   structure. Convert KDoc symbol references to working Markdown links where
   resolvable; flag unresolved references rather than inventing targets.
 - **GET endpoint(s):** every value of `getEndpoints`, with paths in inline code.
-  Keep deprecated-alias labels outside the path's code span. For Internal sources
+  Keep deprecated-alias labels outside the path's code span. For internal-only sources
   without GET endpoints, state that they are not returned by a reference-data endpoint.
 - **Mastered by**, **Populated by**, **Examples** and **Internal consumers** from
   `masteredBy`, `populatedBy`, `examples` and `consumers`. Keep distinct population
@@ -107,10 +109,11 @@ the facts. Flag any unresolved gaps or contradictions.
 Reconcile the discovered declarations against both tables and the detail sections:
 each declaration must appear exactly once in each, with no stale entries after
 removal or renaming. Check metadata defaults and lifecycle, required database
-table mappings/population, API GET endpoints and upstream metadata.
+table mappings/population, GET endpoints for sources with `internalOnly = false`,
+and upstream metadata.
 
 Verify every summary anchor resolves to the intended heading, GitHub source links
-match existing local paths, tables have exactly three columns, and summary usage
+match existing local paths, tables have exactly three columns, and summary internal-only values
 and UI lists agree with annotations and details. Inspect the diff for unrelated
 changes and report unresolved metadata gaps. Do not add a generator script or claim
 this agent-driven process is a deterministic automated build check.

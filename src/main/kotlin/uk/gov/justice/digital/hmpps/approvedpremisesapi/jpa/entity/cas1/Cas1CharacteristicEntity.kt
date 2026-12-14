@@ -9,7 +9,6 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataDocumentation
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataSourceType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jpa.ReferenceDataUsage
 import java.util.UUID
 
 @Repository
@@ -78,7 +77,6 @@ interface Cas1CharacteristicRepository : JpaRepository<Cas1CharacteristicEntity,
  */
 @ReferenceDataDocumentation(
   sourceType = ReferenceDataSourceType.DATABASE,
-  usage = ReferenceDataUsage.API,
   masteredBy = "CAS1 Business Unit (via Site Surveys)",
   usedBy = "cas1",
   examples = ["hasLift", "hasSmokeDetector"],
