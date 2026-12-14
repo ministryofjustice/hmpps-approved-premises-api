@@ -131,6 +131,8 @@ class Cas2ApplicationController(
       user,
       body.applicationOrigin,
       body.bailHearingDate,
+      body.referredBy,
+      body.referralContext,
     )
 
     val application = when (applicationResult) {

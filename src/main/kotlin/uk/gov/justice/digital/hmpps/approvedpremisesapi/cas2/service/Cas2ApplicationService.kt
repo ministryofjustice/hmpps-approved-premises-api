@@ -167,6 +167,8 @@ class Cas2ApplicationService(
     user: Cas2UserEntity,
     applicationOrigin: ApplicationOrigin = ApplicationOrigin.homeDetentionCurfew,
     bailHearingDate: LocalDate? = null,
+    referredBy: String? = null,
+    referralContext: String? = null,
   ): ValidatableActionResult<Cas2ApplicationEntity> = validated {
     val offenderDetails = when (val offenderDetailsResult = cas2OffenderService.getPersonByNomisIdOrCrn(crn)) {
       is Cas2v2OffenderSearchResult.NotFound -> return "$.crn" hasSingleValidationError "doesNotExist"
@@ -194,6 +196,8 @@ class Cas2ApplicationService(
       applicationOrigin = applicationOrigin,
       bailHearingDate = bailHearingDate,
       serviceOrigin = Cas2ServiceOrigin.BAIL,
+      referredBy = referredBy,
+      referralContext = referralContext,
     )
 
     val createdApplication = cas2ApplicationRepository.save(

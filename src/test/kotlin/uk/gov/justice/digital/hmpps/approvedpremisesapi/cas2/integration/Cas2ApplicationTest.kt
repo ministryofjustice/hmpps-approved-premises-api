@@ -1518,6 +1518,8 @@ class Cas2ApplicationTest : IntegrationTestBase() {
               )
               withApplicationOrigin(ApplicationOrigin.courtBail)
               withCohort(Cas2Cohort.ISC)
+              withReferredBy("Court Referrer")
+              withReferralContext("Urgent housing instability")
             }
 
             val rawResponseBody = webTestClient.get()
