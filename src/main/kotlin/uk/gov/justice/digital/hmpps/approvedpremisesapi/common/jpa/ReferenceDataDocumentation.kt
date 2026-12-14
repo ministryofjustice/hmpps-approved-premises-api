@@ -15,7 +15,6 @@ annotation class ReferenceDataDocumentation(
   val apiName: String = "",
   val getEndpoints: Array<String> = [],
   val populatedBy: Array<String> = [],
-  val apiPath: String = "",
   val cacheName: String = "",
   val consumers: Array<String> = [],
   val lifecycle: ReferenceDataLifecycle = ReferenceDataLifecycle.ACTIVE,

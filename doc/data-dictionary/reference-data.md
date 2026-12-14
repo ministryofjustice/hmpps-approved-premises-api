@@ -34,6 +34,7 @@ Database tables are maintained by the mechanisms listed for each source below. T
 | Source | Usage | Used by |
 | --- | --- | --- |
 | [db table: ap_areas](#ap_areas) | API | cas1 |
+| [db table: approved_premises](#approved_premises) | API | cas1 |
 | [db table: cancellation_reasons](#cancellation_reasons) | API | cas1, cas3 |
 | [db table: cas1_characteristics](#cas1_characteristics) | API | cas1 |
 | [db table: cas1_cru_management_areas](#cas1_cru_management_areas) | API | cas1 |
@@ -86,6 +87,34 @@ Every CAS1 user ([`UserEntity`](https://github.com/ministryofjustice/hmpps-appro
 **Mastered by:** CAS.
 **Populated by:** Flyway.
 **Examples:** `London (identifier: LON)`; `Midlands (identifier: Mids)`; `North East (identifier: NE)`; `North West (identifier: NW)`; `South East & Eastern (identifier: SEE)`; `South West & South Central (identifier: SWSC)`; `Wales (identifier: Wales)`.
+
+### approved_premises
+
+**Used by:**
+- ✓ cas1
+- ✗ cas2
+- ✗ cas2-hdc
+- ✗ cas3
+
+**Entity:** [`ApprovedPremisesEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1/Cas1PremisesBaseEntity.kt).
+
+Provides information about a CAS1 Premises and its rooms.
+
+Both the premises and rooms have characteristics that are used when creating space bookings to ensure there is availability for the booking's requirements.
+
+The data in this table is mastered by the Approved Premises Site Surveys, which can be loaded into the tables using the following seed jobs:
+
+- [`Cas1SeedPremisesFromSiteSurveyXlsxJob`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/seed/Cas1SeedPremisesFromSiteSurveyXlsxJob.kt)
+- [`Cas1SeedRoomsFromSiteSurveyXlsxJob`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/seed/Cas1SeedRoomsFromSiteSurveyXlsxJob.kt)
+
+For historic reasons some information is provided via the base table `cas1_premises_base`; ideally we'd merge these two tables into one.
+
+CAS3 premises data isn't considered reference data because it is actively managed by users via the API. No CAS2 premises data is maintained.
+
+**GET endpoints:** `/cas1/premises/{premisesId}` and `/cas1/premises/summary`.
+
+**Mastered by:** Approved Premises Team (Site Surveys).
+**Populated by:** Seed job: cas1_import_site_survey_premises; Seed job: cas1_import_site_survey_rooms.
 
 ### cancellation_reasons
 
