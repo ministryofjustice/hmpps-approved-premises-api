@@ -546,6 +546,9 @@ class TemporaryAccommodationApplicationEntity(
   var previousReferralProbationDeliveryUnit: ProbationDeliveryUnitEntity?,
   var referredBy: String?,
   var referralContext: String?,
+  var eligibilityOverrideReason: String? = null,
+  var eligibilityOverrideSupportingInformation: String? = null,
+  var eligibilityOverrideApprovingManagerName: String? = null,
 ) : ApplicationEntity(
   id,
   crn,
