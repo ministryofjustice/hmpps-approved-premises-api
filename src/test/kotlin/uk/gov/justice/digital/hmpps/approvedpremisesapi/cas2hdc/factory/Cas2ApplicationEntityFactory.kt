@@ -46,6 +46,8 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
   private var serviceOrigin: Yielded<Cas2ServiceOrigin> = { Cas2ServiceOrigin.HDC }
   private var bailHearingDate: Yielded<LocalDate?> = { null }
   private var cohort: Yielded<Cas2Cohort?> = { null }
+  private var referredBy: Yielded<String?> = { null }
+  private var referralContext: Yielded<String?> = { null }
 
   fun withId(id: UUID) = apply {
     this.id = { id }
@@ -164,6 +166,14 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
     this.cohort = { cohort }
   }
 
+  fun withReferredBy(referredBy: String?) = apply {
+    this.referredBy = { referredBy }
+  }
+
+  fun withReferralContext(referralContext: String?) = apply {
+    this.referralContext = { referralContext }
+  }
+
   @SuppressWarnings("TooGenericExceptionThrown")
   override fun produce(): Cas2ApplicationEntity {
     val application = Cas2ApplicationEntity(
@@ -190,6 +200,8 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
       accommodationStartDate = this.accommodationStartDate(),
       serviceOrigin = this.serviceOrigin(),
       cohort = this.cohort(),
+      referredBy = this.referredBy(),
+      referralContext = this.referralContext(),
     )
     return application
   }

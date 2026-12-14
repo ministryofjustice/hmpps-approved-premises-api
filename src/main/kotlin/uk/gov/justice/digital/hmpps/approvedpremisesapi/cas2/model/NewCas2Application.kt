@@ -21,4 +21,8 @@ data class NewCas2Application(
   @get:JsonProperty("offenceId") val offenceId: String? = null,
 
   @get:JsonProperty("bailHearingDate") val bailHearingDate: LocalDate? = null,
+
+  val referredBy: String? = null,
+
+  val referralContext: String? = null,
 )
