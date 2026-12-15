@@ -48,6 +48,9 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
   private var cohort: Yielded<Cas2Cohort?> = { null }
   private var referredBy: Yielded<String?> = { null }
   private var referralContext: Yielded<String?> = { null }
+  private var eligibilityOverrideReason: Yielded<String?> = { null }
+  private var eligibilityOverrideSupportingInformation: Yielded<String?> = { null }
+  private var eligibilityOverrideApprovingManagerName: Yielded<String?> = { null }
 
   fun withId(id: UUID) = apply {
     this.id = { id }
@@ -170,6 +173,18 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
     this.referredBy = { referredBy }
   }
 
+  fun withEligibilityOverrideReason(eligibilityOverrideReason: String?) = apply {
+    this.eligibilityOverrideReason = { eligibilityOverrideReason }
+  }
+
+  fun withEligibilityOverrideSupportingInformation(eligibilityOverrideSupportingInformation: String?) = apply {
+    this.eligibilityOverrideSupportingInformation = { eligibilityOverrideSupportingInformation }
+  }
+
+  fun withEligibilityOverrideApprovingManagerName(eligibilityOverrideApprovingManagerName: String?) = apply {
+    this.eligibilityOverrideApprovingManagerName = { eligibilityOverrideApprovingManagerName }
+  }
+
   fun withReferralContext(referralContext: String?) = apply {
     this.referralContext = { referralContext }
   }
@@ -202,6 +217,9 @@ class Cas2ApplicationEntityFactory : Factory<Cas2ApplicationEntity> {
       cohort = this.cohort(),
       referredBy = this.referredBy(),
       referralContext = this.referralContext(),
+      eligibilityOverrideReason = this.eligibilityOverrideReason(),
+      eligibilityOverrideSupportingInformation = this.eligibilityOverrideSupportingInformation(),
+      eligibilityOverrideApprovingManagerName = this.eligibilityOverrideApprovingManagerName(),
     )
     return application
   }

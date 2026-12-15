@@ -1,0 +1,3 @@
+ALTER TABLE cas_2_applications ADD COLUMN eligibility_override_reason text NULL;
+ALTER TABLE cas_2_applications ADD COLUMN eligibility_override_supporting_information text NULL;
+ALTER TABLE cas_2_applications ADD COLUMN eligibility_override_approving_manager_name text NULL;

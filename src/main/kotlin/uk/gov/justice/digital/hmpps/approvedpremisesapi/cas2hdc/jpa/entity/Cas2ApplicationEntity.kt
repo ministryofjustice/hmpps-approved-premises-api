@@ -210,6 +210,9 @@ data class Cas2ApplicationEntity(
   var accommodationStartDate: LocalDate? = null,
   var referredBy: String? = null,
   var referralContext: String? = null,
+  var eligibilityOverrideReason: String? = null,
+  var eligibilityOverrideSupportingInformation: String? = null,
+  var eligibilityOverrideApprovingManagerName: String? = null,
 ) {
   override fun toString() = "Cas2ApplicationEntity: $id"
   fun isCreatedBy(user: Cas2UserEntity): Boolean = createdByUser.id == user.id
