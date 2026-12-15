@@ -330,6 +330,9 @@ class Cas2ApplicationService(
         bailHearingDate = submitCas2Application.bailHearingDate
         applicationOrigin = submitCas2Application.applicationOrigin
         accommodationStartDate = submitCas2Application.accommodationStartDate
+        eligibilityOverrideReason = submitCas2Application.eligibilityOverride?.reason
+        eligibilityOverrideSupportingInformation = submitCas2Application.eligibilityOverride?.supportingInformation
+        eligibilityOverrideApprovingManagerName = submitCas2Application.eligibilityOverride?.approvingManagerName
       }
     } catch (error: UpstreamApiException) {
       return CasResult.GeneralValidationError(error.message.toString())

@@ -29,6 +29,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PersonType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SortDirection
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2CohortDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2EligibilityOverrideDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ServiceOrigin
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.SubmitCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.service.Cas2ApplicationEmailService
@@ -922,6 +923,11 @@ class Cas2ApplicationServiceTest {
       conditionalReleaseDate = conditionalReleaseDate,
       telephoneNumber = "123",
       accommodationStartDate = LocalDate.parse("2025-01-21"),
+      eligibilityOverride = Cas2EligibilityOverrideDto(
+        reason = "the reason",
+        supportingInformation = "the supporting info",
+        approvingManagerName = "A Manager",
+      ),
     )
 
     @BeforeEach
@@ -1081,6 +1087,9 @@ class Cas2ApplicationServiceTest {
       assertThat(persistedApplication.preferredAreas).isEqualTo("Leeds | Bradford")
       assertThat(persistedApplication.hdcEligibilityDate).isEqualTo(hdcEligibilityDate)
       assertThat(persistedApplication.conditionalReleaseDate).isEqualTo(conditionalReleaseDate)
+      assertThat(persistedApplication.eligibilityOverrideReason).isEqualTo("the reason")
+      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isEqualTo("the supporting info")
+      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isEqualTo("A Manager")
 
       verify { mockCas2ApplicationRepository.save(any()) }
 
@@ -1104,6 +1113,42 @@ class Cas2ApplicationServiceTest {
 
       verify(exactly = 1) { mockCas2AssessmentService.createCas2Assessment(persistedApplication) }
       verify(exactly = 1) { mockCas2ApplicationEmailService.applicationSubmitted(persistedApplication) }
+    }
+
+    @Test
+    fun `leaves eligibility override fields null when no override is submitted`() {
+      val cas2v2Application = Cas2ApplicationEntityFactory()
+        .withId(applicationId)
+        .withCreatedByUser(user)
+        .withApplicationOrigin(ApplicationOrigin.courtBail)
+        .withServiceOrigin(Cas2ServiceOrigin.BAIL)
+        .produce()
+
+      every {
+        mockCas2ApplicationRepository.findByIdAndServiceOrigin(applicationId, Cas2ServiceOrigin.BAIL)
+      } returns cas2v2Application
+
+      every {
+        mockInmateDetailService.getInmateDetail(cas2v2Application.crn, cas2v2Application.nomsNumber.toString())
+      } returns CasResult.Success(
+        InmateDetailFactory()
+          .withAssignedLivingUnit(AssignedLivingUnit(agencyId = "BRI", locationId = 1234, description = "description", agencyName = "HMP Bristol"))
+          .produce(),
+      )
+
+      every { mockCas2ApplicationRepository.save(any()) } answers { it.invocation.args[0] as Cas2ApplicationEntity }
+      every { mockCas2AssessmentService.createCas2Assessment(any()) } returns any()
+      every { mockCas2ApplicationEmailService.applicationSubmitted(any()) } just Runs
+
+      val result = cas2ApplicationService.submitCas2Application(
+        submitCas2Application.copy(eligibilityOverride = null),
+        user,
+      )
+
+      val persistedApplication = extractEntityFromCasResult(result)
+      assertThat(persistedApplication.eligibilityOverrideReason).isNull()
+      assertThat(persistedApplication.eligibilityOverrideSupportingInformation).isNull()
+      assertThat(persistedApplication.eligibilityOverrideApprovingManagerName).isNull()
     }
 
     @ParameterizedTest

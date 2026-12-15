@@ -29,4 +29,6 @@ data class SubmitCas2Application(
   @get:JsonProperty("bailHearingDate") val bailHearingDate: LocalDate? = null,
 
   @get:JsonProperty("accommodationStartDate") val accommodationStartDate: LocalDate? = null,
+
+  @get:JsonProperty("eligibilityOverride") val eligibilityOverride: Cas2EligibilityOverrideDto? = null,
 )
