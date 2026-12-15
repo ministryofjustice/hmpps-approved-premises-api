@@ -5,13 +5,18 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
 
-data class Cas2CurrentApplication(
+data class Cas2ExternalApplicationDto(
+  val archived: Boolean = false,
   val uiUrl: String,
   val id: UUID,
   val createdAt: OffsetDateTime,
   val createdBy: Cas2StaffDto,
   val submittedApplication: Cas2ExternalSubmittedApplicationDto?,
   val cohort: Cas2CohortDto?,
+)
+
+data class Cas2ExternalCaseSummaryDto(
+  val applications: List<Cas2ExternalApplicationDto>,
 )
 
 data class Cas2ExternalSubmittedApplicationDto(

@@ -7,7 +7,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.ex
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEventDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ServiceName
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2CurrentApplication
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalCaseSummaryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalSubmittedApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2MarkedAsArrived
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StaffDto
@@ -31,34 +32,42 @@ class Cas2ExternalApplicationService(
   @Value("\${url-templates.frontend.cas2v2.application-overview}") private val submittedApplicationUrlTemplate: String,
 ) {
 
-  fun getCurrentApplication(crn: String): Cas2CurrentApplication? {
+  fun getCurrentApplication(crn: String): Cas2ExternalApplicationDto? {
+    val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr())
+    val currentApplication = allApplicationsForCrn.firstOrNull { !cas2ApplicationService.isArchived(it) } ?: return null
+
+    return toExternalApplicationDto(
+      application = currentApplication,
+      archived = false,
+    )
+  }
+
+  fun getCaseSummary(crn: String): Cas2ExternalCaseSummaryDto? {
     val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr())
 
-    val applicationsExcludingArchived = allApplicationsForCrn.filter { application ->
-      !cas2ApplicationService.isArchived(application)
+    if (allApplicationsForCrn.isEmpty()) {
+      return null
     }
 
-    return applicationsExcludingArchived.firstOrNull()?.let { mostRecent ->
+    val awaitingArrivalApplicationIds = allApplicationsForCrn
+      .filter { it.statusUpdates?.firstOrNull()?.status == Cas2AssessmentStatus.AWAITING_ARRIVAL }
+      .map { it.id }
 
-      Cas2CurrentApplication(
-        uiUrl = getUiUrl(mostRecent),
-        id = mostRecent.id,
-        submittedApplication = getSubmittedApplication(mostRecent),
-        createdAt = mostRecent.createdAt,
-        cohort = mostRecent.cohort?.apiType,
-        createdBy = Cas2StaffDto(
-          username = mostRecent.createdByUser.username,
-          deliusStaffCode = mostRecent.createdByUser.deliusStaffCode,
-          name = mostRecent.createdByUser.name,
-          nomisStaffId = mostRecent.createdByUser.nomisStaffId,
-          userType = when (mostRecent.createdByUser.userType) {
-            Cas2UserType.DELIUS -> Cas2UserTypeDto.DELIUS
-            Cas2UserType.NOMIS -> Cas2UserTypeDto.NOMIS
-            Cas2UserType.EXTERNAL -> Cas2UserTypeDto.EXTERNAL
-          },
-        ),
-      )
+    val arrivalEventsByApplicationId = if (awaitingArrivalApplicationIds.isNotEmpty()) {
+      cas2ExternalDomainEventService.getArrivalEventsFromApplicationIds(awaitingArrivalApplicationIds)
+    } else {
+      emptyMap()
     }
+
+    return Cas2ExternalCaseSummaryDto(
+      applications = allApplicationsForCrn.map { application ->
+        toExternalApplicationDto(
+          application = application,
+          archived = cas2ApplicationService.isArchived(application),
+          arrivalEventsByApplicationId = arrivalEventsByApplicationId,
+        )
+      },
+    )
   }
 
   fun recordArrival(crn: String, applicationId: UUID, arrivedByUsername: String, arrivalDateTime: Instant): CasResult<Unit> {
@@ -99,7 +108,10 @@ class Cas2ExternalApplicationService(
     return CasResult.Success(Unit)
   }
 
-  private fun getSubmittedApplication(mostRecent: Cas2ApplicationEntity) = if (mostRecent.submittedAt != null) {
+  private fun getSubmittedApplication(
+    mostRecent: Cas2ApplicationEntity,
+    arrivalEventsByApplicationId: Map<UUID, DomainEvent<Cas2ArrivalEvent>> = emptyMap(),
+  ) = if (mostRecent.submittedAt != null) {
     val statusUpdate = mostRecent
       .statusUpdates
       ?.firstOrNull()
@@ -123,12 +135,15 @@ class Cas2ExternalApplicationService(
     }
 
     val markedAsArrived = if (statusUpdate?.status == Cas2AssessmentStatus.AWAITING_ARRIVAL) {
-      cas2ExternalDomainEventService.getArrivalEventFromApplicationId(mostRecent.id)?.data?.eventDetails?.let { eventDetails ->
-        Cas2MarkedAsArrived(
-          dateTime = eventDetails.markedAsArrivedDateTime,
-          arrivedByUsername = eventDetails.arrivedByUsername,
-        )
-      }
+      (arrivalEventsByApplicationId[mostRecent.id] ?: cas2ExternalDomainEventService.getArrivalEventFromApplicationId(mostRecent.id))
+        ?.data
+        ?.eventDetails
+        ?.let { eventDetails ->
+          Cas2MarkedAsArrived(
+            dateTime = eventDetails.markedAsArrivedDateTime,
+            arrivedByUsername = eventDetails.arrivedByUsername,
+          )
+        }
     } else {
       null
     }
@@ -149,4 +164,31 @@ class Cas2ExternalApplicationService(
   } else {
     applicationUrlTemplate.replace("#id", mostRecent.id.toString())
   }
+
+  private fun toExternalApplicationDto(
+    application: Cas2ApplicationEntity,
+    archived: Boolean,
+    arrivalEventsByApplicationId: Map<UUID, DomainEvent<Cas2ArrivalEvent>> = emptyMap(),
+  ) = Cas2ExternalApplicationDto(
+    archived = archived,
+    uiUrl = getUiUrl(application),
+    id = application.id,
+    submittedApplication = getSubmittedApplication(
+      mostRecent = application,
+      arrivalEventsByApplicationId = arrivalEventsByApplicationId,
+    ),
+    createdAt = application.createdAt,
+    cohort = application.cohort?.apiType,
+    createdBy = Cas2StaffDto(
+      username = application.createdByUser.username,
+      deliusStaffCode = application.createdByUser.deliusStaffCode,
+      name = application.createdByUser.name,
+      nomisStaffId = application.createdByUser.nomisStaffId,
+      userType = when (application.createdByUser.userType) {
+        Cas2UserType.DELIUS -> Cas2UserTypeDto.DELIUS
+        Cas2UserType.NOMIS -> Cas2UserTypeDto.NOMIS
+        Cas2UserType.EXTERNAL -> Cas2UserTypeDto.EXTERNAL
+      },
+    ),
+  )
 }
