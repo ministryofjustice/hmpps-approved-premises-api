@@ -735,6 +735,8 @@ class Cas3ApplicationTransformerTest {
     val application = temporaryAccommodationApplicationEntityFactory
       .withSubmittedAt(null)
       .withArrivalDate(null)
+      .withReferredBy("Probation")
+      .withReferralContext("Duty to refer")
       .withYieldedProbationRegion {
         ProbationRegionEntityFactory()
           .withApArea(
@@ -754,6 +756,8 @@ class Cas3ApplicationTransformerTest {
     assertThat(result.arrivalDate).isNull()
     assertThat(result.offenceId).isEqualTo(application.offenceId)
     assertThat(result.assessmentId).isNull()
+    assertThat(result.referredBy).isEqualTo("Probation")
+    assertThat(result.referralContext).isEqualTo("Duty to refer")
   }
 
   @Test

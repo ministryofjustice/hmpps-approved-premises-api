@@ -117,6 +117,8 @@ class Cas3ApplicationTransformer(
       offenceId = applicationEntity.offenceId,
       assessmentId = latestAssessment?.id,
       assessmentDecision = transformJpaDecisionToApi(latestAssessment?.decision),
+      referredBy = applicationEntity.referredBy,
+      referralContext = applicationEntity.referralContext,
     )
   }
 

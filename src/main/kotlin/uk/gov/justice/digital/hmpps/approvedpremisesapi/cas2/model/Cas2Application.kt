@@ -41,4 +41,8 @@ data class Cas2Application(
 
   @get:JsonProperty("cohort") val cohort: Cas2CohortDto? = null,
 
+  @get:JsonProperty("referredBy") val referredBy: String? = null,
+
+  @get:JsonProperty("referralContext") val referralContext: String? = null,
+
 ) : Application

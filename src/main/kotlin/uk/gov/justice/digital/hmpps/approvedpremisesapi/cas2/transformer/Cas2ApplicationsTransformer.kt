@@ -45,6 +45,8 @@ class Cas2ApplicationsTransformer(
     timelineEvents = timelineEventsTransformer.transformApplicationToTimelineEvents(jpa),
     applicationOrigin = jpa.applicationOrigin,
     cohort = jpa.cohort?.apiType,
+    referredBy = jpa.referredBy,
+    referralContext = jpa.referralContext,
   )
 
   fun transformJpaAndFullPersonToApiSubmitted(jpa: Cas2ApplicationEntity, fullPerson: Person): Cas2SubmittedApplication = Cas2SubmittedApplication(

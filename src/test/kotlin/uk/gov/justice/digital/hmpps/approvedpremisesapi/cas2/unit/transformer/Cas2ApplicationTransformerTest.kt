@@ -99,6 +99,8 @@ class Cas2ApplicationTransformerTest {
         .withApplicationOrigin(ApplicationOrigin.prisonBail)
         .withServiceOrigin(Cas2ServiceOrigin.BAIL)
         .withCohort(Cas2Cohort.PRISON_BAIL)
+        .withReferredBy("Court")
+        .withReferralContext("Bail accommodation required")
         .produce()
 
       val result = cas2ApplicationsTransformer.transformJpaAndFullPersonToApi(application, mockk<Person>())
@@ -119,6 +121,8 @@ class Cas2ApplicationTransformerTest {
         "applicationOrigin",
         "bailHearingDate",
         "cohort",
+        "referredBy",
+        "referralContext",
       )
 
       assertThat(result.id).isEqualTo(application.id)
@@ -127,6 +131,8 @@ class Cas2ApplicationTransformerTest {
       assertThat(result.timelineEvents).isEqualTo(listOf<Cas2TimelineEvent>())
       assertThat(result.applicationOrigin).isEqualTo(ApplicationOrigin.prisonBail)
       assertThat(result.cohort).isEqualTo(Cas2CohortDto.PRISON_BAIL)
+      assertThat(result.referredBy).isEqualTo("Court")
+      assertThat(result.referralContext).isEqualTo("Bail accommodation required")
     }
 
     @Test

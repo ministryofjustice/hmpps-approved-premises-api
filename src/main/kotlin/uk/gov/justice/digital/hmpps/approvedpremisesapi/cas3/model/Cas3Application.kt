@@ -21,4 +21,6 @@ data class Cas3Application(
   val arrivalDate: Instant? = null,
   val assessmentId: UUID? = null,
   val assessmentDecision: AssessmentDecision? = null,
+  val referredBy: String? = null,
+  val referralContext: String? = null,
 )

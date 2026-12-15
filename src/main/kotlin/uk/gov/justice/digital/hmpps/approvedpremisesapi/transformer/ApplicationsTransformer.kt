@@ -131,6 +131,8 @@ class ApplicationsTransformer(
 
       releaseType = applicationEntity.releaseType?.apiType,
       sentenceType = applicationEntity.sentenceType?.let { SentenceTypeOption.valueOf(it) },
+      referredBy = applicationEntity.referredBy,
+      referralContext = applicationEntity.referralContext,
     )
   }
 
@@ -209,6 +211,8 @@ class ApplicationsTransformer(
       createdByUserName = applicationEntity.createdByUser.name,
       releaseType = applicationEntity.releaseType?.apiType,
       sentenceType = SentenceTypeOption.fromValueOrNull(applicationEntity.sentenceType),
+      referredBy = applicationEntity.referredBy,
+      referralContext = applicationEntity.referralContext,
     )
   }
 
