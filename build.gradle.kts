@@ -48,7 +48,7 @@ dependencies {
     implementation("org.webjars:swagger-ui:5.34.1") {
       because("swagger-ui 5.34.0 bundles DOMPurify 3.4.16 (CVE-2026-116802/3/4), fixed in 5.34.1")
     }
-    implementation("org.json:json:20260814") {
+    implementation("org.json:json:20261213") {
       because("org.json versions before 20260719 are vulnerable to CVE-2026-59171")
     }
   }
