@@ -33,6 +33,8 @@ which API and path CAS calls. These paths are not CAS reference-data endpoints.
 
 Database tables are maintained by the mechanisms listed for each source below. These tables are not written by the CAS API.
 
+To retrieve the reference data table contents, use '/script/export_reference_data'
+
 | Source | Internal only | Used by |
 | --- | --- | --- |
 | [db table: ap_areas](#ap_areas) | No | cas1 |
@@ -41,6 +43,7 @@ Database tables are maintained by the mechanisms listed for each source below. T
 | [db table: cas1_characteristics](#cas1_characteristics) | No | cas1 |
 | [db table: cas1_cru_management_areas](#cas1_cru_management_areas) | No | cas1 |
 | [db table: cas1_out_of_service_bed_reasons](#cas1_out_of_service_bed_reasons) | No | cas1 |
+| [db table: cas1_premises_base](#cas1_premises_base) | No | cas1 |
 | [db table: cas3_bedspace_characteristics](#cas3_bedspace_characteristics) | No | cas3 |
 | [db table: cas3_premises_characteristics](#cas3_premises_characteristics) | No | cas3 |
 | [db table: cas3_void_bedspace_reasons](#cas3_void_bedspace_reasons) | No | cas3 |
@@ -193,6 +196,23 @@ Reasons for taking a CAS1 bed out of service.
 **Mastered by:** CAS.
 **Populated by:** Flyway.
 **Examples:** `Planned FM works required`; `Flood / Fire requiring FM repair`.
+
+### cas1_premises_base
+
+**Used by:**
+- ✓ cas1
+- ✗ cas2
+- ✗ cas2-hdc
+- ✗ cas3
+
+**Entity:** [`Cas1PremisesBaseEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1/Cas1PremisesBaseEntity.kt).
+
+Base table for CAS1 premises info. More information is provided by `approved_premises`.
+
+**GET endpoints:** `/cas1/premises/{premisesId}` and `/cas1/premises/summary`.
+
+**Mastered by:** Approved Premises Team (Site Surveys).
+**Populated by:** Seed job: cas1_import_site_survey_premises; Seed job: cas1_import_site_survey_rooms.
 
 ### cas3_bedspace_characteristics
 
@@ -350,7 +370,7 @@ Reasons for a resident not arriving as planned.
 
 Used by CAS2 HDC transformers and `Cas2HdcEmailService` to look up prison names and OMU email addresses by prison code. Names and email addresses are returned in application and submission details.
 
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
+**GET endpoint(s):** Not returned by a reference-data endpoint.
 
 **Mastered by:** Not documented.
 **Populated by:** Seed job: short_term_accommodation_create_omus.
@@ -369,7 +389,7 @@ Used by CAS2 HDC transformers and `Cas2HdcEmailService` to look up prison names 
 
 Used by `Cas1PlacementRequirementsService`, `Cas1PremisesSearchService` and CAS1 seed jobs for postcode lookups and distance-based search. Distances are returned in CAS1 space search results.
 
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
+**GET endpoint(s):** Not returned by a reference-data endpoint.
 
 **Mastered by:** Not documented.
 **Populated by:** Flyway.
@@ -387,7 +407,7 @@ Used by `Cas1PlacementRequirementsService`, `Cas1PremisesSearchService` and CAS1
 
 Used by `UserService` to resolve a Delius probation area (provided when retrieving a user) to a CAS probation region. The derived region (and CAS1 AP area) is returned in user profiles.
 
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
+**GET endpoint(s):** Not returned by a reference-data endpoint.
 
 **Mastered by:** CAS, but aligned with NDelius probationa reas.
 **Populated by:** Flyway.
@@ -519,7 +539,7 @@ Available v3 tier values used to filter the CAS1 CRU dashboard.
 Fetches UK bank holiday dates from the GOV.UK Bank Holidays API at
 `/bank-holidays.json` for CAS1 and CAS3 working-day calculations.
 
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
+**GET endpoint(s):** Not returned by a reference-data endpoint.
 
 **Mastered by:** Gov UK Bank Holiday.
 **Cache:** `ukBankHolidaysCache`.
@@ -538,7 +558,7 @@ Fetches UK bank holiday dates from the GOV.UK Bank Holidays API at
 Fetches prison details from the Prison Register API at `/prisons/id/{prisonId}`
 so CAS2 HDC can resolve prison names.
 
-**Endpoints:** Internal use; not returned by a reference-data endpoint.
+**GET endpoint(s):** Not returned by a reference-data endpoint.
 
 **Mastered by:** Prison Register API.
 **Cache:** `prisonsCache`.

@@ -113,6 +113,20 @@ interface ApprovedPremisesRepository : JpaRepository<ApprovedPremisesEntity, UUI
   fun getBedCount(premises: ApprovedPremisesEntity): Int
 }
 
+/**
+ * Base table for CAS1 premises info. More information is provided by approved_premises
+ */
+@ReferenceDataDocumentation(
+  sourceType = ReferenceDataSourceType.DATABASE,
+  masteredBy = "Approved Premises Team (Site Surveys)",
+  usedBy = "cas1",
+  examples = [],
+  getEndpoints = ["/cas1/premises/{premisesId}", "/cas1/premises/summary"],
+  populatedBy = [
+    "Seed job: cas1_import_site_survey_premises",
+    "Seed job: cas1_import_site_survey_rooms",
+  ],
+)
 @SuppressWarnings("LongParameterList")
 @Entity
 @Table(name = "cas1_premises_base")
@@ -125,14 +139,17 @@ abstract class Cas1PremisesBaseEntity(
   /**
    * For CAS1 fullAddress should be used instead, where defined
    */
+  @Deprecated("We are no longer provided with address in parts", replaceWith = ReplaceWith("fullAddress"))
   var addressLine1: String,
   /**
    * For CAS1 fullAddress should be used instead, where defined
    */
+  @Deprecated("We are no longer provided with address in parts", replaceWith = ReplaceWith("fullAddress"))
   var addressLine2: String?,
   /**
    * For CAS1 fullAddress should be used instead, where defined
    */
+  @Deprecated("We are no longer provided with address in parts", replaceWith = ReplaceWith("fullAddress"))
   var town: String?,
   var postcode: String,
   var longitude: Double?,
