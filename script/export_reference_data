@@ -1,0 +1,4 @@
+#!/bin/bash
+
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+exec python3 "$script_dir/export_reference_data.py" "$@"
