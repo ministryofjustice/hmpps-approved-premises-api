@@ -55,6 +55,10 @@ data class ApprovedPremisesApplication(
 
   val createdByUserName: String? = null,
 
+  val referredBy: String? = null,
+
+  val referralContext: String? = null,
+
   override val type: String,
 
   override val id: java.util.UUID,

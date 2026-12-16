@@ -129,6 +129,8 @@ class ApplicationsTransformersTest {
       .withLicenseExpiredDate(LocalDate.of(2026, 5, 5))
       .withReleaseType(Cas1ReleaseType.notApplicable)
       .withSentenceType(SentenceTypeOption.bailPlacement.name)
+      .withReferredBy("NPS")
+      .withReferralContext("Urgent risk escalation")
       .produce()
 
     every { mockCas1ApplicationUserDetailsTransformer.transformJpaToApi(applicantUserDetails) } returns Cas1ApplicationUserDetails("applicant", "", "")
@@ -147,6 +149,8 @@ class ApplicationsTransformersTest {
     assertThat(result.licenceExpiryDate).isEqualTo(LocalDate.of(2026, 5, 5))
     assertThat(result.sentenceType).isEqualTo(SentenceTypeOption.bailPlacement)
     assertThat(result.releaseType).isEqualTo(ReleaseTypeOption.notApplicable)
+    assertThat(result.referredBy).isEqualTo("NPS")
+    assertThat(result.referralContext).isEqualTo("Urgent risk escalation")
   }
 
   @Test
@@ -299,6 +303,8 @@ class ApplicationsTransformersTest {
       .withLicenseExpiredDate(LocalDate.of(2026, 5, 5))
       .withSentenceType(SentenceTypeOption.bailPlacement.name)
       .withReleaseType(Cas1ReleaseType.notApplicable)
+      .withReferredBy("Prison offender manager")
+      .withReferralContext("Safeguarding concerns")
       .withArrivalDate(OffsetDateTime.parse("2004-12-11T10:15:30Z"))
       .withRequestedPlacementDuration(52)
       .produce()
@@ -323,6 +329,8 @@ class ApplicationsTransformersTest {
     assertThat(result.licenceExpiryDate).isEqualTo(LocalDate.of(2026, 5, 5))
     assertThat(result.sentenceType).isEqualTo(SentenceTypeOption.bailPlacement)
     assertThat(result.releaseType).isEqualTo(ReleaseTypeOption.notApplicable)
+    assertThat(result.referredBy).isEqualTo("Prison offender manager")
+    assertThat(result.referralContext).isEqualTo("Safeguarding concerns")
   }
 
   @Test

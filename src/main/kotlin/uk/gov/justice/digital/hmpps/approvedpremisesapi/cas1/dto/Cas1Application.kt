@@ -76,4 +76,8 @@ data class Cas1Application(
   val releaseType: ReleaseTypeOption? = null,
 
   val sentenceType: SentenceTypeOption? = null,
+
+  val referredBy: String? = null,
+
+  val referralContext: String? = null,
 )
