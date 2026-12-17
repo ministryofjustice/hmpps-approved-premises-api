@@ -46,6 +46,19 @@ class Cas2ExternalDomainEventService(
 
   fun getArrivalEventFromApplicationId(applicationId: UUID) = get<Cas2ArrivalEvent>(applicationId)
 
+  fun getArrivalEventsFromApplicationIds(applicationIds: List<UUID>): Map<UUID, DomainEvent<Cas2ArrivalEvent>> {
+    if (applicationIds.isEmpty()) {
+      return emptyMap()
+    }
+
+    return domainEventRepository.findByApplicationIdsAndTypeOrderByOccurredAtDesc(
+      applicationIds = applicationIds,
+      type = DomainEventType.CAS2_PERSON_ARRIVED,
+    )
+      .groupBy { it.applicationId!! }
+      .mapValues { (_, events) -> toDomainEvent(events.first()) }
+  }
+
   private inline fun <reified T : Cas2Event> get(applicationId: UUID): DomainEvent<T>? {
     val type = when (T::class) {
       Cas2ArrivalEvent::class -> DomainEventType.CAS2_PERSON_ARRIVED
@@ -69,4 +82,17 @@ class Cas2ExternalDomainEventService(
         )
       }
   }
+
+  private fun toDomainEvent(domainEvent: DomainEventEntity) = DomainEvent(
+    id = domainEvent.id,
+    applicationId = domainEvent.applicationId,
+    assessmentId = domainEvent.assessmentId,
+    bookingId = domainEvent.bookingId,
+    crn = domainEvent.crn,
+    nomsNumber = domainEvent.nomsNumber,
+    occurredAt = domainEvent.occurredAt.toInstant(),
+    data = jsonMapper.readValue(domainEvent.data, Cas2ArrivalEvent::class.java),
+    metadata = domainEvent.metadata,
+    schemaVersion = domainEvent.schemaVersion,
+  )
 }

@@ -10,7 +10,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.ex
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEventDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatusDetail
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2CurrentApplication
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalSubmittedApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StaffDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2UserTypeDto
@@ -236,6 +236,22 @@ class Cas2ExternalApplicationServiceTest {
       every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns emptyList()
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
       assertThat(result).isEqualTo(null)
+    }
+
+    @Test
+    fun `returns case summary containing all applications with archived flags`() {
+      val newestApplication = setUpApplication(createdAt = OffsetDateTime.now().minusDays(1))
+      val oldestApplication = setUpApplication(createdAt = OffsetDateTime.now().minusDays(2))
+
+      every { mockCas2ApplicationService.isArchived(match { it.id == newestApplication.id }) } returns true
+      every { mockCas2ApplicationService.isArchived(match { it.id == oldestApplication.id }) } returns false
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(newestApplication, oldestApplication)
+
+      val result = cas2ExternalApplicationService.getCaseSummary(crn)
+
+      assertThat(result).isNotNull
+      assertThat(result!!.applications.map { it.id }).containsExactly(newestApplication.id, oldestApplication.id)
+      assertThat(result.applications.map { it.archived }).containsExactly(true, false)
     }
 
     @Test
@@ -641,7 +657,7 @@ class Cas2ExternalApplicationServiceTest {
     cas2applicationEntity: Cas2ApplicationEntity,
     submittedApplication: Cas2ExternalSubmittedApplicationDto? = null,
     uiUrl: String,
-  ) = Cas2CurrentApplication(
+  ) = Cas2ExternalApplicationDto(
     uiUrl = uiUrl,
     id = cas2applicationEntity.id,
     submittedApplication = submittedApplication,
