@@ -43,6 +43,9 @@ jobs:
           - [ ] Review the change control process defined in [./doc/how-to/subject_access_requests.md]($GITHUB_SERVER_URL/$GH_REPO/blob/main/doc/how-to/subject_access_requests.md)
           - [ ] A SAR Template Change is not required (please explain why in the commit message or comments)
           - [ ] A SAR Template Change has been made (please explain why in the commit message or comments)
+          
+          Also consider rebasing before merging to ensure that any migration scripts added to main after
+          branching for this PR have been ran alongside new flyway scripts
           EOF
 
           gh pr comment "$PR_NUMBER" --body-file comment.md
