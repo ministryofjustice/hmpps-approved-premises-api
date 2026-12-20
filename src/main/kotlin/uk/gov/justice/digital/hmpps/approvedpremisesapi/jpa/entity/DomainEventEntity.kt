@@ -148,19 +148,6 @@ interface DomainEventRepository : JpaRepository<DomainEventEntity, UUID> {
     """
     SELECT d
     FROM DomainEventEntity d
-    WHERE d.applicationId IN :applicationIds AND d.type = :type
-    ORDER BY d.applicationId ASC, d.occurredAt DESC
-    """,
-  )
-  fun findByApplicationIdsAndTypeOrderByOccurredAtDesc(
-    applicationIds: List<UUID>,
-    type: DomainEventType,
-  ): List<DomainEventEntity>
-
-  @Query(
-    """
-    SELECT d
-    FROM DomainEventEntity d
     WHERE d.cas3PremisesId = :cas3PremisesId and d.type in :premisesDomainEventTypes and d.cas3CancelledAt is null
     """,
   )

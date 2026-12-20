@@ -49,22 +49,11 @@ class Cas2ExternalApplicationService(
       return null
     }
 
-    val awaitingArrivalApplicationIds = allApplicationsForCrn
-      .filter { it.statusUpdates?.firstOrNull()?.status == Cas2AssessmentStatus.AWAITING_ARRIVAL }
-      .map { it.id }
-
-    val arrivalEventsByApplicationId = if (awaitingArrivalApplicationIds.isNotEmpty()) {
-      cas2ExternalDomainEventService.getArrivalEventsFromApplicationIds(awaitingArrivalApplicationIds)
-    } else {
-      emptyMap()
-    }
-
     return Cas2ExternalCaseSummaryDto(
       applications = allApplicationsForCrn.map { application ->
         toExternalApplicationDto(
           application = application,
           archived = cas2ApplicationService.isArchived(application),
-          arrivalEventsByApplicationId = arrivalEventsByApplicationId,
         )
       },
     )
@@ -108,11 +97,8 @@ class Cas2ExternalApplicationService(
     return CasResult.Success(Unit)
   }
 
-  private fun getSubmittedApplication(
-    mostRecent: Cas2ApplicationEntity,
-    arrivalEventsByApplicationId: Map<UUID, DomainEvent<Cas2ArrivalEvent>> = emptyMap(),
-  ) = if (mostRecent.submittedAt != null) {
-    val statusUpdate = mostRecent
+  private fun buildSubmittedApplication(application: Cas2ApplicationEntity) = if (application.submittedAt != null) {
+    val statusUpdate = application
       .statusUpdates
       ?.firstOrNull()
 
@@ -135,7 +121,7 @@ class Cas2ExternalApplicationService(
     }
 
     val markedAsArrived = if (statusUpdate?.status == Cas2AssessmentStatus.AWAITING_ARRIVAL) {
-      (arrivalEventsByApplicationId[mostRecent.id] ?: cas2ExternalDomainEventService.getArrivalEventFromApplicationId(mostRecent.id))
+      cas2ExternalDomainEventService.getArrivalEventFromApplicationId(applicationId = application.id)
         ?.data
         ?.eventDetails
         ?.let { eventDetails ->
@@ -150,7 +136,7 @@ class Cas2ExternalApplicationService(
 
     Cas2ExternalSubmittedApplicationDto(
       latestAssessmentStatus = statusUpdate?.status?.apiName,
-      submittedAt = mostRecent.submittedAt!!,
+      submittedAt = application.submittedAt!!,
       offerDeclinedReason = offerDeclinedReason,
       cancelledReason = cancelledReason,
       markedAsArrived = markedAsArrived,
@@ -168,15 +154,11 @@ class Cas2ExternalApplicationService(
   private fun toExternalApplicationDto(
     application: Cas2ApplicationEntity,
     archived: Boolean,
-    arrivalEventsByApplicationId: Map<UUID, DomainEvent<Cas2ArrivalEvent>> = emptyMap(),
   ) = Cas2ExternalApplicationDto(
     archived = archived,
     uiUrl = getUiUrl(application),
     id = application.id,
-    submittedApplication = getSubmittedApplication(
-      mostRecent = application,
-      arrivalEventsByApplicationId = arrivalEventsByApplicationId,
-    ),
+    submittedApplication = buildSubmittedApplication(application),
     createdAt = application.createdAt,
     cohort = application.cohort?.apiType,
     createdBy = Cas2StaffDto(

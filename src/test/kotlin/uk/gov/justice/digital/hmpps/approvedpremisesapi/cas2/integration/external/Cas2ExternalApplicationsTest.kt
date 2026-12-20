@@ -97,6 +97,28 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           latestStatus = Cas2AssessmentStatus.MORE_INFO_REQUESTED,
         )
 
+        val arrivalDateTime = Instant.parse("2025-12-04T12:53:10Z")
+        val arrivedByUsername = "testuser"
+        listOf(arrivalDateTime, arrivalDateTime.minusSeconds(60)).forEach { timestamp ->
+          val event = Cas2ArrivalEvent(
+            id = UUID.randomUUID(),
+            timestamp = timestamp,
+            eventType = EventType.arrived,
+            eventDetails = Cas2ArrivalEventDetails(
+              markedAsArrivedDateTime = timestamp,
+              arrivedByUsername = arrivedByUsername,
+            ),
+          )
+
+          domainEventFactory.produceAndPersist {
+            withApplicationId(archivedApplication.id)
+            withCrn(crn)
+            withType(DomainEventType.CAS2_PERSON_ARRIVED)
+            withOccurredAt(timestamp.atOffset(ZoneOffset.UTC))
+            withData(jsonMapper.writeValueAsString(event))
+          }
+        }
+
         val response = webTestClient.get()
           .uri("/cas2/external/cases/$crn/summary")
           .header("Authorization", "Bearer $clientCredentialsJwt")
@@ -107,6 +129,8 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
 
         assertThat(response.applications.map { it.id }).containsExactly(archivedApplication.id, activeApplication.id)
         assertThat(response.applications.map { it.archived }).containsExactly(true, false)
+        assertThat(response.applications.map { it.submittedApplication?.markedAsArrived })
+          .containsExactly(Cas2MarkedAsArrived(dateTime = arrivalDateTime, arrivedByUsername = arrivedByUsername), null)
       }
     }
 

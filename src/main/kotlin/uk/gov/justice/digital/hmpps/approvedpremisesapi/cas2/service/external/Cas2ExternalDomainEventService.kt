@@ -3,7 +3,6 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.service.external
 import jakarta.transaction.Transactional
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.Cas2Event
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventRepository
@@ -44,44 +43,13 @@ class Cas2ExternalDomainEventService(
     ),
   )
 
-  fun getArrivalEventFromApplicationId(applicationId: UUID) = get<Cas2ArrivalEvent>(applicationId)
-
-  fun getArrivalEventsFromApplicationIds(applicationIds: List<UUID>): Map<UUID, DomainEvent<Cas2ArrivalEvent>> {
-    if (applicationIds.isEmpty()) {
-      return emptyMap()
-    }
-
-    return domainEventRepository.findByApplicationIdsAndTypeOrderByOccurredAtDesc(
-      applicationIds = applicationIds,
+  fun getArrivalEventFromApplicationId(applicationId: UUID): DomainEvent<Cas2ArrivalEvent>? = domainEventRepository
+    .findByApplicationIdAndType(
+      applicationId = applicationId,
       type = DomainEventType.CAS2_PERSON_ARRIVED,
     )
-      .groupBy { it.applicationId!! }
-      .mapValues { (_, events) -> toDomainEvent(events.first()) }
-  }
-
-  private inline fun <reified T : Cas2Event> get(applicationId: UUID): DomainEvent<T>? {
-    val type = when (T::class) {
-      Cas2ArrivalEvent::class -> DomainEventType.CAS2_PERSON_ARRIVED
-      else -> error("Unsupported CAS2 event type: ${T::class.simpleName}")
-    }
-
-    return domainEventRepository.findByApplicationIdAndType(applicationId, type)
-      .firstOrNull()
-      ?.let { domainEvent ->
-        DomainEvent(
-          id = domainEvent.id,
-          applicationId = domainEvent.applicationId,
-          assessmentId = domainEvent.assessmentId,
-          bookingId = domainEvent.bookingId,
-          crn = domainEvent.crn,
-          nomsNumber = domainEvent.nomsNumber,
-          occurredAt = domainEvent.occurredAt.toInstant(),
-          data = jsonMapper.readValue(domainEvent.data, T::class.java),
-          metadata = domainEvent.metadata,
-          schemaVersion = domainEvent.schemaVersion,
-        )
-      }
-  }
+    .maxByOrNull { it.occurredAt.toInstant() }
+    ?.let(::toDomainEvent)
 
   private fun toDomainEvent(domainEvent: DomainEventEntity) = DomainEvent(
     id = domainEvent.id,
