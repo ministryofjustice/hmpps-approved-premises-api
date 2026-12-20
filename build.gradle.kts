@@ -82,7 +82,7 @@ dependencies {
   implementation("net.javacrumbs.shedlock:shedlock-spring:$shedLockVersion")
   implementation("net.javacrumbs.shedlock:shedlock-provider-redis-spring:$shedLockVersion")
 
-  implementation("org.jetbrains.kotlinx:dataframe-excel:0.15.0")
+  implementation("org.jetbrains.kotlinx:dataframe-excel:1.0.0")
 
   implementation("uk.gov.justice.service.hmpps:hmpps-sqs-spring-boot-starter:7.6.0")
   implementation("uk.gov.service.notify:notifications-java-client:6.2.1-RELEASE")
