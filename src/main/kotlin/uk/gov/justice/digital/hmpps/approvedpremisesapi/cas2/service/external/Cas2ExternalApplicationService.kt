@@ -10,7 +10,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2Assessmen
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalCaseSummaryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalSubmittedApplicationDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2MarkedAsArrived
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StaffDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2UserTypeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.service.Cas2ApplicationService
@@ -120,26 +119,12 @@ class Cas2ExternalApplicationService(
       null
     }
 
-    val markedAsArrived = if (statusUpdate?.status == Cas2AssessmentStatus.AWAITING_ARRIVAL) {
-      cas2ExternalDomainEventService.getArrivalEventFromApplicationId(applicationId = application.id)
-        ?.data
-        ?.eventDetails
-        ?.let { eventDetails ->
-          Cas2MarkedAsArrived(
-            dateTime = eventDetails.markedAsArrivedDateTime,
-            arrivedByUsername = eventDetails.arrivedByUsername,
-          )
-        }
-    } else {
-      null
-    }
-
     Cas2ExternalSubmittedApplicationDto(
       latestAssessmentStatus = statusUpdate?.status?.apiName,
       submittedAt = application.submittedAt!!,
       offerDeclinedReason = offerDeclinedReason,
       cancelledReason = cancelledReason,
-      markedAsArrived = markedAsArrived,
+      markedAsArrived = null,
     )
   } else {
     null

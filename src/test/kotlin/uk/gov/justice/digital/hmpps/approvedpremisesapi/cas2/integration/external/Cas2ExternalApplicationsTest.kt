@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.EventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEventDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.integration.givens.givenASubmittedCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.integration.givens.givenAnUnsubmittedCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ArrivalDto
@@ -17,7 +16,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2Assessmen
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalCaseSummaryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalSubmittedApplicationDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2MarkedAsArrived
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StaffDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2UserTypeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2Cohort
@@ -32,7 +30,6 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
-import java.util.UUID
 
 class Cas2ExternalApplicationsTest : IntegrationTestBase() {
   private val crn = "ABC1234"
@@ -97,28 +94,6 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           latestStatus = Cas2AssessmentStatus.MORE_INFO_REQUESTED,
         )
 
-        val arrivalDateTime = Instant.parse("2025-12-04T12:53:10Z")
-        val arrivedByUsername = "testuser"
-        listOf(arrivalDateTime, arrivalDateTime.minusSeconds(60)).forEach { timestamp ->
-          val event = Cas2ArrivalEvent(
-            id = UUID.randomUUID(),
-            timestamp = timestamp,
-            eventType = EventType.arrived,
-            eventDetails = Cas2ArrivalEventDetails(
-              markedAsArrivedDateTime = timestamp,
-              arrivedByUsername = arrivedByUsername,
-            ),
-          )
-
-          domainEventFactory.produceAndPersist {
-            withApplicationId(archivedApplication.id)
-            withCrn(crn)
-            withType(DomainEventType.CAS2_PERSON_ARRIVED)
-            withOccurredAt(timestamp.atOffset(ZoneOffset.UTC))
-            withData(jsonMapper.writeValueAsString(event))
-          }
-        }
-
         val response = webTestClient.get()
           .uri("/cas2/external/cases/$crn/summary")
           .header("Authorization", "Bearer $clientCredentialsJwt")
@@ -129,8 +104,6 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
 
         assertThat(response.applications.map { it.id }).containsExactly(archivedApplication.id, activeApplication.id)
         assertThat(response.applications.map { it.archived }).containsExactly(true, false)
-        assertThat(response.applications.map { it.submittedApplication?.markedAsArrived })
-          .containsExactly(Cas2MarkedAsArrived(dateTime = arrivalDateTime, arrivedByUsername = arrivedByUsername), null)
       }
     }
 
@@ -179,73 +152,6 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
             offerDeclinedReason = null,
             cancelledReason = null,
             markedAsArrived = null,
-          ),
-          createdAt = application.createdAt,
-          cohort = application.cohort?.apiType,
-          createdBy = Cas2StaffDto(
-            username = application.createdByUser.username,
-            deliusStaffCode = application.createdByUser.deliusStaffCode,
-            name = application.createdByUser.name,
-            nomisStaffId = application.createdByUser.nomisStaffId,
-            userType = Cas2UserTypeDto.valueOf(application.createdByUser.userType.name),
-          ),
-        )
-
-        val response = webTestClient.get()
-          .uri("/cas2/external/cases/${application.crn}/applications/current")
-          .header("Authorization", "Bearer $clientCredentialsJwt")
-          .exchange()
-          .expectStatus()
-          .isOk
-          .bodyAsObject<Cas2ExternalApplicationDto>()
-
-        assertThat(response).isEqualTo(currentApplication)
-      }
-    }
-
-    @Test
-    fun `Get current application returns ok when status is AWAITING_ARRIVAL and is marked as arrived`() {
-      givenASingleAccommodationServiceClientCredentialsApiCall { clientCredentialsJwt ->
-        val today = LocalDate.now()
-        val createAt = today.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime().truncatedTo(ChronoUnit.MICROS)
-
-        val application = givenASubmittedCas2Application(
-          crn = crn,
-          submittedAt = OffsetDateTime.parse("2023-01-01T00:00:00Z").truncatedTo(ChronoUnit.MICROS),
-          cohort = Cas2Cohort.HCRD,
-          createdAt = createAt,
-          latestStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL,
-        )
-
-        val cas2ArrivalEvent = Cas2ArrivalEvent(
-          id = UUID.fromString("5c8b0804-229d-4f66-bd90-6d7262246d4d"),
-          timestamp = Instant.now(),
-          eventType = EventType.arrived,
-          eventDetails = Cas2ArrivalEventDetails(
-            markedAsArrivedDateTime = Instant.parse("2025-12-04T12:53:10Z"),
-            arrivedByUsername = "testuser",
-          ),
-        )
-
-        domainEventFactory.produceAndPersist {
-          withApplicationId(application.id)
-          withCrn(crn)
-          withType(DomainEventType.CAS2_PERSON_ARRIVED)
-          withData(jsonMapper.writeValueAsString(cas2ArrivalEvent))
-        }
-
-        val currentApplication = Cas2ExternalApplicationDto(
-          uiUrl = "http://localhost:3000/applications/${application.id}/overview",
-          id = application.id,
-          submittedApplication = Cas2ExternalSubmittedApplicationDto(
-            latestAssessmentStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL.apiName,
-            submittedAt = application.submittedAt!!,
-            offerDeclinedReason = null,
-            cancelledReason = null,
-            markedAsArrived = Cas2MarkedAsArrived(
-              dateTime = Instant.parse("2025-12-04T12:53:10Z"),
-              arrivedByUsername = "testuser",
-            ),
           ),
           createdAt = application.createdAt,
           cohort = application.cohort?.apiType,

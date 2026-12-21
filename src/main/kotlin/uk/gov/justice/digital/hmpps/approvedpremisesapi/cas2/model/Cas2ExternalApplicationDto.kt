@@ -24,6 +24,7 @@ data class Cas2ExternalSubmittedApplicationDto(
   val offerDeclinedReason: String?,
   val cancelledReason: String?,
   val submittedAt: OffsetDateTime,
+  @Deprecated("We're removing arrival functionality in CAS2")
   val markedAsArrived: Cas2MarkedAsArrived?,
 ) {
   init {

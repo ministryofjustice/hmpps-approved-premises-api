@@ -36,7 +36,7 @@ class Cas2ExternalApplicationsController(
     ?.let { ResponseEntity.ok(it) }
     ?: ResponseEntity.noContent().build()
 
-  @Operation(summary = "Mark a person as arrived")
+  @Operation(summary = "Mark a person as arrived", description = "Note - this functionality is not currently being utilised by FAMA")
   @PostMapping("/cases/{crn}/applications/{applicationId}/arrival")
   @PreAuthorize("hasRole('APPROVED_PREMISES__SINGLE_ACCOMMODATION_SERVICE')")
   fun createArrival(

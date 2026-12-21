@@ -5,9 +5,6 @@ import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.EventType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEventDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatusDetail
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
@@ -25,12 +22,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2A
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2ApplicationRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2Cohort
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.DomainEventEntityFactory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventRepository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.unit.util.JsonMapperFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.minusDays
 import java.time.Clock
 import java.time.Instant
@@ -44,7 +37,6 @@ class Cas2ExternalApplicationServiceTest {
   private val mockCas2ApplicationService = mockk<Cas2ApplicationService>()
   private val mockDomainEventRepository = mockk<DomainEventRepository>()
   private val mockCas2ExternalDomainEventService = mockk<Cas2ExternalDomainEventService>()
-  private val jsonMapper = JsonMapperFactory.createJackson3JsonMapper()
   private val clock = Clock.systemUTC()
 
   private val cas2ExternalApplicationService = Cas2ExternalApplicationService(
@@ -255,129 +247,6 @@ class Cas2ExternalApplicationServiceTest {
     }
 
     @Test
-    fun `Returns null markedAsArrived when latestAssessmentStatus is AWAITING_ARRIVAL but no arrival event exists`() {
-      val awaitingArrivalStatusId = UUID.fromString("89458555-3219-44a2-9584-c4f715d6b565")
-
-      val cas2ApplicationEntity = Cas2ApplicationEntityFactory()
-        .withCreatedByUser(Cas2UserEntityFactory().produce())
-        .withCrn(crn)
-        .withSubmittedAt(OffsetDateTime.parse("2025-12-03T10:15:30+01:00"))
-        .withStatusUpdates(mutableListOf())
-        .produce()
-
-      cas2ApplicationEntity.statusUpdates!!.add(
-        Cas2StatusUpdateEntityFactory()
-          .withApplication(cas2ApplicationEntity)
-          .withAssessor(Cas2UserEntityFactory().produce())
-          .withStatusId(awaitingArrivalStatusId)
-          .produce(),
-      )
-
-      every { mockCas2ApplicationService.isArchived(match { it.id == cas2ApplicationEntity.id }) } returns false
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
-      every {
-        mockDomainEventRepository.findByApplicationIdAndType(cas2ApplicationEntity.id, DomainEventType.CAS2_PERSON_ARRIVED)
-      } returns emptyList()
-      every { mockCas2ExternalDomainEventService.getArrivalEventFromApplicationId(cas2ApplicationEntity.id) } returns null
-
-      val result = cas2ExternalApplicationService.getCurrentApplication(crn)
-
-      assertThat(result!!.submittedApplication!!.markedAsArrived).isNull()
-    }
-
-    @Test
-    fun `Returns null markedAsArrived when latestAssessmentStatus is not AWAITING_ARRIVAL and arrival event exists for the application`() {
-      val placeOfferedStatusId = UUID.fromString("176bbda0-0766-4d77-8d56-18ed8f9a4ef2")
-
-      val cas2ApplicationEntity = Cas2ApplicationEntityFactory()
-        .withCreatedByUser(Cas2UserEntityFactory().produce())
-        .withCrn(crn)
-        .withSubmittedAt(OffsetDateTime.parse("2025-12-03T10:15:30+01:00"))
-        .withStatusUpdates(mutableListOf())
-        .produce()
-
-      cas2ApplicationEntity.statusUpdates!!.add(
-        Cas2StatusUpdateEntityFactory()
-          .withApplication(cas2ApplicationEntity)
-          .withAssessor(Cas2UserEntityFactory().produce())
-          .withStatusId(placeOfferedStatusId)
-          .produce(),
-      )
-
-      val arrivalEvent = mockk<DomainEventEntity>()
-
-      every { mockCas2ApplicationService.isArchived(match { it.id == cas2ApplicationEntity.id }) } returns false
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
-      every {
-        mockDomainEventRepository.findByApplicationIdAndType(cas2ApplicationEntity.id, DomainEventType.CAS2_PERSON_ARRIVED)
-      } returns listOf(arrivalEvent)
-
-      val result = cas2ExternalApplicationService.getCurrentApplication(crn)
-
-      assertThat(result!!.submittedApplication!!.markedAsArrived).isNull()
-    }
-
-    @Test
-    fun `Returns non null markedAsArrived when latestAssessmentStatus status is AWAITING_ARRIVAL and arrival event exists`() {
-      val awaitingArrivalStatusId = UUID.fromString("89458555-3219-44a2-9584-c4f715d6b565")
-      val expectedArrivedDateTime = Instant.parse("2025-12-03T10:15:30Z")
-      val eventId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000")
-
-      val cas2ApplicationEntity = Cas2ApplicationEntityFactory()
-        .withCreatedByUser(Cas2UserEntityFactory().produce())
-        .withCrn(crn)
-        .withSubmittedAt(OffsetDateTime.parse("2024-08-17T11:25:31+01:00"))
-        .withStatusUpdates(mutableListOf())
-        .produce()
-
-      cas2ApplicationEntity.statusUpdates!!.add(
-        Cas2StatusUpdateEntityFactory()
-          .withApplication(cas2ApplicationEntity)
-          .withAssessor(Cas2UserEntityFactory().produce())
-          .withStatusId(awaitingArrivalStatusId)
-          .produce(),
-      )
-
-      val cas2ArrivalEvent = Cas2ArrivalEvent(
-        id = eventId,
-        timestamp = expectedArrivedDateTime,
-        eventType = EventType.arrived,
-        eventDetails = Cas2ArrivalEventDetails(
-          markedAsArrivedDateTime = expectedArrivedDateTime,
-          arrivedByUsername = "testuser",
-        ),
-      )
-
-      val arrivalEvent = DomainEventEntityFactory()
-        .withApplicationId(cas2ApplicationEntity.id)
-        .withType(DomainEventType.CAS2_PERSON_ARRIVED)
-        .withCrn(crn)
-        .withData(jsonMapper.writeValueAsString(cas2ArrivalEvent))
-        .produce()
-
-      every { mockCas2ApplicationService.isArchived(match { it.id == cas2ApplicationEntity.id }) } returns false
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
-      every {
-        mockDomainEventRepository.findByApplicationIdAndType(cas2ApplicationEntity.id, DomainEventType.CAS2_PERSON_ARRIVED)
-      } returns listOf(arrivalEvent)
-      every { mockCas2ExternalDomainEventService.getArrivalEventFromApplicationId(cas2ApplicationEntity.id) } returns DomainEvent(
-        id = eventId,
-        applicationId = cas2ApplicationEntity.id,
-        assessmentId = null,
-        bookingId = null,
-        crn = crn,
-        nomsNumber = null,
-        occurredAt = expectedArrivedDateTime,
-        data = cas2ArrivalEvent,
-      )
-
-      val result = cas2ExternalApplicationService.getCurrentApplication(crn)
-
-      assertThat(result!!.submittedApplication!!.markedAsArrived!!.dateTime).isEqualTo(expectedArrivedDateTime)
-      assertThat(result.submittedApplication.markedAsArrived.arrivedByUsername).isEqualTo(cas2ArrivalEvent.eventDetails.arrivedByUsername)
-    }
-
-    @Test
     fun `returns application when awaiting arrival application is not archived`() {
       val awaitingArrivalStatusId = UUID.fromString("89458555-3219-44a2-9584-c4f715d6b565")
       val cas2ApplicationEntity = setUpApplication()
@@ -396,7 +265,6 @@ class Cas2ExternalApplicationServiceTest {
       every {
         mockDomainEventRepository.findByApplicationIdAndType(cas2ApplicationEntity.id, DomainEventType.CAS2_PERSON_ARRIVED)
       } returns emptyList()
-      every { mockCas2ExternalDomainEventService.getArrivalEventFromApplicationId(cas2ApplicationEntity.id) } returns null
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 

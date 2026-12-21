@@ -10,14 +10,12 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventTy
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEvent
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
-import java.util.UUID
 
 @Service
 class Cas2ExternalDomainEventService(
   private val jsonMapper: JsonMapper,
   val domainEventRepository: DomainEventRepository,
 ) {
-
   @Transactional
   fun saveArrivalDomainEvent(event: DomainEvent<Cas2ArrivalEvent>) = domainEventRepository.save(
     DomainEventEntity(
@@ -41,26 +39,5 @@ class Cas2ExternalDomainEventService(
       triggeredByUserId = null,
       schemaVersion = event.schemaVersion,
     ),
-  )
-
-  fun getArrivalEventFromApplicationId(applicationId: UUID): DomainEvent<Cas2ArrivalEvent>? = domainEventRepository
-    .findByApplicationIdAndType(
-      applicationId = applicationId,
-      type = DomainEventType.CAS2_PERSON_ARRIVED,
-    )
-    .maxByOrNull { it.occurredAt.toInstant() }
-    ?.let(::toDomainEvent)
-
-  private fun toDomainEvent(domainEvent: DomainEventEntity) = DomainEvent(
-    id = domainEvent.id,
-    applicationId = domainEvent.applicationId,
-    assessmentId = domainEvent.assessmentId,
-    bookingId = domainEvent.bookingId,
-    crn = domainEvent.crn,
-    nomsNumber = domainEvent.nomsNumber,
-    occurredAt = domainEvent.occurredAt.toInstant(),
-    data = jsonMapper.readValue(domainEvent.data, Cas2ArrivalEvent::class.java),
-    metadata = domainEvent.metadata,
-    schemaVersion = domainEvent.schemaVersion,
   )
 }
