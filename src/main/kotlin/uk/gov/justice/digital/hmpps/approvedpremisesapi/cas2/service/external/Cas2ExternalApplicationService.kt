@@ -32,7 +32,7 @@ class Cas2ExternalApplicationService(
 ) {
 
   fun getCurrentApplication(crn: String): Cas2ExternalApplicationDto? {
-    val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr())
+    val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr())
     val currentApplication = allApplicationsForCrn.firstOrNull { !cas2ApplicationService.isArchived(it) } ?: return null
 
     return toExternalApplicationDto(
@@ -42,7 +42,7 @@ class Cas2ExternalApplicationService(
   }
 
   fun getCaseSummary(crn: String): Cas2ExternalCaseSummaryDto? {
-    val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr())
+    val allApplicationsForCrn = cas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr())
 
     if (allApplicationsForCrn.isEmpty()) {
       return null

@@ -56,7 +56,7 @@ class Cas2ExternalApplicationServiceTest {
       val cas2applicationEntity = setUpApplication()
       every { mockCas2ApplicationService.isArchived(match { it.id == cas2applicationEntity.id }) } returns false
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -85,7 +85,7 @@ class Cas2ExternalApplicationServiceTest {
       val cas2applicationEntity = setUpApplicationWithStatusDetail(statusId, statusDetailId)
       every { mockCas2ApplicationService.isArchived(match { it.id == cas2applicationEntity.id }) } returns false
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -121,7 +121,7 @@ class Cas2ExternalApplicationServiceTest {
 
       cas2applicationEntity.statusUpdates!!.add(statusUpdate)
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -150,7 +150,7 @@ class Cas2ExternalApplicationServiceTest {
       val cas2applicationEntity = setUpApplicationWithStatusDetail(statusId, statusDetailId)
       every { mockCas2ApplicationService.isArchived(match { it.id == cas2applicationEntity.id }) } returns false
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -179,7 +179,7 @@ class Cas2ExternalApplicationServiceTest {
       val cas2applicationEntity = setUpApplicationWithStatusDetail(statusId, statusDetailId)
       every { mockCas2ApplicationService.isArchived(match { it.id == cas2applicationEntity.id }) } returns false
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -211,7 +211,7 @@ class Cas2ExternalApplicationServiceTest {
         .produce()
 
       every { mockCas2ApplicationService.isArchived(match { it.id == cas2applicationEntity.id }) } returns false
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -225,7 +225,7 @@ class Cas2ExternalApplicationServiceTest {
 
     @Test
     fun `returns no application when none exists for crn`() {
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns emptyList()
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns emptyList()
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
       assertThat(result).isEqualTo(null)
     }
@@ -237,7 +237,7 @@ class Cas2ExternalApplicationServiceTest {
 
       every { mockCas2ApplicationService.isArchived(match { it.id == newestApplication.id }) } returns true
       every { mockCas2ApplicationService.isArchived(match { it.id == oldestApplication.id }) } returns false
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(newestApplication, oldestApplication)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(newestApplication, oldestApplication)
 
       val result = cas2ExternalApplicationService.getCaseSummary(crn)
 
@@ -261,7 +261,7 @@ class Cas2ExternalApplicationServiceTest {
           .produce(),
       )
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
       every {
         mockDomainEventRepository.findByApplicationIdAndType(cas2ApplicationEntity.id, DomainEventType.CAS2_PERSON_ARRIVED)
       } returns emptyList()
@@ -298,7 +298,7 @@ class Cas2ExternalApplicationServiceTest {
           .produce(),
       )
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -331,7 +331,7 @@ class Cas2ExternalApplicationServiceTest {
           .produce(),
       )
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(newestApplication, oldestApplication)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(newestApplication, oldestApplication)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -355,7 +355,7 @@ class Cas2ExternalApplicationServiceTest {
           .produce(),
       )
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(excludedApplication, fallbackApplication)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(excludedApplication, fallbackApplication)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -389,7 +389,7 @@ class Cas2ExternalApplicationServiceTest {
           .produce(),
       )
 
-      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
+      every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2ApplicationEntity)
 
       val result = cas2ExternalApplicationService.getCurrentApplication(crn)
 
@@ -551,7 +551,7 @@ class Cas2ExternalApplicationServiceTest {
       .withStatusUpdates(mutableListOf())
       .produce()
 
-    every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirst(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
+    every { mockCas2ApplicationRepository.findByCrnAndCohortsNewestFirstExcludeAbandoned(crn, Cas2Cohort.isr()) } returns listOf(cas2applicationEntity)
 
     return cas2applicationEntity
   }

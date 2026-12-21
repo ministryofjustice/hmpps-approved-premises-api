@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model
 
+import io.swagger.v3.oas.annotations.media.Schema
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.requireXor
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -16,6 +17,7 @@ data class Cas2ExternalApplicationDto(
 )
 
 data class Cas2ExternalCaseSummaryDto(
+  @Schema(description = "All applications associated with the crn, excluding abandoned applications")
   val applications: List<Cas2ExternalApplicationDto>,
 )
 
