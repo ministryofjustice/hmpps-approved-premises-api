@@ -1,11 +1,13 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model
 
+import io.swagger.v3.oas.annotations.media.Schema
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.requireXor
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
 
-data class Cas2CurrentApplication(
+data class Cas2ExternalApplicationDto(
+  val archived: Boolean = false,
   val uiUrl: String,
   val id: UUID,
   val createdAt: OffsetDateTime,
@@ -14,11 +16,17 @@ data class Cas2CurrentApplication(
   val cohort: Cas2CohortDto?,
 )
 
+data class Cas2ExternalCaseSummaryDto(
+  @Schema(description = "All applications associated with the crn, excluding abandoned applications")
+  val applications: List<Cas2ExternalApplicationDto>,
+)
+
 data class Cas2ExternalSubmittedApplicationDto(
   val latestAssessmentStatus: String?,
   val offerDeclinedReason: String?,
   val cancelledReason: String?,
   val submittedAt: OffsetDateTime,
+  @Deprecated("We're removing arrival functionality in CAS2")
   val markedAsArrived: Cas2MarkedAsArrived?,
 ) {
   init {

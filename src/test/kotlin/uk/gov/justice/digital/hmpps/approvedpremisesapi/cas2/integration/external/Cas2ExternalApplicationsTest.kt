@@ -9,14 +9,13 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.EventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.external.Cas2ArrivalEventDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.integration.givens.givenASubmittedCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.integration.givens.givenAnUnsubmittedCas2Application
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ArrivalDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2AssessmentStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2CurrentApplication
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalApplicationDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalCaseSummaryDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ExternalSubmittedApplicationDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2MarkedAsArrived
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2StaffDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2UserTypeDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2hdc.jpa.entity.Cas2Cohort
@@ -31,13 +30,83 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
-import java.util.UUID
 
 class Cas2ExternalApplicationsTest : IntegrationTestBase() {
   private val crn = "ABC1234"
 
   @Nested
   inner class GetCurrentApplication {
+    @Test
+    fun `Get case summary without JWT returns 401`() {
+      webTestClient.get()
+        .uri("/cas2/external/cases/$crn/summary")
+        .exchange()
+        .expectStatus()
+        .isUnauthorized
+    }
+
+    @Test
+    fun `Get case summary without correct JWT authority returns 403`() {
+      givenACas2v2PomUser { _, jwt ->
+        webTestClient.get()
+          .uri("/cas2/external/cases/$crn/summary")
+          .header("Authorization", "Bearer $jwt")
+          .exchange()
+          .expectStatus()
+          .isForbidden
+      }
+    }
+
+    @Test
+    fun `Get case summary returns no content if no cas2 applications exist`() {
+      givenASingleAccommodationServiceClientCredentialsApiCall { clientCredentialsJwt ->
+        webTestClient.get()
+          .uri("/cas2/external/cases/$crn/summary")
+          .header("Authorization", "Bearer $clientCredentialsJwt")
+          .exchange()
+          .expectStatus()
+          .isNoContent
+      }
+    }
+
+    @Test
+    fun `Get case summary returns all applications including archived`() {
+      givenASingleAccommodationServiceClientCredentialsApiCall { clientCredentialsJwt ->
+        val today = LocalDate.now()
+        val latestTime = today.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime().truncatedTo(ChronoUnit.MICROS)
+        val oldestTime = latestTime.minusDays(2)
+        val submittedTime = OffsetDateTime.parse("2023-01-01T00:00:00Z").truncatedTo(ChronoUnit.MICROS)
+
+        val archivedApplication = givenASubmittedCas2Application(
+          crn = crn,
+          submittedAt = submittedTime,
+          cohort = Cas2Cohort.ATCR,
+          createdAt = latestTime,
+          latestStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL,
+          latestStatusSet = OffsetDateTime.now().minusDays(33),
+        )
+
+        val activeApplication = givenASubmittedCas2Application(
+          crn = crn,
+          submittedAt = submittedTime,
+          cohort = Cas2Cohort.ATCR,
+          createdAt = oldestTime,
+          latestStatus = Cas2AssessmentStatus.MORE_INFO_REQUESTED,
+        )
+
+        val response = webTestClient.get()
+          .uri("/cas2/external/cases/$crn/summary")
+          .header("Authorization", "Bearer $clientCredentialsJwt")
+          .exchange()
+          .expectStatus()
+          .isOk
+          .bodyAsObject<Cas2ExternalCaseSummaryDto>()
+
+        assertThat(response.applications.map { it.id }).containsExactly(archivedApplication.id, activeApplication.id)
+        assertThat(response.applications.map { it.archived }).containsExactly(true, false)
+      }
+    }
+
     @Test
     fun `Get current application without JWT returns 401`() {
       webTestClient.get()
@@ -74,7 +143,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           latestStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL,
         )
 
-        val currentApplication = Cas2CurrentApplication(
+        val currentApplication = Cas2ExternalApplicationDto(
           uiUrl = "http://localhost:3000/applications/${application.id}/overview",
           id = application.id,
           submittedApplication = Cas2ExternalSubmittedApplicationDto(
@@ -101,74 +170,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           .exchange()
           .expectStatus()
           .isOk
-          .bodyAsObject<Cas2CurrentApplication>()
-
-        assertThat(response).isEqualTo(currentApplication)
-      }
-    }
-
-    @Test
-    fun `Get current application returns ok when status is AWAITING_ARRIVAL and is marked as arrived`() {
-      givenASingleAccommodationServiceClientCredentialsApiCall { clientCredentialsJwt ->
-        val today = LocalDate.now()
-        val createAt = today.atStartOfDay(ZoneOffset.UTC).toOffsetDateTime().truncatedTo(ChronoUnit.MICROS)
-
-        val application = givenASubmittedCas2Application(
-          crn = crn,
-          submittedAt = OffsetDateTime.parse("2023-01-01T00:00:00Z").truncatedTo(ChronoUnit.MICROS),
-          cohort = Cas2Cohort.HCRD,
-          createdAt = createAt,
-          latestStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL,
-        )
-
-        val cas2ArrivalEvent = Cas2ArrivalEvent(
-          id = UUID.fromString("5c8b0804-229d-4f66-bd90-6d7262246d4d"),
-          timestamp = Instant.now(),
-          eventType = EventType.arrived,
-          eventDetails = Cas2ArrivalEventDetails(
-            markedAsArrivedDateTime = Instant.parse("2025-12-04T12:53:10Z"),
-            arrivedByUsername = "testuser",
-          ),
-        )
-
-        domainEventFactory.produceAndPersist {
-          withApplicationId(application.id)
-          withCrn(crn)
-          withType(DomainEventType.CAS2_PERSON_ARRIVED)
-          withData(jsonMapper.writeValueAsString(cas2ArrivalEvent))
-        }
-
-        val currentApplication = Cas2CurrentApplication(
-          uiUrl = "http://localhost:3000/applications/${application.id}/overview",
-          id = application.id,
-          submittedApplication = Cas2ExternalSubmittedApplicationDto(
-            latestAssessmentStatus = Cas2AssessmentStatus.AWAITING_ARRIVAL.apiName,
-            submittedAt = application.submittedAt!!,
-            offerDeclinedReason = null,
-            cancelledReason = null,
-            markedAsArrived = Cas2MarkedAsArrived(
-              dateTime = Instant.parse("2025-12-04T12:53:10Z"),
-              arrivedByUsername = "testuser",
-            ),
-          ),
-          createdAt = application.createdAt,
-          cohort = application.cohort?.apiType,
-          createdBy = Cas2StaffDto(
-            username = application.createdByUser.username,
-            deliusStaffCode = application.createdByUser.deliusStaffCode,
-            name = application.createdByUser.name,
-            nomisStaffId = application.createdByUser.nomisStaffId,
-            userType = Cas2UserTypeDto.valueOf(application.createdByUser.userType.name),
-          ),
-        )
-
-        val response = webTestClient.get()
-          .uri("/cas2/external/cases/${application.crn}/applications/current")
-          .header("Authorization", "Bearer $clientCredentialsJwt")
-          .exchange()
-          .expectStatus()
-          .isOk
-          .bodyAsObject<Cas2CurrentApplication>()
+          .bodyAsObject<Cas2ExternalApplicationDto>()
 
         assertThat(response).isEqualTo(currentApplication)
       }
@@ -197,7 +199,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           createdAt = oldestTime,
         )
 
-        val currentApplication = Cas2CurrentApplication(
+        val currentApplication = Cas2ExternalApplicationDto(
           uiUrl = "http://localhost:3000/applications/${latestApplication.id}/overview",
           id = latestApplication.id,
           submittedApplication = Cas2ExternalSubmittedApplicationDto(
@@ -224,7 +226,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           .exchange()
           .expectStatus()
           .isOk
-          .bodyAsObject<Cas2CurrentApplication>()
+          .bodyAsObject<Cas2ExternalApplicationDto>()
         assertThat(response).isEqualTo(currentApplication)
       }
     }
@@ -255,7 +257,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           latestStatusSet = OffsetDateTime.now().minusDays(33),
         )
 
-        val currentApplication = Cas2CurrentApplication(
+        val currentApplication = Cas2ExternalApplicationDto(
           uiUrl = "http://localhost:3000/applications/${olderApplicationLaterStatusUpdate.id}/overview",
           id = olderApplicationLaterStatusUpdate.id,
           submittedApplication = Cas2ExternalSubmittedApplicationDto(
@@ -282,7 +284,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           .exchange()
           .expectStatus()
           .isOk
-          .bodyAsObject<Cas2CurrentApplication>()
+          .bodyAsObject<Cas2ExternalApplicationDto>()
         assertThat(response).isEqualTo(currentApplication)
       }
     }
@@ -312,7 +314,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           latestStatus = Cas2AssessmentStatus.MORE_INFO_REQUESTED,
         )
 
-        val currentApplication = Cas2CurrentApplication(
+        val currentApplication = Cas2ExternalApplicationDto(
           uiUrl = "http://localhost:3000/applications/${fallbackApplication.id}/overview",
           id = fallbackApplication.id,
           submittedApplication = Cas2ExternalSubmittedApplicationDto(
@@ -339,7 +341,7 @@ class Cas2ExternalApplicationsTest : IntegrationTestBase() {
           .exchange()
           .expectStatus()
           .isOk
-          .bodyAsObject<Cas2CurrentApplication>()
+          .bodyAsObject<Cas2ExternalApplicationDto>()
 
         assertThat(response).isEqualTo(currentApplication)
       }
