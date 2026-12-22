@@ -136,7 +136,7 @@ not exist as physical tables in the database.
 
 ### tasks
 
-Table: `tasks` (projection) | Entity: `Task` — [source](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/TaskEntity.kt)
+Table: `tasks` (projection) | Entity: `Task` — [source](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/TaskEntity.kt)
 
 Not a physical table or view. Populated by `TaskRepository.getAll(...)` as a native `UNION ALL` over
 `assessments` and `placement_applications`. The columns below describe the projection's result

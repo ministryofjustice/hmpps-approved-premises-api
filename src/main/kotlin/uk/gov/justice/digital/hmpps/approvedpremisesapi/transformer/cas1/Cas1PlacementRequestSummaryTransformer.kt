@@ -3,7 +3,7 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.cas1
 import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PlacementRequestSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PlacementRequestSummary.PlacementRequestStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.PlacementRequestEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.PlacementRequestEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.transformer.PersonTransformer
 
@@ -13,7 +13,7 @@ class Cas1PlacementRequestSummaryTransformer(
 ) {
 
   fun transformCas1PlacementRequestSummaryJpaToApi(
-    jpa: uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1PlacementRequestSummary,
+    jpa: uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1PlacementRequestSummary,
     personSummaryInfo: PersonSummaryInfoResult,
   ): Cas1PlacementRequestSummary = Cas1PlacementRequestSummary(
     requestedPlacementDuration = jpa.getRequestedPlacementDuration(),

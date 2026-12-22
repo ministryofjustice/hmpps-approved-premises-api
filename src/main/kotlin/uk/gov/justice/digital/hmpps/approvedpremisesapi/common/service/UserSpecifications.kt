@@ -7,12 +7,12 @@ import jakarta.persistence.criteria.Root
 import org.springframework.data.jpa.domain.Specification
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApArea
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1CruManagementArea
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ProbationRegionEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualification
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserQualificationAssignmentEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRole
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRoleAssignmentEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.ProbationRegionEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserQualification
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserQualificationAssignmentEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserRole
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserRoleAssignmentEntity
 import java.util.UUID
 
 @SuppressWarnings("LongParameterList")

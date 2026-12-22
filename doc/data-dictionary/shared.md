@@ -6,7 +6,7 @@ model; migrations are authoritative for physical column types and constraints.
 Dictionary data: [shared.csv](./shared.csv)
 
 These entities live in the root package
-`src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/` and are
+`src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/` and are
 shared across services, or are the JOINED-inheritance base tables (`applications`,
 `assessments`, `premises`) whose CAS1/CAS3 subclasses share the base primary key.
 
@@ -828,7 +828,7 @@ These entities have no `@Table` annotation and no `CREATE TABLE`/`CREATE VIEW` m
 
 ### tasks
 
-Table: `tasks` (projection) | Entity: `Task` — [source](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/TaskEntity.kt)
+Table: `tasks` (projection) | Entity: `Task` — [source](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/TaskEntity.kt)
 
 Not a physical table or view. Populated by `TaskRepository.getAll(...)` as a native `UNION ALL` over `assessments` and `placement_applications`. The columns below describe the projection's result shape, not stored columns.
 
@@ -836,7 +836,7 @@ Not a physical table or view. Populated by `TaskRepository.getAll(...)` as a nat
 - Assessment rows: `SELECT assessment.id, ... FROM assessments assessment WHERE assessment.allocated_to_user_id IS NOT NULL ...`
 - Placement application rows: `SELECT placement_application.id, ... FROM placement_applications placement_application WHERE placement_application.allocated_to_user_id IS NOT NULL ...`
 
-See [TaskEntity.kt](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/TaskEntity.kt) for complete query.
+See [TaskEntity.kt](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/TaskEntity.kt) for complete query.
 
 | Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
 |--------|-----------|--------|----------|-----|-------------|--------------|-------|
@@ -852,6 +852,6 @@ See [TaskEntity.kt](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedp
 
 | Area | Location |
 |------|----------|
-| Entity package | [jpa/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity) |
+| Entity packages | [common/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity), [cas1/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity) |
 | Migrations | [db/migration/all/](../../src/main/resources/db/migration/all) |
 | Entity conventions | [doc/how-to/best-practice-jpa-entities.md](../how-to/best-practice-jpa-entities.md) |

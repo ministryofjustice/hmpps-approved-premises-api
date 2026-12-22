@@ -2,10 +2,10 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.asserter
 
 import org.assertj.core.api.Assertions.assertThat
 import org.springframework.stereotype.Component
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.SnsDomainEventListener
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
 import java.util.UUID
 
 @Component

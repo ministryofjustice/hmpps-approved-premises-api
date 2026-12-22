@@ -4,10 +4,10 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.EventTier
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.EventTierVersion
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierVersionDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventTier
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventTierVersion
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.transformer.toEventTier
 import java.time.LocalDateTime
 

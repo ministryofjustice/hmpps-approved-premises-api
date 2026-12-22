@@ -1,9 +1,9 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.common.transformer
 
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.EventTier
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.EventTierVersion
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.TierVersionDto
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventTier
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventTierVersion
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.Tier
 
 fun Tier.toDto() = TierDto(

@@ -1,0 +1,23 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.domainevent
+
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.NamedId
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Premises
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.ApprovedPremisesEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.GetCas1DomainEvent
+
+object DomainEventUtils {
+  fun mapApprovedPremisesEntityToPremises(aPEntity: ApprovedPremisesEntity) = Premises(
+    id = aPEntity.id,
+    name = aPEntity.name,
+    apCode = aPEntity.apCode,
+    legacyApCode = aPEntity.qCode,
+    localAuthorityAreaName = aPEntity.localAuthorityArea!!.name,
+  )
+}
+
+fun Premises.toNamedId() = NamedId(
+  id = this.id,
+  name = this.name,
+)
+
+fun <T> GetCas1DomainEvent<T>?.describe(describe: (T) -> String?): String? = this?.let { describe(it.data) }

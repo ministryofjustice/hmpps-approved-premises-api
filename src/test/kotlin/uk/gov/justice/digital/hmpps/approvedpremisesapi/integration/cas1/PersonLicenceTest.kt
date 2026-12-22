@@ -11,6 +11,7 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.LicenceSu
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.LicenceType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.MultipleExclusionZoneAdditionalCondition
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.licence.MultipleUploadAdditionalCondition
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserRole
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.AdditionalConditionFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApConditionsFactory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.LicenceConditionsFactory
@@ -23,7 +24,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.li
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.licenceApiMockNotFoundLicenceSummaries
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.licenceApiMockSuccessfulLicenceDetails
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.httpmocks.licenceApiMockSuccessfulLicenceSummaries
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.UserRole
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.bodyAsObject
 
 class PersonLicenceTest : IntegrationTestBase() {

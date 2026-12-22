@@ -5,9 +5,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.controller.Cas1Nati
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.controller.Cas1NationalOccupancyPremises
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.controller.Cas1PremiseCapacitySummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceCharacteristic
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.CandidatePremises
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PremisesService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.planning.SpacePlanningService.PremiseCapacityForDay
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.CandidatePremises
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1PremisesService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.planning.SpacePlanningService.PremiseCapacityForDay
 
 @Service
 class Cas1NationalOccupancyTransformer(val searchResultsTransformer: Cas1SpaceSearchResultsTransformer) {

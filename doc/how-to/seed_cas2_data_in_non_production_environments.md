@@ -18,7 +18,7 @@ aims to clarify the use case for each type of seeding due to some recent confusi
 Seed Jobs like the `Cas2ApplicationsSeedJob` are run on start up with the `SeedService`'s `@PostConstruct` annotation.
 
 They read from a CSV file
-e.g. [`6_cas2_applications.csv`](src/main/resources/db/seed/dev+test/6__cas2_applications.csv) defined in
+e.g. [`06__cas2_applications.csv`](../../src/main/resources/db/seed/dev+test/06__cas2_applications.csv) defined in
 the `src/main/resources/db/seed/dev+test` directory, and run on the three environments in the directory name.
 
 These seeds incidentally manually set a `created_at` value on an Application, meaning checking your own database for
@@ -39,20 +39,8 @@ progress/submitted applications.
 the `PersonTransformer` (`OffenderDetail` and `InmateDetail`) and the subject of our application, "Aadland Bertrand" (
 NOMS `A1234AI`) doesn't exist in dev/test.
 
-## AutoScripting
-
-AutoScripting is a form of seeding which does not use CSV seeding files. i.e. the seeding is entirely defined in a
-script. As mentioned above, we use this when we need real users and we don't want to commit the usernames of
-real `NomisUser`s and `ExternalUser`s in dev and test environments to a seed file in the git repository.
-
-If AutoScript seeding is enabled (it's a sub-set of Auto-seeding), then
-the [`Cas2AutoScript`](src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/seed/cas2/Cas2AutoScript.kt) is
-run.
-
-That script creates three `Cas2Applications` for each `NomisUser` found in the test/dev database.
-
-Our applications are for a test/dev user called Bertrand Aadland (NOMS G9542VP / CRN X320741) who exists in both
-Community API and the Prison API.
+The [`Cas2ApplicationsSeedJob`](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/seed/Cas2ApplicationsSeedJob.kt)
+reads the CSV and creates the CAS2 application data.
 
 ## Further reading
 

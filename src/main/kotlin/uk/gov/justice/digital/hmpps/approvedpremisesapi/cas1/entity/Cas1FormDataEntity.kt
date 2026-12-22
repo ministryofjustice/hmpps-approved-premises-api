@@ -7,8 +7,8 @@ import jakarta.persistence.Table
 import org.hibernate.annotations.Type
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.asHibernateProxy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.getHibernateClass
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.asHibernateProxy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.getHibernateClass
 
 @Repository
 interface Cas1FormDataRepository : JpaRepository<Cas1FormDataEntity, String>

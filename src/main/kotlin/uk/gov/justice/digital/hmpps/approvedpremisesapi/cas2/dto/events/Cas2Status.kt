@@ -1,0 +1,18 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.dto.events
+
+import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.media.Schema
+
+data class Cas2Status(
+
+  @Schema(example = "moreInfoRequested", required = true, description = "")
+  @get:JsonProperty("name", required = true) val name: String,
+
+  @Schema(example = "More information requested", required = true, description = "")
+  @get:JsonProperty("label", required = true) val label: String,
+
+  @Schema(example = "More information about the application has been requested from the POM (Prison Offender Manager).", required = true, description = "")
+  @get:JsonProperty("description", required = true) val description: String,
+
+  @get:JsonProperty("statusDetails") val statusDetails: List<Cas2StatusDetail>? = null,
+)

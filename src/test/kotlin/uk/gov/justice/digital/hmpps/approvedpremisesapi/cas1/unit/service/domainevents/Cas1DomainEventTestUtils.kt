@@ -1,0 +1,21 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.unit.service.domainevents
+
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Cas1DomainEventEnvelope
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Cas1DomainEventPayload
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.GetCas1DomainEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.events.Cas1DomainEventEnvelopeFactory
+import java.util.UUID
+
+fun <T : Cas1DomainEventPayload> buildDomainEvent(
+  data: T,
+  schemaVersion: Int? = null,
+  spaceBookingId: UUID? = null,
+): GetCas1DomainEvent<Cas1DomainEventEnvelope<T>> {
+  val id = UUID.randomUUID()
+  return GetCas1DomainEvent(
+    id = id,
+    data = Cas1DomainEventEnvelopeFactory(data).produce(),
+    schemaVersion = schemaVersion,
+    spaceBookingId = spaceBookingId,
+  )
+}

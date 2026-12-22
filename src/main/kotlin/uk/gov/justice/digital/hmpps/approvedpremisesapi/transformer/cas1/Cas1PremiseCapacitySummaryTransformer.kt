@@ -5,8 +5,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PremiseCapa
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PremiseCapacityForDay
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PremiseCharacteristicAvailability
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceBookingCharacteristic
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.planning.SpacePlanningService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.planning.SpacePlanningService.PremiseCapacity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.planning.SpacePlanningService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.planning.SpacePlanningService.PremiseCapacity
 
 @Component
 class Cas1PremiseCapacitySummaryTransformer {

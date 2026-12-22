@@ -5,8 +5,8 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.BedStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.BedSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PremisesBedSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1SpaceCharacteristic
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1DomainBedSummary
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.cas1.Cas1PlanningBedSummary
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1DomainBedSummary
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1PlanningBedSummary
 
 @Component
 class Cas1BedSummaryTransformer {

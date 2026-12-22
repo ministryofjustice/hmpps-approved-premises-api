@@ -1,52 +1,35 @@
 # How to add a new endpoint
 
-The Open API Generator Gradle plugin generates boilerplate (request/response models & Spring controllers) for endpoints 
-from the `src/main/resources/static/api.yml` file.  It also generates an interface for each top-level 
-path which is what we need to implement.
+The API is code-first. Add a hand-written controller and DTO classes; Springdoc generates the OpenAPI specification at runtime.
 
-![](./images/openapi.drawio.png)
+## Controller
 
+For a CAS-specific endpoint, prefer the per-service controller meta-annotation, such as `@Cas1Controller`, `@Cas2Controller`, or `@Cas3Controller`. Add a class-level `@Tag` and map the method with `@GetMapping`, `@PostMapping`, `@PatchMapping`, `@PutMapping`, or `@DeleteMapping`.
 
-To create a new endpoint on a top-level path:
- - Edit `src/main/resources/static/api.yml` to add your endpoint, e.g.
-    
-   ![](./images/openapi-new-endpoint.png)
- - Run the `openapitools`->`openApiGenerate` Gradle Task
- - Look at `build/generated/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi`
-    
-   ![](./images/openapi-build-output.png)
- - Find the Delegate interface that corresponds to the top-level path for the endpoint you added, 
-   e.g. `PremisesApiDelegate`
- - In `src/main/kotlin/controller` create a new equivalently named controller class, e.g. `PremisesController` which 
-   implements this interface
-    
-   ![](./images/implement-delegate-interface.png)
- - The interface has a default implementation which simply returns a 501 "Not Implemented" response when called
- - To actually implement the endpoint, press Alt + Insert (on IntelliJ) in the body of the class, select 
-   `Override Methods`
-    
-   ![](./images/alt-insert-menu.png)
- - From the dialog that appears, select one or more of the endpoints you want to implement - note that the top method 
-  `getRequest()` is a fallback handler, you shouldn't ever need to worry about this method.
-    
-   ![](./images/override-methods-dialog.png)
- - This will insert an override that simply calls the default method on the interface, replace the body of the method 
-   with your implement, e.g.
-    
-   ![](./images/implement-delegate-method.png)
+Controllers should:
 
- - You will then need to add a security configuration entry for your endpoint
+- enforce endpoint access through `Cas1UserAccessService`, `UserAccessService`, or the relevant service
+- get the current user with `userService.getUserForRequest()` when required
+- call the service
+- unwrap `CasResult` values with `extractEntityFromCasResult()` or `ensureEntityFromCasResultIsSuccess()`
+- transform entities to DTOs
+- return an appropriate `ResponseEntity`
 
-   In `src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/config/OAuth2ResourceServerSecurityConfiguration.kt::securityFilterChain` add a new entry:
-   
-   ```
-   .mvcMatchers(HttpMethod.GET, "/premises").permitAll() //Allows any client to access the endpoint (even without a JWT)
-   .mvcMatchers(HttpMethod.GET, "/premises").authenticated() //Allows any client presenting a valid HMPPS JWT to acess the endpoint
-   .mvcMatchers(HttpMethod.GET, "/premises").hasAuthority("ROLE_interventions") //Allows only clients presenting a valid HMPPS JWT with the ROLE_interventions authority to access the endpoint
-   ```
+Use the implementation style in existing controllers under `src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/controller/`, `cas2/controller/`, or `cas3/controller/`.
 
-   If you need to access information about the requester from within the endpoint code, you can do so via the following:
+## Request and response models
 
-   ```
-   val principal = SecurityContextHolder.getContext().authentication as AuthAwareAuthenticationToken
-   ```
+Put new models in the relevant `casx/dto` package and suffix them with `Dto`, for example `Cas1ExampleRequestDto` or `Cas1ExampleResponseDto`.
+
+Do not return native container types directly. Wrap collections in a named response DTO.
+
+## Authorisation
+
+External controllers under `controller/external/` may use `@PreAuthorize`. Internal controllers enforce permissions in code and must have AuthTest coverage.
+
+The endpoint security configuration must not be used as the default mechanism for new internal endpoints. Add authentication and permission tests for:
+
+- `401` without a JWT
+- `403` when the caller lacks the required permission or role
+- the success response
+- relevant `400`, `404`, `409`, or other expected error responses

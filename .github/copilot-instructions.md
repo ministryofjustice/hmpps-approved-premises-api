@@ -444,7 +444,7 @@ See also `doc/how-to/best-practice-jpa-entities.md`.
   typed by `DomainEventType`) and published to SQS for probation-integration
   consumers; CAS1 also renders them into user-facing timelines via
   `TimelineFactory`/`DomainEventDescriber` components under
-  `service/cas1/domainevent/**`.
+  `cas1/service/domainevent/**`.
 * Treat the event JSON schema as a **published contract**. Before changing an
   event's shape read `doc/how-to/modifying_domain_event_schemas.md`: existing
   persisted JSON must still deserialise. Prefer backwards-compatible additions

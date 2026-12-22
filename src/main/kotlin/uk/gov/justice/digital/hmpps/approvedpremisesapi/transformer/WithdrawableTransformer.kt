@@ -4,8 +4,8 @@ import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.Withdrawable
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.WithdrawableType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1WithdrawableDatePeriodDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.WithdrawableEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.WithdrawableEntityType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.WithdrawableEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.WithdrawableEntityType
 
 @Component
 class WithdrawableTransformer {

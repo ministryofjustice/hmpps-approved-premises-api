@@ -5,8 +5,8 @@ model; migrations are authoritative for physical column types and constraints.
 
 Dictionary data: [cas1.csv](./cas1.csv)
 
-CAS1 entities live in
-`jpa/entity/` (root, `Cas1*`-prefixed), `jpa/entity/cas1/` and `cas1/entity/`. Tables
+CAS1 entities live primarily in `cas1/entity/`, with shared CAS1-related entities in
+`common/entity/`. Tables
 prefixed `cas1_`/`cas_1_` are CAS1-specific. The Approved Premises application/assessment
 data is held in the shared `applications`/`assessments` base tables plus the
 `approved_premises_applications` / `approved_premises_assessments` subtype tables (see the
@@ -186,7 +186,7 @@ Table: `cas_1_application_user_details` | Entity: `Cas1ApplicationUserDetailsEnt
 
 | Area | Location |
 |------|----------|
-| Entity packages | [jpa/entity/cas1/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1), [cas1/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity) and `Cas1*` files in [jpa/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity) |
+| Entity packages | [cas1/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity) and [common/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity) |
 | Migrations | [db/migration/all/](../../src/main/resources/db/migration/all) |
 
 > `cas1_change_requests` is present in the schema but flagged DEPRECATED (developed but never used).

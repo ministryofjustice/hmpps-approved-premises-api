@@ -5,10 +5,7 @@ model; migrations are authoritative for physical column types and constraints.
 
 Dictionary data: [cas3.csv](./cas3.csv)
 
-CAS3 entities live in `cas3/jpa/entity/` with a `v2/` subpackage. The `Cas3v2*` entities
-(`Cas3v2ConfirmationEntity`, `Cas3v2TurnaroundEntity`) map to the same `cas3_confirmations`
-and `cas3_turnarounds` tables as their v1 counterparts — they represent the v2 model
-iteration, not separate tables. CAS3 still references some shared reference tables
+CAS3 entities live in `cas3/jpa/entity/`. CAS3 still references some shared reference tables
 (`departure_reasons`, `move_on_categories`, `cancellation_reasons`, `non_arrival_reasons`,
 `destination_providers`) and, for deprecated v1 columns, the shared `premises`/`beds`.
 
@@ -112,11 +109,11 @@ Table: `cas3_bedspaces` | Entity: `Cas3BedspacesEntity`
 
 Table: `cas3_confirmations` | Entity: `Cas3ConfirmationEntity`
 
-> Note: this single physical `cas3_confirmations` table is mapped by two JPA entities — `Cas3ConfirmationEntity` (v1) and `Cas3v2ConfirmationEntity` (v2). The columns are listed once below; both entities map to the same columns.
+> The columns below describe the single physical `cas3_confirmations` table mapped by `Cas3ConfirmationEntity`.
 
 | Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
 |--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `id` | uuid | UUID | no | PK |  |  | physical table mapped by Cas3ConfirmationEntity (v1) and Cas3v2ConfirmationEntity (v2) |
+| `id` | uuid | UUID | no | PK |  |  | |
 | `date_time` | timestamptz | OffsetDateTime | no |  |  |  |  |
 | `notes` | text | String? | yes |  |  |  |  |
 | `created_at` | timestamptz | OffsetDateTime | no |  |  |  | audit timestamp |
@@ -182,11 +179,11 @@ Table: `cas3_premises_characteristic_assignments` | Entity: `Cas3PremisesEntity`
 
 Table: `cas3_turnarounds` | Entity: `Cas3TurnaroundEntity`
 
-> Note: this single physical `cas3_turnarounds` table is mapped by two JPA entities — `Cas3TurnaroundEntity` (v1) and `Cas3v2TurnaroundEntity` (v2). The columns are listed once below; both entities map to the same columns.
+> The columns below describe the single physical `cas3_turnarounds` table mapped by `Cas3TurnaroundEntity`.
 
 | Column | Type (SQL) | Kotlin | Nullable | Key | Enum values | Relationship | Notes |
 |--------|-----------|--------|----------|-----|-------------|--------------|-------|
-| `id` | uuid | UUID | no | PK |  |  | physical table mapped by Cas3TurnaroundEntity (v1) and Cas3v2TurnaroundEntity (v2) |
+| `id` | uuid | UUID | no | PK |  |  | |
 | `working_day_count` | integer | Int | no |  |  |  |  |
 | `created_at` | timestamptz | OffsetDateTime | no |  |  |  | audit timestamp |
 | `booking_id` | uuid | UUID | no | FK |  | ManyToOne → bookings |  |
@@ -276,7 +273,7 @@ Table: `non_arrivals` | Entity: `Cas3NonArrivalEntity`
 
 | Area | Location |
 |------|----------|
-| Entity packages | [cas3/jpa/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity), [cas3/jpa/entity/v2/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity/v2) |
+| Entity package | [cas3/jpa/entity/](../../src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity) |
 | Migrations | [db/migration/all/](../../src/main/resources/db/migration/all) |
 
 > Verified against `@Table` annotations: the CAS3 entities `Cas3BookingEntity`,
