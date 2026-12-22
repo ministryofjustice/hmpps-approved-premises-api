@@ -4,9 +4,9 @@ import jakarta.transaction.Transactional
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.dto.events.Cas2ArrivalEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventRepository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.DomainEventType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventRepository
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEvent
 import java.time.OffsetDateTime
 import java.time.ZoneOffset

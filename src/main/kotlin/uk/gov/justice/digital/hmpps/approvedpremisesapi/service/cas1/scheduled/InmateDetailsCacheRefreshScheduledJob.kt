@@ -3,8 +3,8 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.scheduled
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.InmateDetailsCacheRefreshResults
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.InmateDetailsCacheRefreshService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailsCacheRefreshResults
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.InmateDetailsCacheRefreshService
 
 @Service
 class InmateDetailsCacheRefreshScheduledJob(

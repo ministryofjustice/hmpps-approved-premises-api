@@ -7,10 +7,10 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Assessme
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AssessmentAppealedEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonReference
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.AppealEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.AppealEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.ApprovedPremisesApplicationEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.UrlTemplate
 import java.util.UUID
 

@@ -12,8 +12,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.asHibernateProxy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.getHibernateClass
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.asHibernateProxy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.getHibernateClass
 import java.net.URI
 import java.time.Instant
 import java.time.OffsetDateTime

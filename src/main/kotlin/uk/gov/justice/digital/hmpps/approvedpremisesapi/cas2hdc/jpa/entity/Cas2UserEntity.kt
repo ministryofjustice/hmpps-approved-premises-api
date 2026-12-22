@@ -13,7 +13,7 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2ServiceOrigin
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.converter.StringListConverter
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.converter.StringListConverter
 import java.time.OffsetDateTime
 import java.util.UUID
 

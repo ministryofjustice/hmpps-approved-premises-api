@@ -13,8 +13,6 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.dto.BackfillCaseSummaryMigrationDto
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.model.Tier
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.asHibernateProxy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.getHibernateClass
 import java.time.OffsetDateTime
 import java.util.UUID
 

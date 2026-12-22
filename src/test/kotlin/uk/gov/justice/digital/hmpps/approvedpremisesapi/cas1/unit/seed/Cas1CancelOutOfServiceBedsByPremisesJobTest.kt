@@ -11,6 +11,7 @@ import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1OutOfServiceBedEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed.Cas1CancelOutOfServiceBedsByPremisesJob
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.jobs.seed.SeedException
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.results.CasResult
@@ -110,7 +111,7 @@ class Cas1CancelOutOfServiceBedsByPremisesJobTest {
       every { premisesService.getPremises(premisesId) } returns premises
       every { cas1OutOfServiceBedService.getActiveOutOfServiceBedsForPremisesId(premisesId) } returns listOf(oosb1, oosb2)
       every { cas1OutOfServiceBedService.cancelOutOfServiceBed(any(), any()) } answers {
-        val oosb = it.invocation.args[0] as uk.gov.justice.digital.hmpps.approvedpremisesapi.jpa.entity.Cas1OutOfServiceBedEntity
+        val oosb = it.invocation.args[0] as Cas1OutOfServiceBedEntity
         CasResult.Success(
           Cas1OutOfServiceBedCancellationEntityFactory()
             .withOutOfServiceBed(oosb)
