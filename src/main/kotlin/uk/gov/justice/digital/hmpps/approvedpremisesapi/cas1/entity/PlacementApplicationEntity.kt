@@ -225,7 +225,7 @@ data class PlacementApplicationEntity(
   /**
    * These are 'special' instances that are never persisted
    *
-   * See [uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
+   * See [uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
    */
   fun isAutomaticPendingApproval() = automatic && decision != PlacementApplicationDecision.ACCEPTED
 

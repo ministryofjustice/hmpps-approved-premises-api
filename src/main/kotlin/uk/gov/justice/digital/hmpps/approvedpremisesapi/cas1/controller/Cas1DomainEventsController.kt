@@ -30,9 +30,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Placemen
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PlacementApplicationWithdrawn
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Problem
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.RequestForPlacementAssessed
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1DomainEventService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.GetCas1DomainEvent
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.problem.NotFoundProblem
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1DomainEventService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.GetCas1DomainEvent
 import java.util.UUID
 
 @SuppressWarnings("TooManyFunctions", "CyclomaticComplexMethod", "TooGenericExceptionThrown")

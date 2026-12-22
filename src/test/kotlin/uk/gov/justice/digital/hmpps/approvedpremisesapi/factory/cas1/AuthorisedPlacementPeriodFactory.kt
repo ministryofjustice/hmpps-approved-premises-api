@@ -1,7 +1,7 @@
 package uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.cas1
 
 import io.github.bluegroundltd.kfactory.Factory
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.internal.AuthorisedPlacementPeriod
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.internal.AuthorisedPlacementPeriod
 import java.time.LocalDate
 
 class AuthorisedPlacementPeriodFactory : Factory<AuthorisedPlacementPeriod> {

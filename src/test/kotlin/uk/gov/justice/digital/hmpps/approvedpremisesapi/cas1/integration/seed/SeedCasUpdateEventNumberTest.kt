@@ -36,6 +36,9 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.integration.seed.Se
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.integration.seed.SeedCasUpdateEventNumberTest.CONSTANTS.OLD_EVENT_NUMBER
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.integration.seed.SeedCasUpdateEventNumberTest.CONSTANTS.OLD_OFFENCE_ID
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.seed.Cas1UpdateEventNumberSeedJobCsvRow
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1DomainEventService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.SaveCas1DomainEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.SaveCas1DomainEventWithPayload
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.community.OffenderDetailSummary
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventType
@@ -46,9 +49,6 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.given
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenAnApArea
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.givens.givenAnOffender
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.integration.seed.SeedTestBase
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1DomainEventService
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.SaveCas1DomainEvent
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.SaveCas1DomainEventWithPayload
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime

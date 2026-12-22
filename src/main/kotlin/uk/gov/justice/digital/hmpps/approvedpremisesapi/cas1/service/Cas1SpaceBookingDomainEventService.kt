@@ -1,0 +1,398 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service
+
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.TransferReason
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingCancelled
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingChanged
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingMade
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingMadeBookedBy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingNotMade
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Cru
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonReference
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Premises
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.SpaceCharacteristic
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.ApprovedPremisesEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1ApplicationFacade
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1CharacteristicEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.Cas1SpaceBookingEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.entity.PlacementRequestEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.springevent.Cas1BookingCancelledEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.springevent.Cas1BookingChangedEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.springevent.Cas1BookingCreatedEvent
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.CancellationReasonEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.DomainEventType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.MetaDataName
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.UserEntity
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.service.TierService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.transformer.toEventTier
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.PersonSummaryInfoResult
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.LaoStrategy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.OffenderService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.UrlTemplate
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.util.mapOfNonNullValues
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+
+@Service
+class Cas1SpaceBookingDomainEventService(
+  val domainEventService: Cas1DomainEventService,
+  val offenderService: OffenderService,
+  val apDeliusContextApiClient: ApDeliusContextApiClient,
+  val tierService: TierService,
+  @Value("\${url-templates.frontend.application}") private val applicationUrlTemplate: UrlTemplate,
+) {
+
+  fun spaceBookingMade(cas1BookingCreatedEvent: Cas1BookingCreatedEvent) {
+    val booking = cas1BookingCreatedEvent.booking
+    val user = cas1BookingCreatedEvent.createdBy
+    val placementRequest = booking.placementRequest!!
+    val application = placementRequest.application
+    bookingMade(
+      applicationId = application.id,
+      eventNumber = application.eventNumber,
+      bookingInfo = booking.toBookingInfo(),
+      user = user,
+      applicationSubmittedOn = application.submittedAt,
+      releaseType = placementRequest.resolveReleaseType().name,
+      sentenceType = placementRequest.resolveSentenceType(),
+      situation = placementRequest.resolveSituation(),
+      placementRequestId = placementRequest.id,
+    )
+  }
+
+  fun bookingNotMade(
+    user: UserEntity,
+    placementRequest: PlacementRequestEntity,
+    bookingNotCreatedAt: OffsetDateTime,
+    notes: String?,
+  ) {
+    val domainEventId = UUID.randomUUID()
+
+    val application = placementRequest.application
+
+    val nomsNumber = getNomsNumber(application.crn)
+
+    val staffDetails = getStaffDetails(user.deliusUsername)
+
+    domainEventService.save(
+      SaveCas1DomainEventWithPayload(
+        id = domainEventId,
+        applicationId = application.id,
+        crn = application.crn,
+        nomsNumber = nomsNumber,
+        occurredAt = bookingNotCreatedAt.toInstant(),
+        type = DomainEventType.APPROVED_PREMISES_BOOKING_NOT_MADE,
+        data = BookingNotMade(
+          applicationId = application.id,
+          applicationUrl = applicationUrlTemplate.resolve("id", application.id.toString()),
+          personReference = PersonReference(
+            crn = application.crn,
+            noms = nomsNumber ?: "Unknown NOMS Number",
+          ),
+          deliusEventNumber = application.eventNumber,
+          attemptedAt = bookingNotCreatedAt.toInstant(),
+          attemptedBy = BookingMadeBookedBy(
+            staffMember = staffDetails.toStaffMember(),
+            cru = Cru(
+              name = user.apArea?.name ?: "Unknown CRU",
+            ),
+          ),
+          failureDescription = notes,
+        ),
+        metadata = mapOfNonNullValues(
+          MetaDataName.CAS1_PLACEMENT_REQUEST_ID to placementRequest.id.toString(),
+        ),
+      ),
+    )
+  }
+
+  fun spaceBookingChanged(
+    bookingChanged: Cas1BookingChangedEvent,
+  ) = bookingChanged(
+    BookingChangedInfo(
+      bookingId = bookingChanged.booking.id,
+      crn = bookingChanged.booking.crn,
+      arrivalDate = bookingChanged.booking.expectedArrivalDate,
+      departureDate = bookingChanged.booking.expectedDepartureDate,
+      applicationFacade = bookingChanged.booking.applicationFacade,
+      approvedPremises = bookingChanged.booking.premises,
+      changedAt = bookingChanged.bookingChangedAt,
+      changedBy = bookingChanged.changedBy,
+      previousArrivalDateIfChanged = bookingChanged.previousArrivalDateIfChanged,
+      previousDepartureDateIfChanged = bookingChanged.previousDepartureDateIfChanged,
+      characteristics = bookingChanged.booking.criteria.toSpaceCharacteristics(),
+      previousCharacteristics = bookingChanged.previousCharacteristicsIfChanged?.toSpaceCharacteristics(),
+    ),
+  )
+
+  private fun bookingChanged(
+    bookingChangedInfo: BookingChangedInfo,
+  ) {
+    val domainEventId = UUID.randomUUID()
+    val applicationFacade = bookingChangedInfo.applicationFacade
+    val applicationId = applicationFacade.id
+    val eventNumber = applicationFacade.eventNumber!!
+    val crn = bookingChangedInfo.crn
+    val changedBy = bookingChangedInfo.changedBy
+    val changedAt = bookingChangedInfo.changedAt
+    val bookingId = bookingChangedInfo.bookingId
+
+    val nomsNumber = getNomsNumber(crn)
+
+    val staffDetails = when (val staffDetailsResult = apDeliusContextApiClient.getStaffDetail(changedBy.deliusUsername)) {
+      is ClientResult.Success -> staffDetailsResult.body
+      is ClientResult.Failure -> staffDetailsResult.throwException()
+    }
+
+    val approvedPremises = bookingChangedInfo.approvedPremises
+
+    domainEventService.save(
+      SaveCas1DomainEventWithPayload(
+        id = domainEventId,
+        applicationId = applicationId,
+        crn = crn,
+        nomsNumber = nomsNumber,
+        occurredAt = changedAt.toInstant(),
+        schemaVersion = 2,
+        cas1SpaceBookingId = bookingId,
+        type = DomainEventType.APPROVED_PREMISES_BOOKING_CHANGED,
+        data = BookingChanged(
+          applicationId = applicationId,
+          applicationUrl = applicationUrlTemplate.resolve("id", applicationId.toString()),
+          bookingId = bookingId,
+          personReference = PersonReference(
+            crn = crn,
+            noms = nomsNumber ?: "Unknown NOMS Number",
+          ),
+          deliusEventNumber = eventNumber,
+          changedAt = changedAt.toInstant(),
+          changedBy = staffDetails.toStaffMember(),
+          premises = Premises(
+            id = approvedPremises.id,
+            name = approvedPremises.name,
+            apCode = approvedPremises.apCode,
+            legacyApCode = approvedPremises.qCode,
+            localAuthorityAreaName = approvedPremises.localAuthorityArea!!.name,
+          ),
+          arrivalOn = bookingChangedInfo.arrivalDate,
+          departureOn = bookingChangedInfo.departureDate,
+          characteristics = bookingChangedInfo.characteristics,
+          previousArrivalOn = bookingChangedInfo.previousArrivalDateIfChanged,
+          previousDepartureOn = bookingChangedInfo.previousDepartureDateIfChanged,
+          previousCharacteristics = bookingChangedInfo.previousCharacteristics,
+        ),
+      ),
+    )
+  }
+
+  fun spaceBookingCancelled(bookingCancelled: Cas1BookingCancelledEvent) = bookingCancelled(
+    CancellationInfo(
+      bookingId = bookingCancelled.booking.id,
+      applicationFacade = bookingCancelled.booking.applicationFacade,
+      crn = bookingCancelled.booking.crn,
+      cancelledAt = bookingCancelled.booking.cancellationOccurredAt!!,
+      reason = bookingCancelled.reason,
+      cancelledBy = bookingCancelled.user,
+      premises = bookingCancelled.booking.premises,
+      cancellationId = null,
+    ),
+  )
+
+  private fun bookingMade(
+    applicationId: UUID,
+    eventNumber: String,
+    bookingInfo: BookingInfo,
+    user: UserEntity,
+    applicationSubmittedOn: OffsetDateTime?,
+    sentenceType: String?,
+    releaseType: String?,
+    situation: String?,
+    placementRequestId: UUID?,
+  ) {
+    val domainEventId = UUID.randomUUID()
+    val crn = bookingInfo.crn
+
+    val nomsNumber = getNomsNumber(crn)
+
+    val staffDetails = getStaffDetails(user.deliusUsername)
+
+    val approvedPremises = bookingInfo.premises
+    val bookingCreatedAt = bookingInfo.createdAt
+
+    domainEventService.save(
+      SaveCas1DomainEventWithPayload(
+        id = domainEventId,
+        applicationId = applicationId,
+        crn = crn,
+        nomsNumber = nomsNumber,
+        occurredAt = bookingCreatedAt.toInstant(),
+        cas1SpaceBookingId = bookingInfo.id,
+        schemaVersion = 2,
+        type = DomainEventType.APPROVED_PREMISES_BOOKING_MADE,
+        data = BookingMade(
+          applicationId = applicationId,
+          applicationUrl = applicationUrlTemplate.resolve("id", applicationId.toString()),
+          bookingId = bookingInfo.id,
+          personReference = PersonReference(
+            crn = crn,
+            noms = nomsNumber ?: "Unknown NOMS Number",
+          ),
+          deliusEventNumber = eventNumber,
+          createdAt = bookingCreatedAt.toInstant(),
+          bookedBy = BookingMadeBookedBy(
+            staffMember = staffDetails.toStaffMember(),
+            cru = Cru(
+              name = user.apArea?.name ?: "Unknown CRU",
+            ),
+          ),
+          premises = Premises(
+            id = approvedPremises.id,
+            name = approvedPremises.name,
+            apCode = approvedPremises.apCode,
+            legacyApCode = approvedPremises.qCode,
+            localAuthorityAreaName = approvedPremises.localAuthorityArea!!.name,
+          ),
+          arrivalOn = bookingInfo.arrivalDate,
+          departureOn = bookingInfo.departureDate,
+          applicationSubmittedOn = applicationSubmittedOn?.toInstant(),
+          releaseType = releaseType,
+          sentenceType = sentenceType,
+          situation = situation,
+          characteristics = bookingInfo.characteristics,
+          transferReason = bookingInfo.transferReason,
+          additionalInformation = bookingInfo.additionalInformation,
+          personTier = tierService.getTier(crn)?.toEventTier(),
+        ),
+        metadata = mapOfNonNullValues(
+          MetaDataName.CAS1_PLACEMENT_REQUEST_ID to placementRequestId?.toString(),
+        ),
+      ),
+    )
+  }
+
+  private fun bookingCancelled(
+    cancellationInfo: CancellationInfo,
+  ) {
+    val bookingId = cancellationInfo.bookingId
+    val now = OffsetDateTime.now()
+    val user = cancellationInfo.cancelledBy
+    val crn = cancellationInfo.crn
+    val premises = cancellationInfo.premises
+
+    val domainEventId = UUID.randomUUID()
+
+    val nomsNumber = getNomsNumber(crn)
+
+    val staffDetails = getStaffDetails(user.deliusUsername)
+
+    val applicationId = cancellationInfo.applicationFacade.id
+    val eventNumber = cancellationInfo.applicationFacade.eventNumber!!
+
+    domainEventService.save(
+      SaveCas1DomainEventWithPayload(
+        id = domainEventId,
+        applicationId = applicationId,
+        crn = crn,
+        nomsNumber = nomsNumber,
+        occurredAt = now.toInstant(),
+        cas1SpaceBookingId = bookingId,
+        schemaVersion = 2,
+        type = DomainEventType.APPROVED_PREMISES_BOOKING_CANCELLED,
+        data = BookingCancelled(
+          applicationId = applicationId,
+          applicationUrl = applicationUrlTemplate.resolve("id", applicationId.toString()),
+          bookingId = bookingId,
+          personReference = PersonReference(
+            crn = crn,
+            noms = nomsNumber ?: "Unknown NOMS Number",
+          ),
+          deliusEventNumber = eventNumber,
+          premises = Premises(
+            id = premises.id,
+            name = premises.name,
+            apCode = premises.apCode,
+            legacyApCode = premises.qCode,
+            localAuthorityAreaName = premises.localAuthorityArea!!.name,
+          ),
+          cancelledBy = staffDetails.toStaffMember(),
+          cancelledAt = cancellationInfo.cancelledAt.atTime(0, 0).toInstant(ZoneOffset.UTC),
+          cancelledAtDate = cancellationInfo.cancelledAt,
+          cancellationReason = cancellationInfo.reason.name,
+          cancellationRecordedAt = now.toInstant(),
+        ),
+        metadata = mapOfNonNullValues(
+          MetaDataName.CAS1_CANCELLATION_ID to cancellationInfo.cancellationId?.toString(),
+        ),
+      ),
+    )
+  }
+
+  private fun getStaffDetails(deliusUsername: String) = when (val staffDetailsResult = apDeliusContextApiClient.getStaffDetail(deliusUsername)) {
+    is ClientResult.Success -> staffDetailsResult.body
+    is ClientResult.Failure -> staffDetailsResult.throwException()
+  }
+
+  private data class BookingInfo(
+    val id: UUID,
+    val createdAt: OffsetDateTime,
+    val crn: String,
+    val premises: ApprovedPremisesEntity,
+    val arrivalDate: LocalDate,
+    val departureDate: LocalDate,
+    val characteristics: List<SpaceCharacteristic>? = null,
+    val transferReason: TransferReason? = null,
+    val additionalInformation: String? = null,
+  )
+
+  private fun Cas1SpaceBookingEntity.toBookingInfo() = BookingInfo(
+    id = id,
+    createdAt = createdAt,
+    crn = crn,
+    premises = premises,
+    arrivalDate = canonicalArrivalDate,
+    departureDate = canonicalDepartureDate,
+    characteristics = criteria.toSpaceCharacteristics(),
+    transferReason = transferReason,
+    additionalInformation = additionalInformation,
+  )
+
+  private fun getNomsNumber(crn: String) = when (val personSummaryInfoResult = offenderService.getPersonSummaryInfoResult(crn, LaoStrategy.Ignore)) {
+    is PersonSummaryInfoResult.Success.Full -> personSummaryInfoResult.summary.nomsId
+    else -> null
+  }
+
+  private data class CancellationInfo(
+    val bookingId: UUID,
+    val applicationFacade: Cas1ApplicationFacade,
+    val crn: String,
+    val premises: ApprovedPremisesEntity,
+    val cancellationId: UUID?,
+    val cancelledBy: UserEntity,
+    val cancelledAt: LocalDate,
+    val reason: CancellationReasonEntity,
+  )
+
+  private data class BookingChangedInfo(
+    val bookingId: UUID,
+    val crn: String,
+    val arrivalDate: LocalDate,
+    val departureDate: LocalDate,
+    val approvedPremises: ApprovedPremisesEntity,
+    val applicationFacade: Cas1ApplicationFacade,
+    val changedBy: UserEntity,
+    val changedAt: OffsetDateTime,
+    val previousArrivalDateIfChanged: LocalDate?,
+    val previousDepartureDateIfChanged: LocalDate?,
+    val characteristics: List<SpaceCharacteristic>? = null,
+    val previousCharacteristics: List<SpaceCharacteristic>? = null,
+  )
+
+  private fun List<Cas1CharacteristicEntity>.toSpaceCharacteristics(): List<SpaceCharacteristic> = this.map { it.asSpaceCharacteristic() }
+
+  private fun Cas1CharacteristicEntity.asSpaceCharacteristic() = SpaceCharacteristic.entries.first { it.value == this.propertyName }
+}

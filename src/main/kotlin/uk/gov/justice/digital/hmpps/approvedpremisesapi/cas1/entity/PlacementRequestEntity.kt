@@ -24,9 +24,9 @@ import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.WithdrawPlacementRequestReason
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1PlacementRequestSummary.PlacementRequestStatus
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.migration.Cas1BackfillAutomaticPlacementApplicationsJob
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1RequestForPlacementService
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.ApprovedPremisesApplicationEntity
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.entity.ApprovedPremisesAssessmentEntity
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1RequestForPlacementService
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -256,7 +256,7 @@ data class PlacementRequestEntity(
    * Whilst not ideal, this gives us a tangible and addressable entity against which:
    *
    * 1) The user can withdraw the initial request for placement (by including it in response from
-   * [uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1WithdrawableService])
+   * [uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1WithdrawableService])
    * 2) We can raise domain events for request for placement creation and withdrawal
    * 3) We can use to return request for placement information from [Cas1RequestForPlacementService]
    *

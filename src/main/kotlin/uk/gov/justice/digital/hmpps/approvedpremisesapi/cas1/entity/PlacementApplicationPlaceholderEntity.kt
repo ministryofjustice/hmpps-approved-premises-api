@@ -39,7 +39,7 @@ interface PlacementApplicationPlaceholderRepository : JpaRepository<PlacementApp
  * Ideally we would create a PlacementApplicationEntity when the application is submitted,
  * and bind the state of the PlacementApplicationEntity to the application's state. As a
  * stop-gap until this is done we have added
- * [uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
+ * [uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.Cas1PlacementApplicationService.getTransientAutomaticPlacementApplicationPendingApproval]
  * which models a [PlacementApplicationEntity] that matches the application state
  */
 @Entity

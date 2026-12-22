@@ -5,7 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ExternalCaseSummaryDto
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1.external.Cas1ExternalCaseService
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.service.external.Cas1ExternalCaseService
 
 @Cas1ExternalController
 class Cas1ExternalApplicationsController(
