@@ -18,10 +18,10 @@ Produce a structured, accurate data dictionary for the database schema of this K
 
 | Concern | Location |
 |---------|----------|
-| Shared entities | `src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/` |
-| CAS1 entities | `.../jpa/entity/cas1/` and `.../cas1/entity/` |
+| Shared entities | `src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/` |
+| CAS1 entities | `.../cas1/entity/` |
 | CAS2 entities | `.../cas2/jpa/entity/` |
-| CAS3 entities | `.../cas3/jpa/entity/` (plus `v2/` variants) |
+| CAS3 entities | `.../cas3/jpa/entity/` |
 | Flyway migrations | `src/main/resources/db/migration/` (`all/`, `dev/`, `integration/`, etc.) |
 | Entity conventions | [doc/how-to/best-practice-jpa-entities.md](../../../doc/how-to/best-practice-jpa-entities.md) |
 
@@ -132,5 +132,5 @@ Apply the checks relevant to the produced artefact(s):
 - Not every `@Entity` is a physical table. Query-backed projections (no `@Table`/`CREATE TABLE`, hydrated by native queries, `@Subselect`, or `UNION ALL` — e.g. `Task`) and view-backed entities (`CREATE VIEW`, e.g. cas2 `cas_2_application_live_summary`) describe a derived result shape, not stored columns. Document them under `## Query-backed projections (not physical tables)` with their backing SQL query and label each clearly so readers and tooling don't treat them as real tables.
 - Include the **physical table name** in the markdown entity line (alongside the entity class name) so teams can map between the JPA object model and physical database artifacts.
 - Flag **deprecated entities** (via `@Deprecated` annotation or known deprecation docs like `doc/deprecations/*.md`) in the markdown header so consumers know not to use them.
-- CAS2 is partly deprecated/migrating to v2 and CAS3 has `v2/` entities — note version when documenting these.
+- CAS2 is partly deprecated/migrating to v2 — note version when documenting these.
 - Keep the dictionary regenerable: re-running this skill should reproduce the same structure so diffs reflect real schema changes.

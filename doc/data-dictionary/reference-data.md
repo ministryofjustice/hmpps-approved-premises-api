@@ -81,11 +81,11 @@ UI usage includes direct and indirect use: ✓ means active use; ✗ means no ac
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`ApAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ApAreaEntity.kt).
+**Entity:** [`ApAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/ApAreaEntity.kt).
 
 Geographic groupings for CAS1.
 
-Every CAS1 user ([`UserEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/UserEntity.kt)) is automatically assigned an AP area based on their geographical region (see `Cas1ApAreaMappingService`).
+Every CAS1 user ([`UserEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/UserEntity.kt)) is automatically assigned an AP area based on their geographical region (see `Cas1ApAreaMappingService`).
 
 **GET endpoint:** `/reference-data/ap-areas`.
 
@@ -101,7 +101,7 @@ Every CAS1 user ([`UserEntity`](https://github.com/ministryofjustice/hmpps-appro
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`ApprovedPremisesEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1/Cas1PremisesBaseEntity.kt).
+**Entity:** [`ApprovedPremisesEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/Cas1PremisesBaseEntity.kt).
 
 Provides information about a CAS1 Premises and its rooms.
 
@@ -129,7 +129,7 @@ CAS3 premises data isn't considered reference data because it is actively manage
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`CancellationReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/CancellationReasonEntity.kt).
+**Entity:** [`CancellationReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/CancellationReasonEntity.kt).
 
 Reasons for cancelling CAS1 space bookings and CAS3 bookings.
 
@@ -149,7 +149,7 @@ Ideally, CAS1 and CAS3 would have separate reasons.
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`Cas1CharacteristicEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1/Cas1CharacteristicEntity.kt).
+**Entity:** [`Cas1CharacteristicEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/Cas1CharacteristicEntity.kt).
 
 Describes a feature that a CAS1 premises or room may have. Used when determining availability when creating a space booking.
 
@@ -167,11 +167,11 @@ Describes a feature that a CAS1 premises or room may have. Used when determining
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`Cas1CruManagementAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/Cas1CruManagementAreaEntity.kt).
+**Entity:** [`Cas1CruManagementAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/Cas1CruManagementAreaEntity.kt).
 
 When an application is submitted it will be assigned to a CRU Management Area. This will then be used to determine which CRU Members should manage assessment and matching for the application.
 
-Whilst similar to [`ApAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ApAreaEntity.kt), CRU Management Areas are not neccessarily tied to geographical regions
+Whilst similar to [`ApAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/ApAreaEntity.kt), CRU Management Areas are not neccessarily tied to geographical regions
 
 **GET endpoint:** `/cas1/reference-data/cru-management-areas`.
 
@@ -187,7 +187,7 @@ Whilst similar to [`ApAreaEntity`](https://github.com/ministryofjustice/hmpps-ap
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`Cas1OutOfServiceBedReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/Cas1OutOfServiceBedReasonEntity.kt).
+**Entity:** [`Cas1OutOfServiceBedReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/Cas1OutOfServiceBedReasonEntity.kt).
 
 Reasons for taking a CAS1 bed out of service.
 
@@ -205,7 +205,7 @@ Reasons for taking a CAS1 bed out of service.
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`Cas1PremisesBaseEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/cas1/Cas1PremisesBaseEntity.kt).
+**Entity:** [`Cas1PremisesBaseEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/Cas1PremisesBaseEntity.kt).
 
 Base table for CAS1 premises info. More information is provided by `approved_premises`.
 
@@ -276,7 +276,7 @@ Reasons for marking a CAS3 bedspace as void.
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`DepartureReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/DepartureReasonEntity.kt).
+**Entity:** [`DepartureReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/DepartureReasonEntity.kt).
 
 Reasons why a resident departed their accommodation.
 
@@ -294,7 +294,7 @@ Reasons why a resident departed their accommodation.
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`DestinationProviderEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/DestinationProviderEntity.kt).
+**Entity:** [`DestinationProviderEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/DestinationProviderEntity.kt).
 
 Legacy list of accommodation providers associated with departures.
 
@@ -312,7 +312,7 @@ Legacy list of accommodation providers associated with departures.
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`LocalAuthorityAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/LocalAuthorityAreaEntity.kt).
+**Entity:** [`LocalAuthorityAreaEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity/LocalAuthorityAreaEntity.kt).
 
 Council areas used when recording CAS3 premises and referrals.
 
@@ -330,7 +330,7 @@ Council areas used when recording CAS3 premises and referrals.
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`MoveOnCategoryEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/MoveOnCategoryEntity.kt).
+**Entity:** [`MoveOnCategoryEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/MoveOnCategoryEntity.kt).
 
 Categories describing where a resident moved after departure.
 
@@ -348,7 +348,7 @@ Categories describing where a resident moved after departure.
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`NonArrivalReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/NonArrivalReasonEntity.kt).
+**Entity:** [`NonArrivalReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/NonArrivalReasonEntity.kt).
 
 Reasons for a resident not arriving as planned.
 
@@ -366,7 +366,7 @@ Reasons for a resident not arriving as planned.
 - ✓ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`OffenderManagementUnitEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/OffenderManagementUnitEntity.kt).
+**Entity:** [`OffenderManagementUnitEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2hdc/jpa/entity/OffenderManagementUnitEntity.kt).
 
 Used by CAS2 HDC transformers and `Cas2HdcEmailService` to look up prison names and OMU email addresses by prison code. Names and email addresses are returned in application and submission details.
 
@@ -385,7 +385,7 @@ Used by CAS2 HDC transformers and `Cas2HdcEmailService` to look up prison names 
 - ✗ cas2-hdc
 - ✗ cas3
 
-**Entity:** [`PostCodeDistrictEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PostCodeDistrictEntity.kt).
+**Entity:** [`PostCodeDistrictEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/entity/PostCodeDistrictEntity.kt).
 
 Used by `Cas1PlacementRequirementsService`, `Cas1PremisesSearchService` and CAS1 seed jobs for postcode lookups and distance-based search. Distances are returned in CAS1 space search results.
 
@@ -403,7 +403,7 @@ Used by `Cas1PlacementRequirementsService`, `Cas1PremisesSearchService` and CAS1
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`ProbationAreaProbationRegionMappingEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ProbationAreaProbationRegionMappingEntity.kt).
+**Entity:** [`ProbationAreaProbationRegionMappingEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/ProbationAreaProbationRegionMappingEntity.kt).
 
 Used by `UserService` to resolve a Delius probation area (provided when retrieving a user) to a CAS probation region. The derived region (and CAS1 AP area) is returned in user profiles.
 
@@ -422,7 +422,7 @@ Used by `UserService` to resolve a Delius probation area (provided when retrievi
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`ProbationDeliveryUnitEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ProbationDeliveryUnitEntity.kt).
+**Entity:** [`ProbationDeliveryUnitEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity/ProbationDeliveryUnitEntity.kt).
 
 Local probation units within a probation region. These currently map to NDelius Team Boroughs, although this mapping isn't guaranteed in the future.
 
@@ -440,7 +440,7 @@ Local probation units within a probation region. These currently map to NDelius 
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`ProbationRegionEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ProbationRegionEntity.kt).
+**Entity:** [`ProbationRegionEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/common/entity/ProbationRegionEntity.kt).
 
 Probation regions used to group staff, referrals and premises (e.g. North East, South West South Central).
 
@@ -458,7 +458,7 @@ Probation regions used to group staff, referrals and premises (e.g. North East, 
 - ✗ cas2-hdc
 - ✓ cas3
 
-**Entity:** [`ReferralRejectionReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/ReferralRejectionReasonEntity.kt).
+**Entity:** [`ReferralRejectionReasonEntity`](https://github.com/ministryofjustice/hmpps-approved-premises-api/blob/main/src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas3/jpa/entity/ReferralRejectionReasonEntity.kt).
 
 Reasons for rejecting a CAS3 referral.
 

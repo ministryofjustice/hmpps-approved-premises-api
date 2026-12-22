@@ -82,7 +82,7 @@ prek install
 ## Infrastructure
 
 The service is deployed to the [MoJ Cloud Platform](https://user-guide.cloud-platform.service.justice.gov.uk). This is 
-managed by Kubernetes and Helm Charts which reside within this repo at [`./helm_deploy`](./helm_deploy/approved-premises-api/).
+managed by Kubernetes and Helm Charts which reside within this repo at [`./helm_deploy`](./helm_deploy/hmpps-approved-premises-api/).
 
 To get set up with Kubernetes and configure your system so that the `kubectl` command authenticates, see this 
 [[MoJ guide to generating a 'kube' config](https://user-guide.cloud-platform.service.justice.gov.uk/documentation/getting-started/kubectl-config.html#generating-a-kubeconfig-file)].
