@@ -11,9 +11,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.SpaceCharacteristic
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOption
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingCancelled
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingChanged
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.SpaceCharacteristic
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
@@ -47,7 +49,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingMade as BookingMadeModel
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingMade as BookingMadeModel
 
 class Cas1SpaceBookingDomainEventServiceTest {
 
@@ -227,7 +229,7 @@ class Cas1SpaceBookingDomainEventServiceTest {
         notes = "the notes",
       )
 
-      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingNotMade>>()
+      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingNotMade>>()
 
       verify(exactly = 1) {
         domainEventService.save(
@@ -306,7 +308,7 @@ class Cas1SpaceBookingDomainEventServiceTest {
         ),
       )
 
-      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingCancelled>>()
+      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<BookingCancelled>>()
       verify(exactly = 1) {
         domainEventService.save(
           capture(domainEventArgument),
@@ -388,7 +390,7 @@ class Cas1SpaceBookingDomainEventServiceTest {
         ),
       )
 
-      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingCancelled>>()
+      val domainEventArgument = slot<SaveCas1DomainEventWithPayload<BookingCancelled>>()
       verify(exactly = 1) {
         domainEventService.save(
           capture(domainEventArgument),
@@ -450,7 +452,7 @@ class Cas1SpaceBookingDomainEventServiceTest {
 
     val staffUserDetails = StaffDetailFactory.staffDetail()
 
-    val domainEventArgument = slot<SaveCas1DomainEventWithPayload<uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingChanged>>()
+    val domainEventArgument = slot<SaveCas1DomainEventWithPayload<BookingChanged>>()
 
     val createdAt = OffsetDateTime.now()
 

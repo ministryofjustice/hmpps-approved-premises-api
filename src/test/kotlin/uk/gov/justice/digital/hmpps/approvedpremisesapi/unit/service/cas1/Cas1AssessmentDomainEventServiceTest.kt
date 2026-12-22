@@ -12,14 +12,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationAssessed
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationAssessedAssessedBy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Cru
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonReference
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ProbationArea
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.StaffMember
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementDates
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationAssessed
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationAssessedAssessedBy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Cru
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonReference
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ProbationArea
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.StaffMember
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.StaffDetail
@@ -52,7 +52,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.AssessmentAllocated as AssessmentAllocatedModel
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AssessmentAllocated as AssessmentAllocatedModel
 
 class Cas1AssessmentDomainEventServiceTest {
 
@@ -423,7 +423,7 @@ class Cas1AssessmentDomainEventServiceTest {
       verify(exactly = 1) {
         domainEventService.save(
           match {
-            val eventDetails = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.FurtherInformationRequested
+            val eventDetails = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.FurtherInformationRequested
 
             val rootDomainEventDataMatches = (
               it.assessmentId == assessment.id &&

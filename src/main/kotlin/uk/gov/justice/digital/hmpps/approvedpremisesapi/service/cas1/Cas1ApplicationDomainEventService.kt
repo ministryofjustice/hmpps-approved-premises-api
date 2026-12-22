@@ -2,15 +2,15 @@ package uk.gov.justice.digital.hmpps.approvedpremisesapi.service.cas1
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationExpiredManually
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmitted
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmittedSubmittedBy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationWithdrawn
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Ldu
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonReference
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Region
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Team
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SubmitApprovedPremisesApplication
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationExpiredManually
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmitted
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmittedSubmittedBy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationWithdrawn
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Ldu
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonReference
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Region
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Team
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.deliuscontext.CaseDetail

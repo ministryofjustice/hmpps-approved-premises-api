@@ -10,11 +10,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmittedSubmittedBy
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Ldu
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonReference
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Region
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Team
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ApType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.ReleaseTypeOption
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SentenceTypeOption
@@ -22,6 +17,11 @@ import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SituationOptio
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.SubmitApprovedPremisesApplication
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationTimelinessCategory
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1ApplicationUserDetails
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmittedSubmittedBy
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Ldu
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonReference
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Region
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Team
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.common.factory.TierDtoFactory
@@ -181,7 +181,7 @@ class Cas1ApplicationCas1DomainEventServiceTest {
       verify(exactly = 1) {
         mockDomainEventService.save(
           match {
-            val data = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmitted
+            val data = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmitted
 
             it.applicationId == application.id &&
               it.crn == application.crn &&
@@ -195,7 +195,7 @@ class Cas1ApplicationCas1DomainEventServiceTest {
               data.deliusEventNumber == application.eventNumber &&
               data.releaseType == submitApprovedPremisesApplication.releaseType.toString() &&
               data.age == Period.between(LocalDate.of(1982, 3, 11), LocalDate.now()).years &&
-              data.gender == uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmitted.Gender.male &&
+              data.gender == uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmitted.Gender.male &&
               data.submittedBy == ApplicationSubmittedSubmittedBy(
                 staffMember = staffUserDetails.toStaffMember(),
                 probationArea = domainEventProbationArea,
@@ -304,7 +304,7 @@ class Cas1ApplicationCas1DomainEventServiceTest {
       verify(exactly = 1) {
         mockDomainEventService.save(
           match {
-            val data = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationWithdrawn
+            val data = it.data as uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationWithdrawn
 
             it.emit == emitted &&
               it.applicationId == application.id &&

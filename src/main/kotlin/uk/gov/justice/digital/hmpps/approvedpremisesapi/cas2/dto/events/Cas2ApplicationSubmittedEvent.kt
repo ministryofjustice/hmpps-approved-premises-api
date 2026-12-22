@@ -1,0 +1,18 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.dto.events
+
+import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.media.Schema
+import java.time.Instant
+import java.util.UUID
+
+data class Cas2ApplicationSubmittedEvent(
+
+  @get:JsonProperty("eventDetails", required = true) val eventDetails: Cas2ApplicationSubmittedEventDetails,
+
+  @Schema(example = "364145f9-0af8-488e-9901-b4c46cd9ba37", required = true, description = "The UUID of an event")
+  @get:JsonProperty("id", required = true) override val id: UUID,
+
+  @get:JsonProperty("timestamp", required = true) override val timestamp: Instant,
+
+  @get:JsonProperty("eventType", required = true) override val eventType: EventType,
+) : Cas2Event

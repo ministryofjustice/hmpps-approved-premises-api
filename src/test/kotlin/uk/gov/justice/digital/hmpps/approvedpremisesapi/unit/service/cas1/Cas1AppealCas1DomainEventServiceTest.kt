@@ -10,8 +10,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.AssessmentAppealedEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.AppealDecision
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AssessmentAppealedEnvelope
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ApDeliusContextApiClient
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.client.ClientResult
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.factory.ApAreaEntityFactory
@@ -145,7 +145,7 @@ class Cas1AppealCas1DomainEventServiceTest {
     assertThat(eventDetails.createdAt).isWithinTheLastMinute()
     assertThat(eventDetails.createdBy).isEqualTo(staffUserDetails.toStaffMember())
     assertThat(eventDetails.appealDetail).isEqualTo("Some information about why the appeal is being made")
-    assertThat(eventDetails.decision).isEqualTo(uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.AppealDecision.accepted)
+    assertThat(eventDetails.decision).isEqualTo(uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AppealDecision.accepted)
     assertThat(eventDetails.decisionDetail).isEqualTo("Some information about the decision made")
   }
 }

@@ -17,35 +17,35 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationAssessed
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationExpired
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationExpiredManually
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationSubmitted
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.ApplicationWithdrawn
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.AssessmentAllocated
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.AssessmentAppealed
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingCancelled
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingChanged
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingKeyWorkerAssigned
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingMade
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.BookingNotMade
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.Cas1DomainEventPayload
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.FurtherInformationRequested
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.MatchRequestWithdrawn
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonArrived
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonDeparted
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PersonNotArrived
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementApplicationAllocated
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.PlacementApplicationWithdrawn
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.RequestForPlacementAssessed
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.RequestForPlacementCreated
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.Cas1TimelineEventType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationAssessed
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationExpired
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationExpiredManually
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationSubmitted
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.ApplicationWithdrawn
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AssessmentAllocated
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.AssessmentAppealed
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingCancelled
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingChanged
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingKeyWorkerAssigned
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingMade
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.BookingNotMade
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.Cas1DomainEventPayload
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.FurtherInformationRequested
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.MatchRequestWithdrawn
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonArrived
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonDeparted
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PersonNotArrived
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PlacementApplicationAllocated
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.PlacementApplicationWithdrawn
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.RequestForPlacementAssessed
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.RequestForPlacementCreated
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.model.DomainEventSummary
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlin.reflect.KClass
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas1.model.EventType as Cas1EventType
-import uk.gov.justice.digital.hmpps.approvedpremisesapi.api.events.cas2.model.EventType as Cas2EventType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.events.EventType as Cas1EventType
+import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.dto.events.EventType as Cas2EventType
 import uk.gov.justice.digital.hmpps.approvedpremisesapi.cas3.model.generated.events.EventType as Cas3EventType
 
 @Repository

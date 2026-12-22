@@ -1,0 +1,37 @@
+package uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.dto.events
+
+import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonValue
+import io.swagger.v3.oas.annotations.media.Schema
+
+data class Cas2StaffMember(
+
+  @Schema(example = "1501234567", required = true, description = "")
+  @get:JsonProperty("staffIdentifier", required = true) val staffIdentifier: Long,
+
+  @Schema(example = "John Smith", required = true, description = "")
+  @get:JsonProperty("name", required = true) val name: String,
+
+  @Schema(example = "SMITHJ_GEN", description = "")
+  @get:JsonProperty("username") val username: String? = null,
+
+  @get:JsonProperty("cas2StaffIdentifier") val cas2StaffIdentifier: String? = null,
+
+  @get:JsonProperty("usertype") val usertype: Usertype? = null,
+) {
+
+  @Suppress("ktlint:standard:enum-entry-name-case", "EnumNaming")
+  enum class Usertype(@get:JsonValue val value: String) {
+
+    nomis("nomis"),
+    delius("delius"),
+    ;
+
+    companion object {
+      @JvmStatic
+      @JsonCreator
+      fun forValue(value: String): Usertype = values().first { it.value == value }
+    }
+  }
+}
