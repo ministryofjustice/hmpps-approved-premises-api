@@ -9,8 +9,17 @@ plugins {
   id("dev.detekt") version "2.0.0-alpha.8"
 }
 
-// Override Spring Boot's managed version until it includes the fix for CVE-2026-135460.
-extra["httpclient5.version"] = "5.6.6"
+// Explicitly override the HMPPS Spring Boot BOM until it includes the fix for CVE-2026-135460.
+dependencyManagement {
+  dependencies {
+    dependencySet("org.apache.httpcomponents.client5:5.6.6") {
+      entry("httpclient5")
+      entry("httpclient5-cache")
+      entry("httpclient5-fluent")
+      entry("httpclient5-observation")
+    }
+  }
+}
 
 kotlin {
   jvmToolchain(25)
