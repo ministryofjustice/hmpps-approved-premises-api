@@ -2,11 +2,36 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 
+// Patch the separate Gradle plugin classpath (including OWASP Dependency Check)
+// until the HMPPS Gradle plugin brings in the fix for CVE-2026-135460.
+buildscript {
+  configurations.named("classpath") {
+    resolutionStrategy.force(
+      "org.apache.httpcomponents.client5:httpclient5:5.6.6",
+      "org.apache.httpcomponents.client5:httpclient5-cache:5.6.6",
+      "org.apache.httpcomponents.client5:httpclient5-fluent:5.6.6",
+      "org.apache.httpcomponents.client5:httpclient5-observation:5.6.6",
+    )
+  }
+}
+
 plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.6"
   kotlin("plugin.spring") version "2.5.0"
   kotlin("plugin.jpa") version "2.5.0"
   id("dev.detekt") version "2.0.0-alpha.8"
+}
+
+// Explicitly override the HMPPS Spring Boot BOM until it includes the fix for CVE-2026-135460.
+dependencyManagement {
+  dependencies {
+    dependencySet("org.apache.httpcomponents.client5:5.6.6") {
+      entry("httpclient5")
+      entry("httpclient5-cache")
+      entry("httpclient5-fluent")
+      entry("httpclient5-observation")
+    }
+  }
 }
 
 kotlin {
